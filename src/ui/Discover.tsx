@@ -84,6 +84,9 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const delta = useRef({ x: 0, y: 0 });
 
+  // A card brought back by Undo does not outlive a change of filter.
+  useEffect(() => setReturning(null), [filter]);
+
   const open = openCards(cards, seed, ballot);
   const skipped = deckOrder(cards, seed).filter((id) => ballot?.[id]?.c === 'skip' && ballot[id].v >= cards[id].version);
   const matches = (id: string) => passes(cards[id], filter);

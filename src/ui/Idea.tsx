@@ -183,6 +183,9 @@ function IdeaForm({ existing, onClose }: Close & { existing?: ReturnType<typeof 
   const { trip, me, ideas, isOrganizer } = useTrip();
   const navigate = useNavigate();
   const [c, set] = useState<IdeaContent>(existing ?? emptyContent());
+  const [initial] = useState(() => JSON.stringify(c));
+  // A stray tap outside the sheet should not throw away what was typed.
+  const discard = () => { if (JSON.stringify(c) === initial || confirm('Discard your changes?')) onClose(); };
   const [errors, setErrors] = useState<string[]>([]);
   const dupes = !existing && c.title.length > 3 ? findDuplicates(c, ideas) : [];
   const submit = (e: FormEvent) => {
@@ -198,12 +201,12 @@ function IdeaForm({ existing, onClose }: Close & { existing?: ReturnType<typeof 
     navigate(`/t/${trip.id}/idea/${ids[0]}`, { replace: true });
   };
   return (
-    <Modal label={existing ? 'Edit idea' : 'Add an idea'} onClose={onClose}
+    <Modal label={existing ? 'Edit idea' : 'Add an idea'} onClose={discard}
       footer={<button className="btn solid block" form="idea-form">{existing ? 'Save changes' : 'Add to the list'}</button>}>
       <h2>{existing ? 'Edit idea' : 'Add an idea'}</h2>
       <form id="idea-form" className="form" onSubmit={submit} noValidate>
         <IdeaFields c={c} set={set} />
-        {dupes.length > 0 && <p className="notice">Already on the list? {dupes.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link to={`/t/${trip.id}/idea/${d.id}`}>{d.title}</Link></span>)}</p>}
+        {dupes.length > 0 && <p className="notice">Already on the list? {dupes.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link to={`/t/${trip.id}/idea/${d.id}`} replace>{d.title}</Link></span>)}</p>}
         {errors.map((x) => <p key={x} className="notice bad" role="alert">{x}</p>)}
         {existing && isOrganizer && (
           <button type="button" className="btn danger" onClick={() => {

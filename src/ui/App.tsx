@@ -181,7 +181,8 @@ function Shell({ email, user }: { email: string; user: User }) {
   const dialog = location.pathname.startsWith(`${base}/idea/`);
   const page = useRef<Partial<Location>>({ pathname: `${base}/discover` });
   if (!dialog) page.current = location;
-  const close = () => navigate(page.current, { replace: true });
+  // Step back to it where there is history, so Back does not land on the same page twice.
+  const close = () => (history.state?.idx > 0 ? navigate(-1) : navigate(page.current, { replace: true }));
   // A new screen starts at its top, as in an app.
   const screen = page.current.pathname;
   useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }); }, [screen]);

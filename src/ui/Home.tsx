@@ -35,14 +35,20 @@ const STEPS = [
 function PlanningNotes() {
   const { trip, planningNotes } = useTrip();
   const [draft, setDraft] = useState<string | null>(null);
+  const [before, setBefore] = useState('');
   return (
     <section className="panel stack">
       <div className="row between">
         <h2>Planning notes</h2>
-        {draft === null && <button className="btn quiet small" onClick={() => setDraft(planningNotes)}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
+        {draft === null && <button className="btn quiet small" onClick={() => { setBefore(planningNotes); setDraft(planningNotes); }}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
       </div>
       {draft === null ? (planningNotes && <p style={{ whiteSpace: 'pre-line' }}>{planningNotes}</p>) : (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); savePlanningNotes(trip.id, draft.trim()); setDraft(null); }}>
+        <form className="form" onSubmit={(e) => {
+          e.preventDefault();
+          if (planningNotes !== before && !confirm('Someone else changed these notes while you were writing. Replace theirs with yours?')) return;
+          savePlanningNotes(trip.id, draft.trim());
+          setDraft(null);
+        }}>
           <textarea autoFocus aria-label="Planning notes" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} style={{ minHeight: 180 }} />
           <div className="row">
             <button className="btn solid small">Save</button>
@@ -58,6 +64,7 @@ function PlanningNotes() {
 function Route() {
   const { trip, members, availability } = useTrip();
   const [draft, setDraft] = useState<RouteBlock[] | null>(null);
+  const [before, setBefore] = useState('');
   const set = (id: string, patch: Partial<RouteBlock>) => setDraft((d) => d!.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const add = () => setDraft((d) => {
     const day = d!.at(-1)?.end ?? trip.windowStart;
@@ -69,6 +76,8 @@ function Route() {
     const route = [...draft!].sort((a, b) => a.start.localeCompare(b.start));
     // The route is what sets the trip's dates: first arrival to last departure.
     const dates = route.length ? { windowStart: route[0].start, windowEnd: route.map((b) => b.end).sort().at(-1)! } : {};
+    if (dates.windowStart && diffDays(dates.windowStart, dates.windowEnd!) > 180) return reportError('These stops span more than six months. Check the years.');
+    if (JSON.stringify(trip.route) !== before && !confirm('Someone else changed the route while you were editing. Replace it with yours?')) return;
     updateTrip(trip.id, { route, ...dates });
     setDraft(null);
   };
@@ -76,7 +85,7 @@ function Route() {
     <section className="panel stack">
       <div className="row between">
         <h2>The route so far</h2>
-        {!draft && <button className="btn quiet small" onClick={() => setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) })))}><Icon name="pen" size={18} />Edit</button>}
+        {!draft && <button className="btn quiet small" onClick={() => { setBefore(JSON.stringify(trip.route)); setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) }))); }}><Icon name="pen" size={18} />Edit</button>}
       </div>
       {draft ? (
         <form className="form" onSubmit={submit}>
