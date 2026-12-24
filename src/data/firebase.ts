@@ -14,7 +14,8 @@ const app = initializeApp(emulated
   ? { apiKey: 'demo-key', projectId: 'demo-journal', authDomain: 'demo-journal.firebaseapp.com' }
   : {
     apiKey: env.VITE_FIREBASE_API_KEY,
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+    // Sign in through the address the app is open on where that is the custom domain, so it also works installed.
+    authDomain: location.hostname === env.VITE_CUSTOM_DOMAIN ? location.hostname : env.VITE_FIREBASE_AUTH_DOMAIN,
     projectId: env.VITE_FIREBASE_PROJECT_ID,
     appId: env.VITE_FIREBASE_APP_ID,
   });
