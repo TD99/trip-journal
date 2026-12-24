@@ -1,0 +1,268 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useTrip } from '../data/trip.tsx';
+import { castVote, clearVote } from '../data/actions.ts';
+import { deckOrder, openCards } from '../domain/deck.ts';
+import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
+import { normalise } from '../domain/ideas.ts';
+import { Art, CHOICE_LABEL, FactBlocks, Icon, SourceLinks, STAMP_TEXT } from './bits.tsx';
+import { NoteEditor, NoteList } from './Notes.tsx';
+
+export function Discover() {
+  const { trip } = useTrip();
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'list' ? 'list' : 'swipe';
+  return (
+    <div className="stack tight">
+      <div className="page-head">
+        <h1>Discover</h1>
+        <div className="row" style={{ flexWrap: 'nowrap', gap: '0.5rem' }}>
+          <div className="segment compact" role="group" aria-label="Discover view">
+            <button aria-pressed={view === 'swipe'} onClick={() => setParams({}, { replace: true })}>Swipe</button>
+            <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
+          </div>
+          <Link className="icon-btn" aria-label="Add idea" title="Add idea" to={`/t/${trip.id}/idea/new`}><Icon name="plus" /></Link>
+        </div>
+      </div>
+      {view === 'list' ? <List /> : <Deck />}
+    </div>
+  );
+}
+
+type Filter = { category: string; region: string };
+
+/** Where a card goes when answered; undo brings it back along the same path. */
+const AWAY: Record<Choice, string> = {
+  yes: 'translate(130%, -4%) rotate(18deg)', no: 'translate(-130%, -4%) rotate(-18deg)',
+  must: 'translate(0, -115%) scale(0.9)', skip: 'translate(0, 45%) scale(0.75)',
+};
+
+function Deck() {
+  const { trip, me, cards, ballots, notes } = useTrip();
+  const ballot = ballots[me.id];
+  const seed = `${trip.id}:${me.id}`;
+  const [filter, setFilter] = useState<Filter>({ category: '', region: '' });
+  const [filtering, setFiltering] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const [drag, setDrag] = useState({ x: 0, y: 0, on: false });
+  const [leaving, setLeaving] = useState<{ id: string; choice: Choice } | null>(null);
+  const [returning, setReturning] = useState<{ id: string; choice: Choice } | null>(null);
+  const [history, setHistory] = useState<{ id: string; choice: Choice; previous?: Choice }[]>([]);
+  /** Set while going through skipped cards again; holds the ones already looked at. */
+  const [revisit, setRevisit] = useState<Set<string> | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const delta = useRef({ x: 0, y: 0 });
+
+  const open = openCards(cards, seed, ballot);
+  const skipped = deckOrder(cards, seed).filter((id) => ballot?.[id]?.c === 'skip' && ballot[id].v >= cards[id].version);
+  const matches = (id: string) => (!filter.category || cards[id].category === filter.category) && (!filter.region || cards[id].region === filter.region);
+  const queue = (revisit ? skipped.filter((id) => !revisit.has(id)) : open).filter((id) => matches(id) && id !== leaving?.id);
+  const back = returning && cards[returning.id] ? returning.id : undefined;
+  const id = leaving?.id ?? back ?? queue[0];
+  const nextId = queue.find((x) => x !== id);
+  const item = id ? cards[id] : undefined;
+  const total = Object.keys(cards).length;
+  const answered = total - open.length;
+
+  const vote = (choice: Choice) => {
+    if (!item || leaving) return;
+    setLeaving({ id: item.id, choice });
+    setReturning(null);
+    setNoting(false);
+    setDrag({ x: 0, y: 0, on: false });
+    setHistory((h) => [...h, { id: item.id, choice, previous: ballot?.[item.id]?.c }]);
+    if (revisit) setRevisit(new Set(revisit).add(item.id));
+    castVote(trip.id, item, me.id, choice);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => setLeaving(null), still ? 0 : 300);
+  };
+  const undo = () => {
+    const last = history.at(-1);
+    if (!last || leaving || !cards[last.id]) return;
+    setHistory((h) => h.slice(0, -1));
+    setReturning(last);
+    setNoting(false);
+    if (revisit) { const seen = new Set(revisit); seen.delete(last.id); setRevisit(seen); }
+    if (last.previous) castVote(trip.id, cards[last.id], me.id, last.previous);
+    else clearVote(trip.id, me.id, last.id);
+  };
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, .pop')) return;
+      const map: Record<string, () => void> = {
+        ArrowRight: () => vote('yes'), ArrowLeft: () => vote('no'), ArrowUp: () => vote('must'), ArrowDown: () => vote('skip'),
+        m: () => vote('must'), s: () => vote('skip'), n: () => setNoting(true), z: undo,
+      };
+      if (map[e.key]) { e.preventDefault(); map[e.key](); }
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  });
+
+  const up = drag.y < -60 && Math.abs(drag.x) < Math.abs(drag.y);
+  const hint: Choice | null = up ? 'must' : drag.x > 30 ? 'yes' : drag.x < -30 ? 'no' : null;
+  const release = () => {
+    if (!start.current) return;
+    start.current = null;
+    const { x, y } = delta.current;
+    delta.current = { x: 0, y: 0 };
+    setDrag({ x: 0, y: 0, on: false });
+    if (y < -100 && Math.abs(x) < Math.abs(y)) vote('must');
+    else if (x > 100) vote('yes');
+    else if (x < -100) vote('no');
+  };
+  const cancel = () => { start.current = null; delta.current = { x: 0, y: 0 }; setDrag({ x: 0, y: 0, on: false }); };
+  const regions = [...new Set(Object.values(cards).map((i) => i.region).filter(Boolean))].sort();
+  const filtered = [filter.region, filter.category && categoryLabel(filter.category)].filter(Boolean).join(', ');
+  const chip = (key: keyof Filter, value: string, label: string) => (
+    <button key={value} className="chip" aria-pressed={filter[key] === value} onClick={() => { setFilter({ ...filter, [key]: filter[key] === value ? '' : value }); setReturning(null); }}>{label}</button>
+  );
+  const ideaNotes = notes.filter((n) => n.target === `idea:${id}`);
+
+  if (!total) return <div className="panel empty"><h2>No ideas yet</h2><p>Add the first one and the group can start swiping.</p><Link className="btn solid" to={`/t/${trip.id}/idea/new`}>Add idea</Link></div>;
+
+  return (
+    <>
+      <div className="deck-head">
+        <div style={{ flex: 1 }}>
+          <p className="small">{revisit ? <><strong>{queue.length}</strong> skipped to look at again</> : <><strong>{answered} of {total}</strong> answered</>}</p>
+          <div className="meter" aria-hidden="true"><i style={{ width: `${(100 * answered) / total}%` }} /></div>
+        </div>
+        <button className="chip" aria-expanded={filtering} aria-pressed={!!filtered} onClick={() => setFiltering(!filtering)}>{filtered || 'Filter'}</button>
+      </div>
+      {filtering && (
+        <div className="panel stack tight">
+          <div className="chips">{regions.map((r) => chip('region', r, r))}</div>
+          <div className="chips">{CATEGORIES.filter((c) => Object.values(cards).some((i) => i.category === c.id)).map((c) => chip('category', c.id, c.label))}</div>
+        </div>
+      )}
+
+      {!item ? (
+        <div className="panel empty">
+          <span className="stamp yes">{open.length ? 'Clear' : 'All done'}</span>
+          {open.length && filtered ? <>
+            <h2>Nothing left in this filter</h2><p>{open.length} ideas are waiting elsewhere.</p>
+            <button className="btn solid" onClick={() => setFilter({ category: '', region: '' })}>Show all cards</button>
+          </> : <>
+            <h2>You’ve seen every idea</h2><p>Know something the list is missing? New ideas land in everyone’s deck.</p>
+            <Link className="btn solid" to={`/t/${trip.id}/idea/new`}>Add an idea</Link>
+            {skipped.length > 0 && <button className="btn" onClick={() => { setRevisit(new Set()); setReturning(null); }}>Look at {skipped.length} skipped again</button>}
+            <Link className="link" to={`/t/${trip.id}/results`}>See results</Link>
+          </>}
+        </div>
+      ) : (
+        <div className="deck">
+          {nextId && <Card key={nextId} item={cards[nextId]} className="under" />}
+          <Card key={id} item={item} changed={!leaving && !!ballot?.[item.id] && ballot[item.id].v < item.version}
+            className={`${drag.on ? '' : 'moving'} ${returning?.id === id ? 'returning' : ''}`}
+            style={{
+              '--from': returning ? AWAY[returning.choice] : 'none',
+              transform: leaving ? AWAY[leaving.choice] : `translate(${drag.x}px, ${Math.min(0, drag.y)}px) rotate(${drag.x / 18}deg)`,
+              opacity: leaving ? 0 : 1,
+            } as React.CSSProperties}
+            stamp={leaving?.choice ?? hint} stampOpacity={leaving ? 1 : Math.min(1, Math.max(Math.abs(drag.x), -drag.y) / 100)}
+            handlers={{
+              onPointerDown: (e) => {
+                if (leaving || e.button !== 0 || (e.target as HTMLElement).closest('a, button')) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                start.current = { x: e.clientX, y: e.clientY };
+                setDrag({ x: 0, y: 0, on: true });
+              },
+              onPointerMove: (e) => { if (!start.current) return; delta.current = { x: e.clientX - start.current.x, y: e.clientY - start.current.y }; setDrag({ ...delta.current, on: true }); },
+              onPointerUp: release,
+              onPointerCancel: cancel,
+            }} />
+        </div>
+      )}
+
+      {item && (
+        <div className="actions">
+          <button className="act no" onClick={() => vote('no')}><Icon name="x" />No</button>
+          <button className="act must" onClick={() => vote('must')}><Icon name="star" size={28} /><span>Must-do</span></button>
+          <button className="act yes" onClick={() => vote('yes')}><Icon name="check" />Yes</button>
+        </div>
+      )}
+      <div className="minor">
+        <button disabled={!history.length} onClick={undo}><Icon name="undo" size={20} />Undo</button>
+        {item && <button aria-expanded={noting} onClick={() => setNoting(!noting)}><Icon name="pen" size={20} />Note{ideaNotes.length ? ` (${ideaNotes.length})` : ''}</button>}
+        {item && <button onClick={() => vote('skip')}><Icon name="skip" size={20} />Skip</button>}
+      </div>
+      {noting && item && (
+        <section className="panel stack composer" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+          <NoteList notes={ideaNotes.filter((n) => n.memberId !== me.id)} showTarget={false} />
+          <NoteEditor key={item.id} target={`idea:${item.id}`} autoFocus onDone={() => setNoting(false)} placeholder={`Say something about ${item.title}`} />
+        </section>
+      )}
+      <p className="sr" role="status">{item ? item.title : ''}{history.length ? `. Last answer: ${CHOICE_LABEL[history.at(-1)!.choice]}` : ''}</p>
+    </>
+  );
+}
+
+function Card({ item, className, style, stamp, stampOpacity, handlers, changed }: {
+  item: Idea; className: string; style?: React.CSSProperties; stamp?: Choice | null; stampOpacity?: number; changed?: boolean;
+  handlers?: React.HTMLAttributes<HTMLElement>;
+}) {
+  const { trip } = useTrip();
+  const [more, setMore] = useState(false);
+  const under = className === 'under';
+  return (
+    <article className={`swipe ${className} ${more ? 'expanded' : ''}`} style={style} aria-hidden={under} inert={under} {...handlers}>
+      {stamp && <span className={`stamp ${stamp}`} style={{ opacity: stampOpacity }}>{STAMP_TEXT[stamp]}</span>}
+      <Art idea={item}>
+        <div className="art-tags">{item.region && <span className="tag">{item.region}</span>}<span className="tag">{categoryLabel(item.category)}</span></div>
+      </Art>
+      <div className="info">
+        {changed && <p className="tag warn">Changed since you answered, have another look</p>}
+        <h2>{item.title}</h2>
+        <p className={more ? 'small' : 'small clamp'}>{item.summary}</p>
+        <FactBlocks idea={item} />
+        <div className="card-foot">
+          <SourceLinks idea={item} />
+          <button className="link small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Less' : 'More'}</button>
+          {more && <Link className="link small" to={`/t/${trip.id}/idea/${item.id}`}>Open idea</Link>}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function List() {
+  const { trip, me, cards, ballots } = useTrip();
+  const [q, setQ] = useState('');
+  const [category, setCategory] = useState('');
+  const list = Object.values(cards)
+    .filter((i) => (!category || i.category === category) && (!q || normalise(`${i.title} ${i.summary} ${i.region} ${i.tags.join(' ')}`).includes(normalise(q))))
+    // Ideas without an area go last.
+    .sort((a, b) => Number(!a.region) - Number(!b.region) || a.region.localeCompare(b.region) || a.title.localeCompare(b.title));
+  const regions = [...new Set(list.map((i) => i.region))];
+  return (
+    <>
+      <input type="search" aria-label="Search ideas" placeholder="Search by name, place or word" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="chips scroll">
+        <button className="chip" aria-pressed={!category} onClick={() => setCategory('')}>All</button>
+        {CATEGORIES.map((c) => <button key={c.id} className="chip" aria-pressed={category === c.id} onClick={() => setCategory(category === c.id ? '' : c.id)}>{c.label}</button>)}
+      </div>
+      {regions.map((region) => (
+        <section key={region} className="stack tight">
+          <h2>{region || 'Anywhere'}</h2>
+          <ul className="tiles">
+            {list.filter((i) => i.region === region).map((i) => {
+              const mine = ballots[me.id]?.[i.id]?.c;
+              return (
+                <li key={i.id}>
+                  <Link to={`/t/${trip.id}/idea/${i.id}`}>
+                    <Art idea={i} credit={false}>{mine && <span className={`badge ${mine}`}>{CHOICE_LABEL[mine]}</span>}</Art>
+                    <strong>{i.title}</strong>
+                    <span className="small soft">{categoryLabel(i.category)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {!list.length && <p className="soft">Nothing matches. Try another word, or add it yourself.</p>}
+    </>
+  );
+}

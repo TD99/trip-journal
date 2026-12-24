@@ -1,0 +1,51 @@
+import { initializeApp } from 'firebase/app';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signOut as authSignOut } from 'firebase/auth';
+import {
+  clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore,
+  persistentLocalCache, persistentMultipleTabManager, terminate, waitForPendingWrites,
+} from 'firebase/firestore';
+
+const env = import.meta.env;
+/** Without a real project configured, development runs entirely against the local emulators. */
+export const emulated = !env.VITE_FIREBASE_API_KEY;
+export const misconfigured = emulated && env.PROD && env.VITE_USE_EMULATORS !== 'true';
+
+const app = initializeApp(emulated
+  ? { apiKey: 'demo-key', projectId: 'demo-journal', authDomain: 'demo-journal.firebaseapp.com' }
+  : {
+    apiKey: env.VITE_FIREBASE_API_KEY,
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: env.VITE_FIREBASE_PROJECT_ID,
+    appId: env.VITE_FIREBASE_APP_ID,
+  });
+
+export const auth = getAuth(app);
+export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+if (emulated) {
+  connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, location.hostname, 8080);
+}
+
+export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
+
+/** Emulator only: the Auth emulator accepts an unsigned Google token, so no popup is needed. */
+export function signInAsTestUser(email: string, name: string) {
+  if (!emulated) throw new Error('Test sign-in only exists against the local emulator.');
+  const token = JSON.stringify({ sub: email, email, email_verified: true, name });
+  return signInWithCredential(auth, GoogleAuthProvider.credential(token));
+}
+
+export async function signOut() {
+  // Clearing the cache would discard votes still waiting to be sent, so ask first.
+  const sent = await Promise.race([
+    waitForPendingWrites(db).then(() => true),
+    new Promise<boolean>((r) => setTimeout(() => r(false), 2500)),
+  ]);
+  if (!sent && !confirm('Some changes have not reached the server yet. Signing out will discard them. Sign out anyway?')) return;
+  await authSignOut(auth);
+  // Private notes must not stay readable on a shared device.
+  await terminate(db);
+  await clearIndexedDbPersistence(db).catch(() => {});
+  location.assign('/');
+}
