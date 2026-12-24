@@ -467,7 +467,7 @@ export function blossom(root: HTMLElement): () => void {
     const f = Math.min(1, Math.max(0, (e.clientY - TOP) / (vh - TOP - FOOT)));
     scrollTo({ top: f * reach(), behavior: 'instant' });
   };
-  rail.onpointerdown = (e) => { e.preventDefault(); rail.setPointerCapture(e.pointerId); seek(e); };
+  rail.onpointerdown = (e) => { if (e.button) return; e.preventDefault(); rail.setPointerCapture(e.pointerId); seek(e); };
   rail.onpointermove = (e) => { if (rail.hasPointerCapture(e.pointerId)) seek(e); };
 
   // Page changes show up as a change in height; nothing here needs to poll for them.
