@@ -8,7 +8,7 @@ import { reportError } from './sync.ts';
 import {
   emptyAvailability, type Access, type Availability, type Ballots, type Decision, type Idea, type Member, type Note, type Trip,
 } from '../domain/types.ts';
-import { range } from '../domain/dates.ts';
+import { range, isDay } from '../domain/dates.ts';
 
 type Docs<T> = (T & { id: string })[] | null;
 
@@ -89,7 +89,13 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
     // Someone who is not coming drops out of every group view. Nothing is deleted: change the answer and it is all back.
     const away = new Set(roster.filter((m) => m.rsvp === 'no').map((m) => m.id));
     return {
-      trip, me: self, isOrganizer, now,
+      // Any traveller can write the route, so take only stops that are whole.
+      trip: {
+        ...trip,
+        route: trip.route.filter((b) => typeof b?.name === 'string' && isDay(b.start) && isDay(b.end))
+          .map((b) => (/^#[0-9a-f]{6}$/i.test(b.color ?? '') ? b : { ...b, color: undefined })),
+      },
+      me: self, isOrganizer, now,
       /** Who takes part: group counts, calendars and votes use this. */
       members: roster.filter((m) => !away.has(m.id)),
       /** Everyone on the list, including those not coming. */

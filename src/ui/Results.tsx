@@ -58,7 +58,7 @@ export function Results() {
     tripName: trip.name, results, cohortName: cohort.label, memberNames: names, analysedOn: today(trip.timezone, now),
     notes: notes.filter((n) => n.target.startsWith('idea:')).map((n) => ({ memberId: n.memberId, ideaId: n.target.slice(5), text: n.text })),
   });
-  const filtersOn = [cohort.id !== 'all', !!region, !!category].filter(Boolean).length;
+  const filtersOn = [cohort.id !== 'all', !!q, !!region, !!category].filter(Boolean).length;
   // The first three get the big photos, but only on a plain ranking: a search result is not a winner.
   const podium = (view === 'top' || view === 'must') && !q && !region && !category && list.length >= 3 ? 3 : 0;
   const open = (id: string) => `/t/${trip.id}/idea/${id}`;

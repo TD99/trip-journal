@@ -171,17 +171,23 @@ function Mine() {
 function Flights() {
   const { trip, me, availability } = useTrip();
   const a = availability[me.id];
-  const set = (kind: 'arrive' | 'leave', day: string) => {
+  const set = (kind: 'arrive' | 'leave', input: HTMLInputElement) => {
+    const day = input.value;
+    // While a year is being typed the field reports dates like 0002; wait for the whole thing.
+    if (day && day < '2000') return;
     const lands = kind === 'arrive' ? day : a.arriveFrom ?? '', leaves = kind === 'leave' ? day : a.leaveFrom ?? '';
-    if (lands && leaves && leaves < lands) return reportError('That would have you flying home before you land.');
+    if (lands && leaves && leaves < lands) {
+      input.value = (kind === 'arrive' ? a.arriveFrom : a.leaveFrom) ?? '';
+      return reportError('That would have you flying home before you land.');
+    }
     saveAvailability(trip.id, me.id, kind === 'arrive' ? { arriveFrom: day || null, arriveTo: day || null } : { leaveFrom: day || null, leaveTo: day || null });
   };
   return (
     <section className="panel stack">
       <h2>Your flights</h2>
       <div className="grid2">
-        <label className="field"><span className="row tight"><Icon name="land" size={18} />I land</span><input type="date" value={a.arriveFrom ?? ''} onChange={(e) => set('arrive', e.target.value)} /></label>
-        <label className="field"><span className="row tight"><Icon name="leave" size={18} />I fly home</span><input type="date" value={a.leaveFrom ?? ''} onChange={(e) => set('leave', e.target.value)} /></label>
+        <label className="field"><span className="row tight"><Icon name="land" size={18} />I land</span><input type="date" key={a.arriveFrom ?? ''} defaultValue={a.arriveFrom ?? ''} onChange={(e) => set('arrive', e.target)} /></label>
+        <label className="field"><span className="row tight"><Icon name="leave" size={18} />I fly home</span><input type="date" key={a.leaveFrom ?? ''} defaultValue={a.leaveFrom ?? ''} onChange={(e) => set('leave', e.target)} /></label>
       </div>
       <label className="field">Flying from
         <input key={a.origin} maxLength={80} defaultValue={a.origin} placeholder="City or airport"
