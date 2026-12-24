@@ -1,0 +1,179 @@
+rules_version = '2';
+// Deny by default. Access = verified Google email that is on the trip's allowlist.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function idFor(address) { return hashing.sha256(address).toHexString().lower(); }
+    function accessPath(t) { return /databases/$(db)/documents/trips/$(t)/access/$(email()); }
+    function isMember(t) { return signedIn() && exists(accessPath(t)); }
+    function isOrganizer(t) { return isMember(t) && get(accessPath(t)).data.role == 'organizer'; }
+    // A member's id is derived from their email, so nobody can point a second account at it.
+    function isMe(t, memberId) { return isMember(t) && memberId == idFor(email()); }
+    function isCreator() { return signedIn() && exists(/databases/$(db)/documents/creators/$(email())); }
+    // True only inside the batch that creates a brand new trip.
+    function founding(t) {
+      return isCreator()
+        && !exists(/databases/$(db)/documents/trips/$(t))
+        && getAfter(/databases/$(db)/documents/trips/$(t)).data.createdBy == request.auth.uid;
+    }
+
+    function dayOrNull(v) { return v == null || (v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function link(v) { return v is string && (v == '' || v.matches('https://.*')); }
+
+    // Who may create trips. Managed only from the admin console or seed script.
+    match /creators/{address} {
+      allow get: if signedIn() && address == email();
+    }
+
+    // Lets a signed-in user find their own trips.
+    match /{path=**}/access/{address} {
+      allow read: if signedIn() && resource.data.email == email();
+    }
+
+    match /trips/{t} {
+      function validTrip(d) {
+        return d.keys().hasOnly(['name', 'description', 'countries', 'timezone', 'cover', 'windowStart', 'windowEnd',
+                                 'confirmedStart', 'confirmedEnd', 'route', 'createdBy'])
+          && text(d.name, 80) && d.name.size() > 0 && text(d.description, 600) && text(d.timezone, 60)
+          && d.countries is list && d.countries.size() <= 20
+          && d.route is list && d.route.size() <= 40
+          && link(d.cover.image) && link(d.cover.creditUrl)
+          && dayOrNull(d.windowStart) && dayOrNull(d.windowEnd) && d.windowStart <= d.windowEnd
+          && dayOrNull(d.confirmedStart) && dayOrNull(d.confirmedEnd);
+      }
+      allow get: if isMember(t);
+      allow create: if isCreator() && request.resource.data.createdBy == request.auth.uid && validTrip(request.resource.data);
+      allow update: if isOrganizer(t) && validTrip(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy;
+
+      match /access/{address} {
+        function validAccess(d) {
+          return d.keys().hasOnly(['email', 'memberId', 'role', 'tripId'])
+            && d.email == address && address == address.lower() && d.tripId == t
+            && d.memberId == idFor(address) && d.role in ['organizer', 'member'];
+        }
+        allow get: if signedIn() && (address == email() || isOrganizer(t));
+        allow list: if isOrganizer(t);
+        allow create: if validAccess(request.resource.data)
+          && (isOrganizer(t) || (founding(t) && address == email() && request.resource.data.role == 'organizer'));
+        // Organizers cannot demote or remove themselves, so a trip always keeps one.
+        allow update: if isOrganizer(t) && address != email() && validAccess(request.resource.data);
+        allow delete: if isOrganizer(t) && address != email();
+      }
+
+      match /members/{m} {
+        function validMember(d) {
+          return d.keys().hasOnly(['name', 'role', 'rsvp', 'joined', 'removed', 'photo'])
+            && link(d.get('photo', ''))
+            && text(d.name, 60) && d.role in ['organizer', 'member']
+            && d.rsvp in ['coming', 'maybe', 'no', 'none'] && d.joined is bool && d.removed is bool;
+        }
+        function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+        allow read: if isMember(t);
+        // Invitations start unanswered: an organizer cannot answer for someone.
+        allow create: if validMember(request.resource.data)
+          && request.resource.data.rsvp == 'none' && request.resource.data.joined == false
+          && (isOrganizer(t) || (founding(t) && m == idFor(email())));
+        allow update: if validMember(request.resource.data) && (
+          (isMe(t, m) && changed().hasOnly(['name', 'rsvp', 'joined', 'photo']))
+          || (isOrganizer(t) && (changed().hasOnly(['role', 'removed'])
+                                 || (resource.data.joined == false && changed().hasOnly(['name', 'role', 'removed']))))
+        );
+      }
+
+      match /availability/{m} {
+        allow read: if isMember(t);
+        allow create, update: if isMe(t, m)
+          && request.resource.data.keys().hasOnly(['days', 'arriveFrom', 'arriveTo', 'leaveFrom', 'leaveTo', 'origin'])
+          && request.resource.data.get('days', {}).size() <= 400
+          && request.resource.data.get('days', {}).values().toSet().hasOnly(['yes', 'maybe', 'no'])
+          && dayOrNull(request.resource.data.get('arriveFrom', null))
+          && dayOrNull(request.resource.data.get('arriveTo', null))
+          && dayOrNull(request.resource.data.get('leaveFrom', null))
+          && dayOrNull(request.resource.data.get('leaveTo', null))
+          && text(request.resource.data.get('origin', ''), 80);
+      }
+
+      // Notes are visible to everyone on the trip and belong to their author.
+      match /notes/{n} {
+        function validNote() {
+          return isMe(t, request.resource.data.memberId)
+            && request.resource.data.keys().hasOnly(['memberId', 'target', 'text'])
+            && text(request.resource.data.target, 200) && text(request.resource.data.text, 2000);
+        }
+        allow read: if isMember(t);
+        allow create: if validNote();
+        allow update: if validNote() && resource.data.memberId == idFor(email());
+        allow delete: if isMember(t) && resource.data.memberId == idFor(email());
+      }
+
+      // Organizer's planning assumptions: everyone reads them, organizers write them.
+      match /planning/{doc} {
+        allow read: if isMember(t);
+        allow write: if isOrganizer(t);
+      }
+
+      function validIdea(d) {
+        return d.keys().hasOnly(['title', 'summary', 'category', 'tags', 'region', 'facts', 'sources', 'verification',
+                                 'lastChecked', 'image', 'provenance', 'version', 'status', 'createdBy', 'updatedBy'])
+          && text(d.title, 120) && d.title.size() >= 3 && text(d.summary, 900) && text(d.region, 60)
+          && d.category in ['places', 'activities', 'food', 'shopping', 'nature', 'culture', 'other']
+          && d.provenance in ['member', 'ai', 'research']
+          && d.verification in ['checked', 'unchecked', 'estimate', 'conflicting']
+          && d.sources is list && d.sources.size() <= 6 && d.tags is list && d.tags.size() <= 8
+          && d.facts is map && d.version is int && d.status in ['published', 'archived']
+          && (d.image == null || (d.image.url is string && d.image.url.matches('https://.*') && link(d.image.page)))
+          && d.updatedBy == idFor(email());
+      }
+
+      // Anyone on the trip can add and edit ideas. Only organizers remove or restore them.
+      match /ideas/{i} {
+        allow read: if isMember(t);
+        allow create: if isMember(t) && validIdea(request.resource.data)
+          && request.resource.data.version == 1 && request.resource.data.status == 'published'
+          && request.resource.data.createdBy == idFor(email());
+        allow update: if isMember(t) && validIdea(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.version >= resource.data.version
+          && request.resource.data.version <= resource.data.version + 1
+          && (request.resource.data.status == resource.data.status || isOrganizer(t));
+        match /versions/{v} {
+          allow read: if isMember(t);
+          allow create: if isMember(t) && request.resource.data.updatedBy == idFor(email());
+        }
+      }
+
+      match /decisions/{i} {
+        allow read: if isMember(t);
+        allow write: if isOrganizer(t);
+      }
+
+      // One document per member, one entry per idea, one idea changed per write.
+      match /ballots/{m} {
+        function idea() { return get(/databases/$(db)/documents/trips/$(t)/ideas/$(request.resource.data.last)).data; }
+        function validVote(d) {
+          return d.votes[d.last].keys().hasOnly(['c', 'v', 't'])
+            && d.votes[d.last].c in ['yes', 'must', 'no', 'skip']
+            && idea().status == 'published'
+            && d.votes[d.last].v == idea().version
+            && d.votes[d.last].t == request.time;
+        }
+        function envelope(d) { return d.keys().hasOnly(['votes', 'last']) && d.last is string && d.votes is map; }
+        allow read: if isMember(t);
+        allow create: if isMe(t, m) && envelope(request.resource.data)
+          && request.resource.data.votes.keys().hasOnly([request.resource.data.last])
+          && validVote(request.resource.data);
+        allow update: if isMe(t, m) && envelope(request.resource.data)
+          && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.resource.data.last])
+          && (!(request.resource.data.last in request.resource.data.votes) || validVote(request.resource.data));
+      }
+    }
+  }
+}

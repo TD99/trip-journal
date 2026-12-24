@@ -1,0 +1,9 @@
+node_modules
+dist
+dev-dist
+.emulator-data
+.env*.local
+*.log
+data/*.docx
+serviceAccount*.json
+.firebase
