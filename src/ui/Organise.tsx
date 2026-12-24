@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
-import { archiveIdea, invite, revoke, saveIdeas, savePlanningNotes, updateTrip } from '../data/actions.ts';
+import { archiveIdea, invite, revoke, saveIdeas, updateTrip } from '../data/actions.ts';
 import { reportError } from '../data/sync.ts';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
 import type { IdeaContent } from '../domain/types.ts';
@@ -24,7 +24,7 @@ export function Organise() {
 const formData = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 
 function People() {
-  const { trip, me, allMembers, planningNotes } = useTrip();
+  const { trip, me, allMembers } = useTrip();
   const access = useAccessList(trip.id, true);
   return (
     <>
@@ -59,12 +59,6 @@ function People() {
           })}
         </ul>
       </section>
-      <form className="panel form" onSubmit={(e) => savePlanningNotes(trip.id, formData(e).text)}>
-        <h2>Planning notes</h2>
-        <p className="small soft">Everyone on the trip can read these. They are assumptions, not anyone’s answer, and never count in results.</p>
-        <textarea key={planningNotes} name="text" aria-label="Planning notes" defaultValue={planningNotes} maxLength={4000} style={{ minHeight: 140 }} />
-        <button className="btn">Save notes</button>
-      </form>
     </>
   );
 }
@@ -139,39 +133,31 @@ function Importer() {
   );
 }
 
+const Timezone = ({ value }: { value: string }) => (
+  <label className="field">Timezone at the destination<select name="timezone" defaultValue={value}>{Intl.supportedValuesOf('timeZone').map((z) => <option key={z}>{z}</option>)}</select></label>
+);
+
 function TripSettings() {
   const { trip } = useTrip();
-  const [route, setRoute] = useState(trip.route);
-  const set = (i: number, patch: Partial<(typeof route)[number]>) => setRoute(route.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+  const dates = <p className="small soft">Trip dates come from <Link className="link" to={`/t/${trip.id}`}>the route on Home</Link>.</p>;
   return (
     <>
       <form className="panel form" onSubmit={(e) => {
         const f = formData(e);
-        if (f.windowStart > f.windowEnd) return reportError('The last possible day is before the first.');
-        if (!f.confirmedStart !== !f.confirmedEnd) return reportError('Give both confirmed dates, or neither.');
-        if (f.confirmedStart > f.confirmedEnd) return reportError('The confirmed dates are out of order.');
         if (f.creditUrl && !f.creditUrl.startsWith('https://')) return reportError('The photo source link must start with https://.');
         if (f.image && !f.image.startsWith('https://')) return reportError('The cover link must start with https://.');
         updateTrip(trip.id, {
           name: f.name.trim(), description: f.description.trim(), timezone: f.timezone,
-          countries: f.countries.split(',').map((c) => c.trim()).filter(Boolean), windowStart: f.windowStart, windowEnd: f.windowEnd,
+          countries: f.countries.split(',').map((c) => c.trim()).filter(Boolean),
           cover: { image: f.image, credit: f.credit, creditUrl: f.creditUrl, accent: f.accent },
-          confirmedStart: f.confirmedEnd ? f.confirmedStart || null : null, confirmedEnd: f.confirmedStart ? f.confirmedEnd || null : null,
         });
       }}>
         <h2>Trip details</h2>
         <label className="field">Name<input name="name" required maxLength={80} defaultValue={trip.name} /></label>
         <label className="field">Description<textarea name="description" maxLength={600} defaultValue={trip.description} /></label>
         <label className="field">Countries or destinations<input name="countries" defaultValue={trip.countries.join(', ')} /></label>
-        <label className="field">Timezone at the destination<select name="timezone" defaultValue={trip.timezone}>{Intl.supportedValuesOf('timeZone').map((z) => <option key={z}>{z}</option>)}</select></label>
-        <div className="grid2">
-          <label className="field">Earliest possible day<input type="date" name="windowStart" required defaultValue={trip.windowStart} /></label>
-          <label className="field">Latest possible day<input type="date" name="windowEnd" required defaultValue={trip.windowEnd} /></label>
-        </div>
-        <div className="grid2">
-          <label className="field">Confirmed from<input type="date" name="confirmedStart" defaultValue={trip.confirmedStart ?? ''} /></label>
-          <label className="field">Confirmed until<input type="date" name="confirmedEnd" defaultValue={trip.confirmedEnd ?? ''} /></label>
-        </div>
+        <Timezone value={trip.timezone} />
+        {dates}
         <label className="field">Cover photo link<input type="url" name="image" defaultValue={trip.cover.image} /></label>
         <div className="grid2">
           <label className="field">Photo credit<input name="credit" defaultValue={trip.cover.credit} /></label>
@@ -179,25 +165,6 @@ function TripSettings() {
           <label className="field">Cover colour<input type="color" name="accent" defaultValue={trip.cover.accent} /></label>
         </div>
         <button className="btn solid">Save trip</button>
-      </form>
-      <form className="panel form" onSubmit={(e) => {
-        e.preventDefault();
-        if (route.some((b) => !b.name.trim() || !b.start || !b.end || b.start > b.end)) return reportError('Each stop needs a name and dates in order.');
-        updateTrip(trip.id, { route: [...route].sort((a, b) => a.start.localeCompare(b.start)) });
-      }}>
-        <h2>Tentative route</h2>
-        {route.map((b, i) => (
-          <fieldset key={b.id} className="stack" style={{ border: 0, borderTop: '1px dashed var(--line)', padding: '0.75rem 0 0', margin: 0 }}>
-            <input aria-label="Stop name" value={b.name} maxLength={60} onChange={(e) => set(i, { name: e.target.value })} />
-            <div className="grid2">
-              <input type="date" aria-label={`${b.name} arrive`} value={b.start} onChange={(e) => set(i, { start: e.target.value })} />
-              <input type="date" aria-label={`${b.name} leave`} value={b.end} onChange={(e) => set(i, { end: e.target.value })} />
-            </div>
-            <button type="button" className="link small" onClick={() => setRoute(route.filter((_, j) => j !== i))}>Remove stop</button>
-          </fieldset>
-        ))}
-        <button type="button" className="btn quiet" onClick={() => setRoute([...route, { id: crypto.randomUUID(), name: '', start: route.at(-1)?.end ?? trip.windowStart, end: route.at(-1)?.end ?? trip.windowStart }])}>Add a stop</button>
-        <button className="btn solid">Save route</button>
       </form>
     </>
   );

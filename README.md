@@ -57,8 +57,9 @@ Then invite travellers under **Organize > People**. No email is sent; tell them 
 ## How it works
 
 - **One vote, always open.** Everyone swipes the same list: yes, no, must-do (swipe up) or skip. New ideas appear in every deck. There are no rounds or deadlines.
+- **Not coming hides, never deletes.** That traveller's days, votes and notes leave the group views and return if the answer changes. Until then they cannot add new ones in the app. This is a display rule, not a security one.
 - **No approval step.** Any traveller can add or edit an idea. Only organizers can remove one, and can restore it.
-- **Everything written is shared.** Notes and the planning notes are visible to everyone on the trip.
+- **Everything written is shared.** Notes are visible to everyone on the trip; the planning notes are also editable by everyone.
 - **Support** = (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no.
 - **Ready to discuss:** at least 75% answered and 60% said yes, must-do or no, rounded up.
 - **Groups** only change who is counted. "There for Highmoor" means at least one free or flexible day in that block.
@@ -67,7 +68,7 @@ Then invite travellers under **Organize > People**. No email is sent; tell them 
 
 ## Data and security
 
-Everything is denied unless `firestore.rules` allows it: verified Google identity plus the trip's allowlist, and people can only write their own availability, votes and notes. Emails live in an organizer-only allowlist; travellers see names and pictures. Member ID is the SHA-256 of the email, so an organizer cannot attach a second account to someone and vote as them. Every saved idea keeps a version entry. Who may create trips is the `creators/{email}` collection, writable only by an admin.
+Everything is denied unless `firestore.rules` allows it: verified Google identity plus the trip's allowlist, and people can only write their own availability, votes and notes. The route (which sets the trip dates) and planning notes can be edited by any traveller; trip settings and the guest list stay with organizers. Emails live in an organizer-only allowlist; travellers see names and pictures. Member ID is the SHA-256 of the email, so an organizer cannot attach a second account to someone and vote as them. Every saved idea keeps a version entry. Who may create trips is the `creators/{email}` collection, writable only by an admin.
 
 ## Not in this version
 

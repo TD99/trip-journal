@@ -50,7 +50,10 @@ service cloud.firestore {
       }
       allow get: if isMember(t);
       allow create: if isCreator() && request.resource.data.createdBy == request.auth.uid && validTrip(request.resource.data);
-      allow update: if isOrganizer(t) && validTrip(request.resource.data)
+      // Organizers change anything. Every member can change the route and the dates it sets.
+      allow update: if (isOrganizer(t) || (isMember(t)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['route', 'windowStart', 'windowEnd'])))
+        && validTrip(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy;
 
       match /access/{address} {
@@ -114,10 +117,11 @@ service cloud.firestore {
         allow delete: if isMember(t) && resource.data.memberId == idFor(email());
       }
 
-      // Organizer's planning assumptions: everyone reads them, organizers write them.
+      // Shared planning notes: every member reads and edits them.
       match /planning/{doc} {
         allow read: if isMember(t);
-        allow write: if isOrganizer(t);
+        allow create, update: if isMember(t) && doc == 'notes' && request.resource.data.keys().hasOnly(['text'])
+          && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
       }
 
       function validIdea(d) {

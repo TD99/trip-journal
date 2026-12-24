@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { AnswerBar } from './bits.tsx';
 import { emulated, signInAsTestUser, signInWithGoogle } from '../data/firebase.ts';
 
 /** Public page, so it shows stock postcards only and nothing from any trip. */
@@ -69,11 +70,7 @@ function Postcards() {
           );
         })}
       </div>
-      <div className="actions" role="group" aria-label="Try answering this postcard">
-        <button className="act no" onClick={() => answer('no')}>No</button>
-        <button className="act must" onClick={() => answer('must')}><span aria-hidden="true">★</span>Must-do</button>
-        <button className="act yes" onClick={() => answer('yes')}>Yes</button>
-      </div>
+      <AnswerBar onPick={(c) => c !== 'skip' && answer(c)} />
     </div>
   );
 }
@@ -108,27 +105,6 @@ export function Landing() {
           <path className="near" d="M0 105 C200 60 380 75 560 100 S930 70 1200 95 V120 H0Z" />
         </svg>
       </div>
-
-      <section className="how" aria-labelledby="how">
-        <h2 id="how">From group chat to a plan</h2>
-        <ol>
-          <li>
-            <h3>Say when you can go</h3>
-            <p>Paint your free days. Everyone’s answers stack into one calendar.</p>
-            <div className="demo week" aria-hidden="true">{[2, 3, 4, 4, 4, 3, 1].map((n, i) => <span key={i} data-n={n}>{n}</span>)}</div>
-          </li>
-          <li>
-            <h3>Pick what you’d love</h3>
-            <p>One card at a time. Yes, no, or a star for the thing you can’t miss.</p>
-            <div className="demo stamps" aria-hidden="true"><span className="stamp yes">Yes</span><span className="stamp must">Must-do</span></div>
-          </li>
-          <li>
-            <h3>See where you agree</h3>
-            <p>Favourites and split opinions are easy to spot, with names attached.</p>
-            <div className="demo crew" aria-hidden="true">{['A', 'B', 'C', 'D'].map((x) => <span key={x}>{x}</span>)}<b>4 of 4 in</b></div>
-          </li>
-        </ol>
-      </section>
 
       {emulated && (
         <form className="panel form test-login" onSubmit={testSignIn}>

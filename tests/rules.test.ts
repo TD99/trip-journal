@@ -80,7 +80,10 @@ describe('privacy', () => {
     await assertFails(getDocs(collection(as(BEN), 'trips/alps/access')));
     await assertSucceeds(getDocs(collection(as(ANA), 'trips/alps/notes')));
     await assertSucceeds(getDoc(doc(as(BEN), 'trips/alps/planning/notes')));
-    await assertFails(setDoc(doc(as(BEN), 'trips/alps/planning/notes'), { text: 'mine' }));
+    await assertSucceeds(getDocs(collection(as(BEN), 'trips/alps/planning')));
+    await assertSucceeds(setDoc(doc(as(BEN), 'trips/alps/planning/notes'), { text: 'mine' }));
+    await assertFails(setDoc(doc(as(BEN), 'trips/alps/planning/notes'), { text: 'x'.repeat(4001) }));
+    await assertFails(setDoc(doc(as(BEN), 'trips/alps/planning/notes'), { text: 'a', extra: true }));
   });
   it('lets only the author change a note', async () => {
     await assertFails(setDoc(doc(as(ANA), 'trips/alps/notes/n1'), { memberId: id(ANA), target: 'trip', text: 'taken' }));
@@ -95,6 +98,10 @@ describe('roles', () => {
     await assertFails(updateDoc(doc(as(BEN), 'trips/alps/members', id(BEN)), { role: 'organizer' }));
     await assertFails(setDoc(doc(as(BEN), 'trips/alps/access', EVE), access('alps', EVE)));
     await assertFails(updateDoc(doc(as(BEN), 'trips/alps'), { name: 'Mine' }));
+    await assertSucceeds(updateDoc(doc(as(BEN), 'trips/alps'), { windowStart: '2027-08-22', windowEnd: '2027-09-19' }));
+    await assertFails(updateDoc(doc(as(BEN), 'trips/alps'), { timezone: 'Europe/Zurich' }));
+    await assertSucceeds(updateDoc(doc(as(BEN), 'trips/alps'), { route: [{ id: 'a', name: 'Northport', start: '2027-08-22', end: '2027-08-30' }] }));
+    await assertFails(updateDoc(doc(as(BEN), 'trips/alps'), { createdBy: 'someone-else' }));
   });
   it('stops an organizer answering or voting for someone else', async () => {
     await assertFails(updateDoc(doc(as(ANA), 'trips/alps/members', id(BEN)), { rsvp: 'coming' }));
