@@ -5,34 +5,38 @@ import { archiveIdea, castVote, clearVote, decide, saveIdeas } from '../data/act
 import { emptyContent, findDuplicates, LIMITS, validate } from '../domain/ideas.ts';
 import { CATEGORIES, categoryLabel, type Choice, type IdeaContent } from '../domain/types.ts';
 import { fmt, today } from '../domain/dates.ts';
-import { Art, CHOICE_LABEL, FactBlocks, Icon, Seats, SourceLinks } from './bits.tsx';
+import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, Modal, Seats, SourceLinks } from './bits.tsx';
+import { AwayNotice, useAway } from './Away.tsx';
 import { NoteEditor, NoteList } from './Notes.tsx';
 
-function Back() {
-  const navigate = useNavigate();
-  const { trip } = useTrip();
-  // Opened from a link there is no history to return to.
-  return <button className="back" onClick={() => (history.state?.idx > 0 ? navigate(-1) : navigate(`/t/${trip.id}/discover`))}><Icon name="back" size={20} />Back</button>;
-}
+type Close = { onClose: () => void };
+const missing = (onClose: () => void) => <Modal label="Idea" onClose={onClose}><p className="empty">That idea is not on the list.</p></Modal>;
 
 const STATUS = { checked: 'Checked', unchecked: 'Not re-checked', estimate: 'Estimate', conflicting: 'Sources disagree' };
 
-export function IdeaPage() {
+export function IdeaPage({ onClose }: Close) {
   const { ideaId } = useParams();
   const { trip, me, members, ideas, ballots, names, notes, decisions, isOrganizer } = useTrip();
   const [peek, setPeek] = useState(false);
+  const away = useAway();
   const idea = ideas.find((i) => i.id === ideaId);
-  if (!idea) return <div className="stack"><Back /><p className="empty">That idea is not on the list.</p></div>;
+  if (!idea) return missing(onClose);
 
   const mine = ballots[me.id]?.[idea.id]?.c;
   const ids = members.map((m) => m.id);
   const about = notes.filter((n) => n.target === `idea:${idea.id}`);
   const decision = decisions[idea.id];
   const archived = idea.status === 'archived';
+  const pick = (c: Choice) => (mine === c ? clearVote(trip.id, me.id, idea.id) : castVote(trip.id, idea, me.id, c));
   return (
-    <div className="stack">
-      <Back />
+    <Modal label={idea.title} onClose={onClose} footer={!archived && !away && (
+      <>
+        <AnswerBar value={mine} onPick={pick} />
+        <button className="link small" aria-pressed={mine === 'skip'} onClick={() => pick('skip')}>{mine === 'skip' ? 'Skipped' : 'Skip this one'}</button>
+      </>
+    )}>
       <Art idea={idea} className="hero" />
+      {away && <AwayNotice />}
       <div className="stack tight">
         <h1>{idea.title}</h1>
         <div className="chips">
@@ -50,31 +54,23 @@ export function IdeaPage() {
         <p className="small soft">{STATUS[idea.verification]}{idea.lastChecked ? `, last checked ${fmt(idea.lastChecked, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}. Hours and prices for your dates still need confirming.</p>
       </section>
 
-      {!archived && (
+      {!archived && (mine || peek ? (
+        <section className="stack tight">
+          <Seats ids={ids} names={names} state={(m) => ballots[m]?.[idea.id]?.c ?? null} label={CHOICE_LABEL} />
+          <p className="small">{(Object.keys(CHOICE_LABEL) as Choice[]).map((c) => {
+            const who = ids.filter((m) => ballots[m]?.[idea.id]?.c === c);
+            return who.length ? <span key={c}><strong>{CHOICE_LABEL[c]}:</strong> {who.map((m) => names[m]).join(', ')}<br /></span> : null;
+          })}</p>
+        </section>
+      ) : <p className="small soft">You see the group’s answers after giving yours. <button className="link" onClick={() => setPeek(true)}>Show them now</button></p>)}
+
+      {(!away || about.length > 0) && (
         <section className="panel stack">
-          <h2>Your answer</h2>
-          <div className="segment" role="group" aria-label="Your answer">
-            {(Object.keys(CHOICE_LABEL) as Choice[]).map((c) => (
-              <button key={c} aria-pressed={mine === c} onClick={() => (mine === c ? clearVote(trip.id, me.id, idea.id) : castVote(trip.id, idea, me.id, c))}>{CHOICE_LABEL[c]}</button>
-            ))}
-          </div>
-          {mine || peek ? (
-            <>
-              <Seats ids={ids} names={names} state={(m) => ballots[m]?.[idea.id]?.c ?? null} label={CHOICE_LABEL} />
-              <p className="small">{(Object.keys(CHOICE_LABEL) as Choice[]).map((c) => {
-                const who = ids.filter((m) => ballots[m]?.[idea.id]?.c === c);
-                return who.length ? <span key={c}><strong>{CHOICE_LABEL[c]}:</strong> {who.map((m) => names[m]).join(', ')}<br /></span> : null;
-              })}</p>
-            </>
-          ) : <p className="small soft">You see the group’s answers after giving yours. <button className="link" onClick={() => setPeek(true)}>Show them now</button></p>}
+          <h2>Notes</h2>
+          {about.length > 0 && <NoteList notes={about} showTarget={false} />}
+          {!about.some((n) => n.memberId === me.id) && <NoteEditor key={idea.id} target={`idea:${idea.id}`} />}
         </section>
       )}
-
-      <section className="panel stack">
-        <h2>Notes</h2>
-        {about.length > 0 && <NoteList notes={about} showTarget={false} />}
-        {!about.some((n) => n.memberId === me.id) && <NoteEditor key={idea.id} target={`idea:${idea.id}`} />}
-      </section>
 
       {isOrganizer && (
         <section className="stack tight">
@@ -86,8 +82,8 @@ export function IdeaPage() {
           </div>
         </section>
       )}
-      <Link className="btn" to={`/t/${trip.id}/idea/${idea.id}/edit`}><Icon name="pen" size={18} />Edit this idea</Link>
-    </div>
+      <Link className="btn quiet" to={`/t/${trip.id}/idea/${idea.id}/edit`} replace><Icon name="pen" size={18} />Edit this idea</Link>
+    </Modal>
   );
 }
 
@@ -175,15 +171,15 @@ function IdeaFields({ c, set }: { c: IdeaContent; set: (c: IdeaContent) => void 
 }
 
 /** Add a new idea or edit one. Saved straight to the list, for everyone. */
-export function IdeaEdit() {
+export function IdeaEdit({ onClose }: Close) {
   const { ideaId } = useParams();
   const { ideas } = useTrip();
   const existing = ideas.find((i) => i.id === ideaId);
-  if (ideaId && !existing) return <div className="stack"><Back /><p className="empty">That idea is not on the list.</p></div>;
-  return <IdeaForm key={ideaId ?? 'new'} existing={existing} />;
+  if (ideaId && !existing) return missing(onClose);
+  return <IdeaForm key={ideaId ?? 'new'} existing={existing} onClose={onClose} />;
 }
 
-function IdeaForm({ existing }: { existing?: ReturnType<typeof useTrip>['ideas'][number] }) {
+function IdeaForm({ existing, onClose }: Close & { existing?: ReturnType<typeof useTrip>['ideas'][number] }) {
   const { trip, me, ideas, isOrganizer } = useTrip();
   const navigate = useNavigate();
   const [c, set] = useState<IdeaContent>(existing ?? emptyContent());
@@ -202,23 +198,22 @@ function IdeaForm({ existing }: { existing?: ReturnType<typeof useTrip>['ideas']
     navigate(`/t/${trip.id}/idea/${ids[0]}`, { replace: true });
   };
   return (
-    <div className="stack">
-      <Back />
-      <h1>{existing ? 'Edit idea' : 'Add an idea'}</h1>
-      <form className="panel form" onSubmit={submit} noValidate>
+    <Modal label={existing ? 'Edit idea' : 'Add an idea'} onClose={onClose}
+      footer={<button className="btn solid block" form="idea-form">{existing ? 'Save changes' : 'Add to the list'}</button>}>
+      <h2>{existing ? 'Edit idea' : 'Add an idea'}</h2>
+      <form id="idea-form" className="form" onSubmit={submit} noValidate>
         <IdeaFields c={c} set={set} />
         {dupes.length > 0 && <p className="notice">Already on the list? {dupes.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link to={`/t/${trip.id}/idea/${d.id}`}>{d.title}</Link></span>)}</p>}
         {errors.map((x) => <p key={x} className="notice bad" role="alert">{x}</p>)}
-        <button className="btn solid">{existing ? 'Save changes' : 'Add to the list'}</button>
         {existing && isOrganizer && (
           <button type="button" className="btn danger" onClick={() => {
             const removing = existing.status === 'published';
             if (removing && !confirm(`Remove “${existing.title}” from everyone’s list? You can restore it under Organize.`)) return;
             archiveIdea(trip.id, me.id, existing, removing ? 'archived' : 'published');
-            navigate(`/t/${trip.id}/discover?view=list`, { replace: true });
+            onClose();
           }}>{existing.status === 'published' ? 'Remove from the list' : 'Restore to the list'}</button>
         )}
       </form>
-    </div>
+    </Modal>
   );
 }

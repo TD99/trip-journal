@@ -1,3 +1,4 @@
+import { buzz } from './haptics.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { Choice, IdeaContent } from '../domain/types.ts';
@@ -159,4 +160,55 @@ export function download(name: string, type: string, body: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** The three verdicts as one control: no, must-do, yes. */
+export function AnswerBar({ value, onPick }: { value?: Choice; onPick: (c: Choice) => void }) {
+  const key = (c: Choice, icon: IconName, label: string, size: number) => (
+    <button type="button" className={c} aria-pressed={value === c} onClick={() => onPick(c)}>
+      <span className="disc"><Icon name={icon} size={size} /></span>{label}
+    </button>
+  );
+  return (
+    <div className="answer" role="group" aria-label="Your answer">
+      {key('no', 'x', 'No', 24)}
+      {key('must', 'star', 'Must-do', 30)}
+      {key('yes', 'check', 'Yes', 24)}
+    </div>
+  );
+}
+
+/** A sheet from the bottom on phones, a centred card on wide screens. */
+export function Modal({ label, onClose, footer, focus, children }: { label: string; onClose: () => void; footer?: ReactNode; focus?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+    // Opening a dialog focuses its first control; ask for another one here.
+    if (focus) ref.current?.querySelector<HTMLElement>(focus)?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // On a phone the sheet can be pulled down by its handle to put it away.
+  const pull = useRef<number | null>(null);
+  const move = (y: number) => { const box = ref.current?.firstElementChild as HTMLElement | null; if (box) box.style.translate = y ? `0 ${y}px` : ''; };
+  const letGo = (y: number) => {
+    const from = pull.current;
+    pull.current = null;
+    if (from === null) return;
+    if (y - from > 110) { buzz('tap'); onClose(); } else move(0);
+  };
+  return (
+    <dialog ref={ref} className="modal" aria-label={label}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="modal-box">
+        <div className="modal-grab" aria-hidden="true"
+          onPointerDown={(e) => { pull.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerMove={(e) => { if (pull.current !== null) move(Math.max(0, e.clientY - pull.current)); }}
+          onPointerUp={(e) => letGo(e.clientY)}
+          onPointerCancel={() => { pull.current = null; move(0); }}><i /></div>
+        <button type="button" className="icon-btn modal-close" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-foot">{footer}</div>}
+      </div>
+    </dialog>
+  );
 }

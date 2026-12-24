@@ -17,7 +17,7 @@ const VIEWS: { id: Bucket | 'all' | 'mine'; label: string; hint: string }[] = [
   { id: 'split', label: 'Split', hint: 'Real support and real opposition.' },
   { id: 'open', label: 'Needs input', hint: 'Not enough answers yet to call it a group result.' },
   { id: 'skipped', label: 'Skipped', hint: 'Skipped by someone, or with little support.' },
-  { id: 'mine', label: 'My answers', hint: 'Open one to change it.' },
+  { id: 'mine', label: 'Mine', hint: 'Open one to change it.' },
   { id: 'all', label: 'All', hint: 'Every idea.' },
 ];
 
@@ -29,6 +29,7 @@ export function Results() {
   const [category, setCategory] = useState('');
   const [region, setRegion] = useState('');
   const [peek, setPeek] = useState(false);
+  const [filtering, setFiltering] = useState(false);
   const [shown, setShown] = useState(40);
 
   // Cohorts change the denominator only; nobody's vote is weighted.
@@ -57,6 +58,14 @@ export function Results() {
     tripName: trip.name, results, cohortName: cohort.label, memberNames: names, analysedOn: today(trip.timezone, now),
     notes: notes.filter((n) => n.target.startsWith('idea:')).map((n) => ({ memberId: n.memberId, ideaId: n.target.slice(5), text: n.text })),
   });
+  const filtersOn = [cohort.id !== 'all', !!region, !!category].filter(Boolean).length;
+  // The first three get the big photos, but only on a plain ranking: a search result is not a winner.
+  const podium = (view === 'top' || view === 'must') && !q && !region && !category && list.length >= 3 ? 3 : 0;
+  const open = (id: string) => `/t/${trip.id}/idea/${id}`;
+  const show = (v: typeof view) => { setView(v); setShown(40); };
+  const seats = (r: ItemResult) => <Seats ids={cohort.ids} names={names} state={(id) => r.byMember[id]} label={CHOICE_LABEL} />;
+  const status = (r: ItemResult) => decisions[r.ideaId] ?? (inBucket(r, 'agreed') ? 'Agreed' : inBucket(r, 'split') ? 'Split' : r.stale > 0 ? 'Changed since answered' : !r.ready ? 'Provisional' : '');
+  const counts = (r: ItemResult) => `${r.positive} of ${e} for it${r.must ? `, ${r.must} must-do` : ''}${r.no ? `, ${r.no} no` : ''}${r.skip ? `, ${r.skip} skipped` : ''}${r.unanswered ? `, ${r.unanswered} not answered` : ''}`;
   const file = `${trip.name}-results`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   return (
@@ -69,10 +78,68 @@ export function Results() {
           <button className="pop-item" onClick={() => download(`${file}.json`, 'application/json', toJson(exportInput()))}>Data for later planning (JSON)</button>
         </Popover>
       </div>
-      <label className="field">Count the answers of
-        <select value={cohort.id} onChange={(ev) => setCohort(ev.target.value)}>{cohorts.map((c) => <option key={c.id} value={c.id}>{c.label} ({c.ids.length})</option>)}</select>
-      </label>
-      {cohort.note && <p className="small soft">{cohort.note}</p>}
+      <div className="segment" role="group" aria-label="Result view">
+        {(['top', 'must', 'split', 'mine'] as const).map((id) => <button key={id} aria-pressed={view === id} onClick={() => show(id)}>{VIEWS.find((v) => v.id === id)!.label}</button>)}
+      </div>
+      <div className="row between" style={{ flexWrap: 'nowrap' }}>
+        <p className="small soft">{VIEWS.find((v) => v.id === view)!.hint}</p>
+        <button className="btn quiet small" aria-expanded={filtering} onClick={() => setFiltering(!filtering)}>Filter{filtersOn > 0 && ` (${filtersOn})`}</button>
+      </div>
+      {filtering && (
+        <div className="panel stack tight">
+          <input type="search" aria-label="Search results" placeholder="Search" value={q} onChange={(ev) => setQ(ev.target.value)} />
+          <label className="field">Show
+            <select value={view} onChange={(ev) => show(ev.target.value as typeof view)}>{VIEWS.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</select>
+          </label>
+          <label className="field">Count the answers of
+            <select value={cohort.id} onChange={(ev) => setCohort(ev.target.value)}>{cohorts.map((c) => <option key={c.id} value={c.id}>{c.label} ({c.ids.length})</option>)}</select>
+          </label>
+          <div className="grid2">
+            <select aria-label="Area" value={region} onChange={(ev) => setRegion(ev.target.value)}><option value="">All areas</option>{regions.map((g) => <option key={g}>{g}</option>)}</select>
+            <select aria-label="Category" value={category} onChange={(ev) => setCategory(ev.target.value)}><option value="">All categories</option>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+          </div>
+        </div>
+      )}
+      {cohort.id !== 'all' && <p className="small soft">Counting {cohort.label.toLowerCase()} ({e}). {cohort.note}</p>}
+      {left > 0 && !peek && <p className="small soft peek">You see how others answered once you have. <button className="link" onClick={() => setPeek(true)}>Show everything</button></p>}
+
+      {podium > 0 && (
+        <ol className="podium">
+          {list.slice(0, podium).map((r, i) => (
+            <li key={r.ideaId}>
+              <Link to={open(r.ideaId)}>
+                <Art idea={r.item} credit={false}>
+                  <span className="place" aria-label={`Number ${i + 1}`}>{i + 1}</span>
+                  <span className="over">
+                    <strong>{r.item.title}</strong>
+                    {hides(r) ? <span>Answer it to see the group</span> : <><span title={counts(r)}>{r.positive} of {e} for it{status(r) && `, ${status(r).toLowerCase()}`}</span>{seats(r)}</>}
+                  </span>
+                </Art>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      <ol className="results" start={podium + 1}>
+        {list.slice(podium, shown).map((r, i) => (
+          <li key={r.ideaId}>
+            <Link to={open(r.ideaId)}>
+              <span className="nr">{podium + i + 1}</span>
+              <Art idea={r.item} credit={false} />
+              <span className="body">
+                <strong>{r.item.title}</strong>
+                <span className="small soft">{r.item.region || categoryLabel(r.item.category)}{!hides(r) && status(r) && `, ${status(r).toLowerCase()}`}</span>
+                {!hides(r) && seats(r)}
+              </span>
+              {hides(r)
+                ? <span className="score soft"><b>?</b><span className="sr">Answer it to see the group</span></span>
+                : <span className="score" title={counts(r)}><b aria-hidden="true">{r.positive}/{e}</b><span className="sr">{counts(r)}</span></span>}
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {!list.length && <p className="soft">Nothing here yet.</p>}
+      {list.length > shown && <button className="btn quiet" onClick={() => setShown(shown + 40)}>Show more ({list.length - shown})</button>}
 
       <details className="panel">
         <summary><strong>{results.filter((r) => r.ready).length} of {results.length} ideas ready to discuss</strong></summary>
@@ -84,49 +151,6 @@ export function Results() {
           })}
         </ul>
       </details>
-
-      <div className="chips scroll" role="group" aria-label="Result view">
-        {VIEWS.map((v) => <button key={v.id} className="chip" aria-pressed={view === v.id} onClick={() => { setView(v.id); setShown(40); }}>{v.label}</button>)}
-      </div>
-      <p className="small soft">{VIEWS.find((v) => v.id === view)!.hint}</p>
-      <input type="search" aria-label="Search results" placeholder="Search" value={q} onChange={(ev) => setQ(ev.target.value)} />
-      <div className="grid2">
-        <select aria-label="Area" value={region} onChange={(ev) => setRegion(ev.target.value)}><option value="">All areas</option>{regions.map((g) => <option key={g}>{g}</option>)}</select>
-        <select aria-label="Category" value={category} onChange={(ev) => setCategory(ev.target.value)}><option value="">All categories</option>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
-      </div>
-      {left > 0 && !peek && <p className="notice">To keep your opinion your own, you see others’ answers on an idea after giving yours. <button className="link" onClick={() => setPeek(true)}>Show everything</button></p>}
-
-      <ul className="results">
-        {list.slice(0, shown).map((r) => {
-          const mine = ballots[me.id]?.[r.ideaId]?.c;
-          return (
-            <li key={r.ideaId}>
-              <Link to={`/t/${trip.id}/idea/${r.ideaId}`}>
-                <Art idea={r.item} credit={false}>{mine && <span className={`badge ${mine}`}>{CHOICE_LABEL[mine]}</span>}</Art>
-                <span className="body">
-                  <strong>{r.item.title}</strong>
-                  <span className="small soft">{r.item.region || categoryLabel(r.item.category)}</span>
-                  {hides(r) ? <span className="tag">Answer it to see the group</span> : (
-                    <>
-                      <span className="small"><b>{r.positive} of {e} for it</b>{r.must ? `, ${r.must} must-do` : ''}{r.no ? `, ${r.no} no` : ''}{r.skip ? `, ${r.skip} skipped` : ''}{r.unanswered ? `, ${r.unanswered} not answered` : ''}</span>
-                      <Seats ids={cohort.ids} names={names} state={(id) => r.byMember[id]} label={CHOICE_LABEL} />
-                      <span className="row" style={{ gap: '0.3rem' }}>
-                        {!r.ready && <span className="tag warn">Provisional</span>}
-                        {r.stale > 0 && <span className="tag warn">Changed since answered</span>}
-                        {inBucket(r, 'split') && <span className="tag bad">Split</span>}
-                        {inBucket(r, 'agreed') && <span className="tag good">Agreed</span>}
-                        {decisions[r.ideaId] && <span className="tag good">{decisions[r.ideaId]}</span>}
-                      </span>
-                    </>
-                  )}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      {!list.length && <p className="soft">Nothing here yet.</p>}
-      {list.length > shown && <button className="btn quiet" onClick={() => setShown(shown + 40)}>Show more ({list.length - shown})</button>}
     </div>
   );
 }

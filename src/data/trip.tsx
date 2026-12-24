@@ -86,9 +86,14 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
     const availability: Record<string, Availability> = Object.fromEntries(members.map((m) => [m.id, emptyAvailability()]));
     for (const a of availabilityDocs) availability[a.id] = { ...emptyAvailability(), ...a };
     const roster = members.filter((m) => !m.removed).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    // Someone who is not coming drops out of every group view. Nothing is deleted: change the answer and it is all back.
+    const away = new Set(roster.filter((m) => m.rsvp === 'no').map((m) => m.id));
     return {
       trip, me: self, isOrganizer, now,
-      members: roster,
+      /** Who takes part: group counts, calendars and votes use this. */
+      members: roster.filter((m) => !away.has(m.id)),
+      /** Everyone on the list, including those not coming. */
+      roster,
       allMembers: byId(members),
       names: Object.fromEntries(members.map((m) => [m.id, m.name])),
       availability,
@@ -100,10 +105,11 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
         Object.fromEntries(Object.entries(b.votes ?? {}).map(([idea, v]) => [idea, { ...v, t: millis(v.t) ?? Date.now() }])),
       ])) as Ballots,
       decisions: Object.fromEntries(decisionDocs.map((d) => [d.id, d.decision])) as Record<string, Decision>,
-      notes: noteDocs,
+      /** Your own notes stay visible to you. */
+      notes: noteDocs.filter((n) => n.memberId === me.memberId || !away.has(n.memberId)),
       planningNotes: planning.find((p) => p.id === 'notes')?.text ?? '',
     };
-  }, [trip, members, availabilityDocs, ideaDocs, ballotDocs, noteDocs, planning, decisionDocs, self, isOrganizer, now]);
+  }, [trip, members, availabilityDocs, ideaDocs, ballotDocs, noteDocs, planning, decisionDocs, self, isOrganizer, now, me.memberId]);
 }
 export type TripState = Exclude<ReturnType<typeof useTripState>, null | 'missing'>;
 const Ctx = createContext<TripState | null>(null);

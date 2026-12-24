@@ -1,3 +1,4 @@
+import { buzz } from './haptics.ts';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
@@ -5,13 +6,16 @@ import { castVote, clearVote } from '../data/actions.ts';
 import { deckOrder, openCards } from '../domain/deck.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
-import { Art, CHOICE_LABEL, FactBlocks, Icon, SourceLinks, STAMP_TEXT } from './bits.tsx';
+import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, SourceLinks, STAMP_TEXT } from './bits.tsx';
+import { AwayNotice, useAway } from './Away.tsx';
 import { NoteEditor, NoteList } from './Notes.tsx';
 
 export function Discover() {
   const { trip } = useTrip();
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'list' ? 'list' : 'swipe';
+  const away = useAway();
+  const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
   return (
     <div className="stack tight">
       <div className="page-head">
@@ -24,12 +28,41 @@ export function Discover() {
           <Link className="icon-btn" aria-label="Add idea" title="Add idea" to={`/t/${trip.id}/idea/new`}><Icon name="plus" /></Link>
         </div>
       </div>
-      {view === 'list' ? <List /> : <Deck />}
+      <Filters filter={filter} onChange={setFilter} />
+      {view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}
     </div>
   );
 }
 
-type Filter = { category: string; region: string };
+type Filter = { categories: string[]; regions: string[] };
+const passes = (i: Idea, f: Filter) => (!f.categories.length || f.categories.includes(i.category)) && (!f.regions.length || f.regions.includes(i.region));
+
+/** Any number of areas and kinds. Hidden until you open it, which this device remembers. */
+function Filters({ filter, onChange }: { filter: Filter; onChange: (f: Filter) => void }) {
+  const { cards } = useTrip();
+  const [hidden, setHidden] = useState(() => localStorage.getItem('filters') !== 'shown');
+  const all = Object.values(cards);
+  const regions = [...new Set(all.map((i) => i.region).filter(Boolean))].sort();
+  const count = filter.categories.length + filter.regions.length;
+  const chip = (key: keyof Filter, value: string, label: string) => {
+    const on = filter[key].includes(value);
+    return <button key={value} className="chip" aria-pressed={on} onClick={() => onChange({ ...filter, [key]: on ? filter[key].filter((v) => v !== value) : [...filter[key], value] })}>{label}</button>;
+  };
+  const toggle = () => { localStorage.setItem('filters', hidden ? 'shown' : 'hidden'); setHidden(!hidden); };
+  if (!all.length) return null;
+  return (
+    <div className="filters">
+      <div className="row between">
+        <button className="link small" aria-expanded={!hidden} onClick={toggle}>{hidden ? 'Show filters' : 'Hide filters'}{count > 0 && ` (${count} on)`}</button>
+        {count > 0 && <button className="link small" onClick={() => onChange({ categories: [], regions: [] })}>Clear</button>}
+      </div>
+      {!hidden && <>
+        <div className="chips" role="group" aria-label="Area">{regions.map((r) => chip('regions', r, r))}</div>
+        <div className="chips kinds" role="group" aria-label="Kind">{CATEGORIES.filter((c) => all.some((i) => i.category === c.id)).map((c) => chip('categories', c.id, c.label))}</div>
+      </>}
+    </div>
+  );
+}
 
 /** Where a card goes when answered; undo brings it back along the same path. */
 const AWAY: Record<Choice, string> = {
@@ -37,12 +70,10 @@ const AWAY: Record<Choice, string> = {
   must: 'translate(0, -115%) scale(0.9)', skip: 'translate(0, 45%) scale(0.75)',
 };
 
-function Deck() {
+function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const { trip, me, cards, ballots, notes } = useTrip();
   const ballot = ballots[me.id];
   const seed = `${trip.id}:${me.id}`;
-  const [filter, setFilter] = useState<Filter>({ category: '', region: '' });
-  const [filtering, setFiltering] = useState(false);
   const [noting, setNoting] = useState(false);
   const [drag, setDrag] = useState({ x: 0, y: 0, on: false });
   const [leaving, setLeaving] = useState<{ id: string; choice: Choice } | null>(null);
@@ -55,14 +86,16 @@ function Deck() {
 
   const open = openCards(cards, seed, ballot);
   const skipped = deckOrder(cards, seed).filter((id) => ballot?.[id]?.c === 'skip' && ballot[id].v >= cards[id].version);
-  const matches = (id: string) => (!filter.category || cards[id].category === filter.category) && (!filter.region || cards[id].region === filter.region);
+  const matches = (id: string) => passes(cards[id], filter);
+  const filtered = filter.categories.length + filter.regions.length > 0;
   const queue = (revisit ? skipped.filter((id) => !revisit.has(id)) : open).filter((id) => matches(id) && id !== leaving?.id);
   const back = returning && cards[returning.id] ? returning.id : undefined;
   const id = leaving?.id ?? back ?? queue[0];
   const nextId = queue.find((x) => x !== id);
   const item = id ? cards[id] : undefined;
   const total = Object.keys(cards).length;
-  const answered = total - open.length;
+  const inFilter = Object.keys(cards).filter(matches);
+  const answered = inFilter.length - open.filter(matches).length;
 
   const vote = (choice: Choice) => {
     if (!item || leaving) return;
@@ -89,7 +122,7 @@ function Deck() {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, .pop')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, .pop') || document.querySelector('dialog[open]')) return;
       const map: Record<string, () => void> = {
         ArrowRight: () => vote('yes'), ArrowLeft: () => vote('no'), ArrowUp: () => vote('must'), ArrowDown: () => vote('skip'),
         m: () => vote('must'), s: () => vote('skip'), n: () => setNoting(true), z: undo,
@@ -102,22 +135,18 @@ function Deck() {
 
   const up = drag.y < -60 && Math.abs(drag.x) < Math.abs(drag.y);
   const hint: Choice | null = up ? 'must' : drag.x > 30 ? 'yes' : drag.x < -30 ? 'no' : null;
+  // A tick when the card is far enough to mean something, then the vote itself.
+  useEffect(() => { if (drag.on && hint) buzz('tick'); }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
   const release = () => {
     if (!start.current) return;
     start.current = null;
     const { x, y } = delta.current;
     delta.current = { x: 0, y: 0 };
     setDrag({ x: 0, y: 0, on: false });
-    if (y < -100 && Math.abs(x) < Math.abs(y)) vote('must');
-    else if (x > 100) vote('yes');
-    else if (x < -100) vote('no');
+    const swiped = y < -100 && Math.abs(x) < Math.abs(y) ? 'must' : x > 100 ? 'yes' : x < -100 ? 'no' : null;
+    if (swiped) { buzz(swiped); vote(swiped); }
   };
   const cancel = () => { start.current = null; delta.current = { x: 0, y: 0 }; setDrag({ x: 0, y: 0, on: false }); };
-  const regions = [...new Set(Object.values(cards).map((i) => i.region).filter(Boolean))].sort();
-  const filtered = [filter.region, filter.category && categoryLabel(filter.category)].filter(Boolean).join(', ');
-  const chip = (key: keyof Filter, value: string, label: string) => (
-    <button key={value} className="chip" aria-pressed={filter[key] === value} onClick={() => { setFilter({ ...filter, [key]: filter[key] === value ? '' : value }); setReturning(null); }}>{label}</button>
-  );
   const ideaNotes = notes.filter((n) => n.target === `idea:${id}`);
 
   if (!total) return <div className="panel empty"><h2>No ideas yet</h2><p>Add the first one and the group can start swiping.</p><Link className="btn solid" to={`/t/${trip.id}/idea/new`}>Add idea</Link></div>;
@@ -126,24 +155,17 @@ function Deck() {
     <>
       <div className="deck-head">
         <div style={{ flex: 1 }}>
-          <p className="small">{revisit ? <><strong>{queue.length}</strong> skipped to look at again</> : <><strong>{answered} of {total}</strong> answered</>}</p>
-          <div className="meter" aria-hidden="true"><i style={{ width: `${(100 * answered) / total}%` }} /></div>
+          <p className="small">{revisit ? <><strong>{queue.length}</strong> skipped to look at again</> : <><strong>{answered} of {inFilter.length}</strong> answered</>}</p>
+          <div className="meter" aria-hidden="true"><i style={{ width: `${(100 * answered) / (inFilter.length || 1)}%` }} /></div>
         </div>
-        <button className="chip" aria-expanded={filtering} aria-pressed={!!filtered} onClick={() => setFiltering(!filtering)}>{filtered || 'Filter'}</button>
       </div>
-      {filtering && (
-        <div className="panel stack tight">
-          <div className="chips">{regions.map((r) => chip('region', r, r))}</div>
-          <div className="chips">{CATEGORIES.filter((c) => Object.values(cards).some((i) => i.category === c.id)).map((c) => chip('category', c.id, c.label))}</div>
-        </div>
-      )}
 
       {!item ? (
         <div className="panel empty">
           <span className="stamp yes">{open.length ? 'Clear' : 'All done'}</span>
           {open.length && filtered ? <>
             <h2>Nothing left in this filter</h2><p>{open.length} ideas are waiting elsewhere.</p>
-            <button className="btn solid" onClick={() => setFilter({ category: '', region: '' })}>Show all cards</button>
+            <button className="btn solid" onClick={() => onReset()}>Show all cards</button>
           </> : <>
             <h2>You’ve seen every idea</h2><p>Know something the list is missing? New ideas land in everyone’s deck.</p>
             <Link className="btn solid" to={`/t/${trip.id}/idea/new`}>Add an idea</Link>
@@ -177,11 +199,7 @@ function Deck() {
       )}
 
       {item && (
-        <div className="actions">
-          <button className="act no" onClick={() => vote('no')}><Icon name="x" />No</button>
-          <button className="act must" onClick={() => vote('must')}><Icon name="star" size={28} /><span>Must-do</span></button>
-          <button className="act yes" onClick={() => vote('yes')}><Icon name="check" />Yes</button>
-        </div>
+        <AnswerBar onPick={vote} />
       )}
       <div className="minor">
         <button disabled={!history.length} onClick={undo}><Icon name="undo" size={20} />Undo</button>
@@ -204,10 +222,9 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed }
   handlers?: React.HTMLAttributes<HTMLElement>;
 }) {
   const { trip } = useTrip();
-  const [more, setMore] = useState(false);
   const under = className === 'under';
   return (
-    <article className={`swipe ${className} ${more ? 'expanded' : ''}`} style={style} aria-hidden={under} inert={under} {...handlers}>
+    <article className={`swipe ${className}`} style={style} aria-hidden={under} inert={under} {...handlers}>
       {stamp && <span className={`stamp ${stamp}`} style={{ opacity: stampOpacity }}>{STAMP_TEXT[stamp]}</span>}
       <Art idea={item}>
         <div className="art-tags">{item.region && <span className="tag">{item.region}</span>}<span className="tag">{categoryLabel(item.category)}</span></div>
@@ -215,34 +232,28 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed }
       <div className="info">
         {changed && <p className="tag warn">Changed since you answered, have another look</p>}
         <h2>{item.title}</h2>
-        <p className={more ? 'small' : 'small clamp'}>{item.summary}</p>
+        <p className="small clamp">{item.summary}</p>
         <FactBlocks idea={item} />
         <div className="card-foot">
           <SourceLinks idea={item} />
-          <button className="link small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Less' : 'More'}</button>
-          {more && <Link className="link small" to={`/t/${trip.id}/idea/${item.id}`}>Open idea</Link>}
+          <Link className="link small" to={`/t/${trip.id}/idea/${item.id}`}>Details</Link>
         </div>
       </div>
     </article>
   );
 }
 
-function List() {
+function List({ filter }: { filter: Filter }) {
   const { trip, me, cards, ballots } = useTrip();
   const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
   const list = Object.values(cards)
-    .filter((i) => (!category || i.category === category) && (!q || normalise(`${i.title} ${i.summary} ${i.region} ${i.tags.join(' ')}`).includes(normalise(q))))
+    .filter((i) => passes(i, filter) && (!q || normalise(`${i.title} ${i.summary} ${i.region} ${i.tags.join(' ')}`).includes(normalise(q))))
     // Ideas without an area go last.
     .sort((a, b) => Number(!a.region) - Number(!b.region) || a.region.localeCompare(b.region) || a.title.localeCompare(b.title));
   const regions = [...new Set(list.map((i) => i.region))];
   return (
     <>
       <input type="search" aria-label="Search ideas" placeholder="Search by name, place or word" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="chips scroll">
-        <button className="chip" aria-pressed={!category} onClick={() => setCategory('')}>All</button>
-        {CATEGORIES.map((c) => <button key={c.id} className="chip" aria-pressed={category === c.id} onClick={() => setCategory(category === c.id ? '' : c.id)}>{c.label}</button>)}
-      </div>
       {regions.map((region) => (
         <section key={region} className="stack tight">
           <h2>{region || 'Anywhere'}</h2>

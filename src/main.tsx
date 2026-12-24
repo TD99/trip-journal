@@ -5,6 +5,9 @@ import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './styles.css';
 import { App } from './ui/App.tsx';
+import { Petals } from './ui/Petals.tsx';
+import { listenForTaps } from './ui/haptics.ts';
 
 registerSW({ immediate: true });
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+listenForTaps();
+createRoot(document.getElementById('root')!).render(<StrictMode><App /><Petals /></StrictMode>);

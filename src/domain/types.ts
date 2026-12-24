@@ -6,7 +6,11 @@ export type Day = string;
 export type Role = 'organizer' | 'member';
 export type Rsvp = 'coming' | 'maybe' | 'no' | 'none';
 
-export interface RouteBlock { id: string; name: string; start: Day; end: Day }
+export interface RouteBlock { id: string; name: string; start: Day; end: Day; color?: string }
+
+/** Used until someone picks a colour for a stop. */
+const STOP_COLORS = ['#d9472f', '#8fbf26', '#27b96b', '#2b87d1', '#8a3fd1', '#d12f6b', '#d98a1f', '#1f9e9e'];
+export const stopColor = (b: RouteBlock, i: number) => b.color ?? STOP_COLORS[i % STOP_COLORS.length];
 
 export interface Trip {
   id: string;

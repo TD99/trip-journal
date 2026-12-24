@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, type Location } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, misconfigured, signOut } from '../data/firebase.ts';
 import { TripProvider, useCanCreate, useMyTrips, useTrip } from '../data/trip.tsx';
@@ -14,6 +14,9 @@ import { Discover } from './Discover.tsx';
 import { Results } from './Results.tsx';
 import { Organise } from './Organise.tsx';
 import { IdeaEdit, IdeaPage } from './Idea.tsx';
+import { BlossomSetting } from './Petals.tsx';
+import { buzz } from './haptics.ts';
+import { Skeleton } from './Skeleton.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -34,10 +37,11 @@ export function App() {
   );
 }
 
-const Loading = () => <main className="page empty" role="status"><p>Opening your journal…</p></main>;
+const Loading = () => <Skeleton />;
 
 function Toast() {
   const { error } = useSync();
+  useEffect(() => { if (error) buzz('error'); }, [error]);
   if (!error) return null;
   return <div className="toast" role="alert"><span>{error}</span><button onClick={clearError}>Dismiss</button></div>;
 }
@@ -52,6 +56,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
       <p className="pop-note">{email}</p>
       {installPrompt && <button className="pop-item" onClick={() => installPrompt?.prompt()}>Install app</button>}
       {children}
+      <BlossomSetting />
       <button className="pop-item" onClick={signOut}>Sign out</button>
     </Popover>
   );
@@ -170,6 +175,16 @@ function Shell({ email, user }: { email: string; user: User }) {
     </UserMenu>
   );
   const base = `/t/${trip.id}`;
+  // Ideas open as a dialog over whichever page you were on.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const dialog = location.pathname.startsWith(`${base}/idea/`);
+  const page = useRef<Partial<Location>>({ pathname: `${base}/discover` });
+  if (!dialog) page.current = location;
+  const close = () => navigate(page.current, { replace: true });
+  // A new screen starts at its top, as in an app.
+  const screen = page.current.pathname;
+  useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }); }, [screen]);
   return (
     <div className="app">
       <header className="top">
@@ -177,21 +192,26 @@ function Shell({ email, user }: { email: string; user: User }) {
         <div className="row" style={{ flexWrap: 'nowrap' }}><SyncStatus />{userMenu('right')}</div>
       </header>
       <main className="page">
-        <Routes>
+        <Routes location={dialog ? page.current : location}>
           <Route index element={<Home />} />
           <Route path="calendar" element={<Calendar />} />
           <Route path="discover" element={<Discover />} />
           <Route path="results" element={<Results />} />
-          <Route path="idea/new" element={<IdeaEdit />} />
-          <Route path="idea/:ideaId" element={<IdeaPage />} />
-          <Route path="idea/:ideaId/edit" element={<IdeaEdit />} />
           <Route path="organise" element={isOrganizer ? <Organise /> : <Navigate to={base} replace />} />
           <Route path="*" element={<Navigate to={base} replace />} />
         </Routes>
       </main>
+      {dialog && (
+        <Routes>
+          <Route path="idea/new" element={<IdeaEdit onClose={close} />} />
+          <Route path="idea/:ideaId" element={<IdeaPage onClose={close} />} />
+          <Route path="idea/:ideaId/edit" element={<IdeaEdit onClose={close} />} />
+        </Routes>
+      )}
       <nav className="tabs" aria-label="Trip">
         <div className="side-only"><TripSwitcher email={email} /></div>
-        {tabs.map(([path, label, icon]) => <NavLink key={label} className="tab" to={path ? `${base}/${path}` : base} end={!path}><Icon name={icon} />{label}</NavLink>)}
+        {tabs.map(([path, label, icon]) => <NavLink key={label} className="tab" to={path ? `${base}/${path}` : base} end={!path}
+          onClick={() => { if (screen === (path ? `${base}/${path}` : base)) scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon name={icon} />{label}</NavLink>)}
         <div className="side-only side-foot"><SyncStatus />{userMenu('up')}</div>
       </nav>
     </div>

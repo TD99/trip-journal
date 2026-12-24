@@ -1,0 +1,78 @@
+// What a screen looks like before its data arrives: the same shapes, in the same places, so nothing jumps when it does.
+
+const Box = ({ h, w, r, className = '' }: { h: number; w?: number | string; r?: number; className?: string }) =>
+  <i className={`sk ${className}`} style={{ height: h, width: w, borderRadius: r }} />;
+
+const many = (n: number) => Array.from({ length: n }, (_, i) => i);
+const head = <div className="page-head"><Box h={34} w={170} /><Box h={40} w={84} r={999} /></div>;
+const rows = (n: number) => many(n).map((i) => (
+  <div key={i} className="sk-row"><Box h={60} w={60} r={14} /><span><Box h={16} w={`${70 - (i % 3) * 12}%`} /><Box h={12} w="40%" /></span></div>
+));
+
+function Home() {
+  return (
+    <div className="stack">
+      <Box h={260} r={28} />
+      <div className="panel stack"><Box h={24} w={140} />{many(4).map((i) => <div key={i} className="sk-row bare"><Box h={28} w={28} r={99} /><span><Box h={16} w="55%" /><Box h={12} w="35%" /></span></div>)}</div>
+    </div>
+  );
+}
+
+function Calendar() {
+  return (
+    <div className="stack">
+      <Box h={34} w={170} />
+      <Box h={52} r={14} />
+      <Box h={64} r={22} />
+      <Box h={20} w={150} />
+      <div className="week">{many(35).map((i) => <Box key={i} h={60} r={10} />)}</div>
+    </div>
+  );
+}
+
+function Discover() {
+  return (
+    <div className="stack tight">
+      {head}
+      <Box h={14} w={120} />
+      <Box h={6} />
+      <div className="deck"><i className="sk fill" /></div>
+      <div className="sk-answers">{[52, 66, 52].map((s, i) => <Box key={i} h={s} w={s} r={99} />)}</div>
+    </div>
+  );
+}
+
+function Results() {
+  return (
+    <div className="stack">
+      {head}
+      <Box h={52} r={14} />
+      <Box h={240} r={22} />
+      <div className="grid2"><Box h={180} r={22} /><Box h={180} r={22} /></div>
+      {rows(3)}
+    </div>
+  );
+}
+
+const SCREENS: Record<string, () => React.ReactNode> = { calendar: Calendar, discover: Discover, results: Results };
+
+/** Picks the shape from the address, since nothing else is known yet. */
+export function Skeleton() {
+  const [, kind, , screen = ''] = location.pathname.split('/');
+  const status = <p className="sr" role="status">Loading</p>;
+  if (kind !== 't') {
+    return <main className="page stack sk-screen">{status}<div aria-hidden="true" className="stack">{head}<Box h={170} r={28} /><Box h={170} r={28} /></div></main>;
+  }
+  const Screen = SCREENS[screen] ?? Home;
+  return (
+    <div className="app sk-screen">
+      {status}
+      <header className="top" aria-hidden="true"><Box h={26} w={140} /><Box h={32} w={32} r={99} /></header>
+      <main className="page" aria-hidden="true"><Screen /></main>
+      <div className="tabs" aria-hidden="true">
+        <div className="side-only"><Box h={26} w={140} /></div>
+        {many(4).map((i) => <div key={i} className="tab"><Box h={22} w={22} r={7} /><Box h={10} w={46} /></div>)}
+      </div>
+    </div>
+  );
+}
