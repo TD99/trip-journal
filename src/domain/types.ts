@@ -1,0 +1,121 @@
+// Schema for everything stored in Firestore. Security rules mirror these shapes (firestore.rules).
+
+/** Calendar date "YYYY-MM-DD" in the destination's timezone. Never convert through local time. */
+export type Day = string;
+
+export type Role = 'organizer' | 'member';
+export type Rsvp = 'coming' | 'maybe' | 'no' | 'none';
+
+export interface RouteBlock { id: string; name: string; start: Day; end: Day }
+
+export interface Trip {
+  id: string;
+  name: string;
+  description: string;
+  countries: string[];
+  timezone: string;
+  cover: { image: string; credit: string; creditUrl: string; accent: string };
+  windowStart: Day;
+  windowEnd: Day;
+  confirmedStart: Day | null;
+  confirmedEnd: Day | null;
+  /** Tentative destination blocks. start = arrival day, end = departure day. */
+  route: RouteBlock[];
+  createdBy: string;
+}
+
+/** trips/{t}/access/{email} — the allowlist. Only organizers can list these. */
+export interface Access { email: string; memberId: string; role: Role; tripId: string }
+
+/** trips/{t}/members/{memberId} — visible to all members, holds no email address. */
+export interface Member {
+  id: string;
+  name: string;
+  role: Role;
+  rsvp: Rsvp;
+  joined: boolean;
+  removed: boolean;
+  /** Google profile picture, set by the member themselves on sign-in. */
+  photo?: string;
+}
+
+export type DayStatus = 'yes' | 'maybe' | 'no';
+export type EffectiveStatus = DayStatus | 'unknown';
+
+export interface Availability {
+  days: Record<Day, DayStatus>;
+  arriveFrom: Day | null;
+  arriveTo: Day | null;
+  leaveFrom: Day | null;
+  leaveTo: Day | null;
+  origin: string;
+}
+
+export const emptyAvailability = (): Availability => ({
+  days: {}, arriveFrom: null, arriveTo: null, leaveFrom: null, leaveTo: null, origin: '',
+});
+
+/** Every note is visible to everyone on the trip. */
+export interface Note {
+  id: string;
+  memberId: string;
+  /** "trip", "day:2027-08-22", "range:2027-08-22:2027-08-25" or "idea:{ideaId}" */
+  target: string;
+  text: string;
+}
+
+export const CATEGORIES = [
+  { id: 'places', label: 'Places' },
+  { id: 'activities', label: 'Tours & activities' },
+  { id: 'food', label: 'Food & drinks' },
+  { id: 'shopping', label: 'Shopping' },
+  { id: 'nature', label: 'Nature & beaches' },
+  { id: 'culture', label: 'Culture & museums' },
+  { id: 'other', label: 'Other' },
+] as const;
+export type CategoryId = (typeof CATEGORIES)[number]['id'];
+export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? 'Other';
+
+export interface Facts {
+  priceMin?: number;
+  priceMax?: number;
+  currency?: string;
+  priceBasis?: 'person' | 'group';
+  durationHours?: number;
+  booking?: 'required' | 'recommended';
+  setting?: 'indoor' | 'outdoor' | 'mixed';
+  season?: string;
+  accessibility?: string;
+  groupSize?: string;
+}
+
+export interface IdeaContent {
+  title: string;
+  summary: string;
+  category: CategoryId;
+  tags: string[];
+  region: string;
+  facts: Facts;
+  sources: string[];
+  verification: 'checked' | 'unchecked' | 'estimate' | 'conflicting';
+  lastChecked: Day | null;
+  image: { url: string; page: string; credit: string; illustrative: boolean } | null;
+  provenance: 'member' | 'ai' | 'research';
+}
+
+/** trips/{t}/ideas/{id}. Any traveller can add and edit; history lives in ideas/{id}/versions. */
+export interface Idea extends IdeaContent {
+  id: string;
+  /** Goes up when a material fact changes, which puts the card back in people's decks. */
+  version: number;
+  status: 'published' | 'archived';
+  createdBy: string;
+  updatedBy: string;
+}
+
+export type Choice = 'yes' | 'must' | 'no' | 'skip';
+export interface Vote { c: Choice; v: number; t: number }
+export type Ballot = Record<string, Vote>;
+export type Ballots = Record<string, Ballot>;
+
+export type Decision = 'shortlist' | 'accepted' | 'rejected';

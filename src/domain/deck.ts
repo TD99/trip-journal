@@ -1,0 +1,40 @@
+import type { Ballot, IdeaContent } from './types.ts';
+
+export type Cards = Record<string, Pick<IdeaContent, 'region' | 'category'> & { version: number }>;
+
+/** FNV-1a, so each member gets their own order that survives reloads and new ideas. */
+export function hash(s: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+}
+
+/** Take one from each group in turn. */
+function roundRobin<T>(groups: T[][]): T[] {
+  const out: T[] = [];
+  for (let i = 0; groups.some((g) => i < g.length); i++) for (const g of groups) if (i < g.length) out.push(g[i]);
+  return out;
+}
+
+function groupBy<T>(list: T[], key: (t: T) => string): T[][] {
+  const m = new Map<string, T[]>();
+  for (const t of list) m.set(key(t), [...(m.get(key(t)) ?? []), t]);
+  return [...m.values()];
+}
+
+/**
+ * Every idea, shuffled for this member and interleaved by region and category.
+ * Votes never influence the order.
+ */
+export function deckOrder(cards: Cards, seed: string): string[] {
+  const shuffled = Object.keys(cards).sort((a, b) => hash(`${seed}:${a}`) - hash(`${seed}:${b}`) || a.localeCompare(b));
+  const regions = groupBy(shuffled, (id) => cards[id].region);
+  return roundRobin(regions.map((ids) => roundRobin(groupBy(ids, (id) => cards[id].category))));
+}
+
+/** Cards still to answer: changed ideas first, then unanswered. */
+export function openCards(cards: Cards, seed: string, ballot: Ballot | undefined): string[] {
+  const order = deckOrder(cards, seed);
+  const stale = order.filter((id) => ballot?.[id] && ballot[id].v < cards[id].version);
+  return [...stale, ...order.filter((id) => !ballot?.[id])];
+}

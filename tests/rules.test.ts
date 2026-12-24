@@ -1,0 +1,172 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import {
+  collection, collectionGroup, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc,
+  Timestamp, updateDoc, where, writeBatch, type Firestore,
+} from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+let env: RulesTestEnvironment;
+const id = (email: string) => createHash('sha256').update(email).digest('hex');
+const ANA = 'ana@example.com', BEN = 'ben@example.com', EVE = 'eve@example.com', OTTO = 'otto@example.com';
+
+const as = (email: string, extra: Record<string, unknown> = {}) =>
+  env.authenticatedContext(email.split('@')[0], {
+    email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...extra,
+  }).firestore() as unknown as Firestore;
+
+const trip = (createdBy: string) => ({
+  name: 'Alps', description: '', countries: ['Alps'], timezone: 'Pacific/Auckland',
+  cover: { image: '', credit: '', creditUrl: '', accent: '#000' },
+  windowStart: '2027-08-22', windowEnd: '2027-09-19', confirmedStart: null, confirmedEnd: null, route: [], createdBy,
+});
+const member = (name: string, role = 'member') => ({ name, role, rsvp: 'none', joined: false, removed: false });
+const access = (tripId: string, email: string, role = 'member') => ({ email, tripId, role, memberId: id(email) });
+const idea = (by: string, over: Record<string, unknown> = {}) => ({
+  title: 'Night boat', summary: 'A cruise on the canal.', category: 'activities', tags: [], region: 'Eastvale', facts: {},
+  sources: [], verification: 'unchecked', lastChecked: null, image: null, provenance: 'member',
+  version: 1, status: 'published', createdBy: id(by), updatedBy: id(by), ...over,
+});
+const vote = (ideaId: string, c = 'yes', v = 1) => ({ votes: { [ideaId]: { c, v, t: serverTimestamp() } }, last: ideaId });
+const ballot = (db: Firestore, email: string) => doc(db, 'trips/alps/ballots', id(email));
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-journal', firestore: { rules: readFileSync('firestore.rules', 'utf8') } });
+});
+afterAll(() => env.cleanup());
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore() as unknown as Firestore;
+    await setDoc(doc(db, 'creators', ANA), {});
+    for (const [t, people] of [['alps', [[ANA, 'organizer'], [BEN, 'member']]], ['italy', [[OTTO, 'organizer']]]] as const) {
+      await setDoc(doc(db, 'trips', t), trip('seed'));
+      for (const [email, role] of people) {
+        await setDoc(doc(db, 'trips', t, 'access', email), access(t, email, role));
+        await setDoc(doc(db, 'trips', t, 'members', id(email)), member(email, role));
+      }
+    }
+    await setDoc(doc(db, 'trips/alps/notes/n1'), { memberId: id(BEN), target: 'trip', text: 'hello' });
+    await setDoc(doc(db, 'trips/alps/planning/notes'), { text: 'plan' });
+    for (const i of ['x', 'y']) await setDoc(doc(db, 'trips/alps/ideas', i), idea(ANA));
+    await setDoc(doc(db, 'trips/alps/ideas/gone'), idea(ANA, { status: 'archived' }));
+  });
+});
+
+describe('privacy', () => {
+  it('lets members read their trip and find it', async () => {
+    await assertSucceeds(getDoc(doc(as(BEN), 'trips/alps')));
+    await assertSucceeds(getDocs(query(collectionGroup(as(BEN), 'access'), where('email', '==', BEN))));
+    await assertSucceeds(getDocs(collection(as(BEN), 'trips/alps/members')));
+  });
+  it('refuses uninvited accounts and members of other trips', async () => {
+    for (const who of [EVE, OTTO]) {
+      await assertFails(getDoc(doc(as(who), 'trips/alps')));
+      await assertFails(getDocs(collection(as(who), 'trips/alps/members')));
+      await assertFails(getDocs(collection(as(who), 'trips/alps/ideas')));
+      await assertFails(getDocs(collection(as(who), 'trips/alps/notes')));
+      await assertFails(getDoc(ballot(as(who), BEN)));
+      await assertFails(setDoc(ballot(as(who), who), vote('x')));
+    }
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, 'trips/alps')));
+  });
+  it('requires a verified Google identity', async () => {
+    await assertFails(getDoc(doc(as(BEN, { email_verified: false }), 'trips/alps')));
+    await assertFails(getDoc(doc(as(BEN, { firebase: { sign_in_provider: 'password' } }), 'trips/alps')));
+  });
+  it('keeps the allowlist hidden and lets every member read all notes', async () => {
+    await assertFails(getDocs(collection(as(BEN), 'trips/alps/access')));
+    await assertSucceeds(getDocs(collection(as(ANA), 'trips/alps/notes')));
+    await assertSucceeds(getDoc(doc(as(BEN), 'trips/alps/planning/notes')));
+    await assertFails(setDoc(doc(as(BEN), 'trips/alps/planning/notes'), { text: 'mine' }));
+  });
+  it('lets only the author change a note', async () => {
+    await assertFails(setDoc(doc(as(ANA), 'trips/alps/notes/n1'), { memberId: id(ANA), target: 'trip', text: 'taken' }));
+    await assertFails(setDoc(doc(as(ANA), 'trips/alps/notes/n2'), { memberId: id(BEN), target: 'trip', text: 'forged' }));
+    await assertSucceeds(setDoc(doc(as(BEN), 'trips/alps/notes/n1'), { memberId: id(BEN), target: 'trip', text: 'edited' }));
+  });
+});
+
+describe('roles', () => {
+  it('blocks self-escalation', async () => {
+    await assertFails(setDoc(doc(as(BEN), 'trips/alps/access', BEN), access('alps', BEN, 'organizer')));
+    await assertFails(updateDoc(doc(as(BEN), 'trips/alps/members', id(BEN)), { role: 'organizer' }));
+    await assertFails(setDoc(doc(as(BEN), 'trips/alps/access', EVE), access('alps', EVE)));
+    await assertFails(updateDoc(doc(as(BEN), 'trips/alps'), { name: 'Mine' }));
+  });
+  it('stops an organizer answering or voting for someone else', async () => {
+    await assertFails(updateDoc(doc(as(ANA), 'trips/alps/members', id(BEN)), { rsvp: 'coming' }));
+    await assertFails(setDoc(doc(as(ANA), 'trips/alps/availability', id(BEN)), { days: { '2027-08-22': 'yes' } }));
+    await assertFails(setDoc(ballot(as(ANA), BEN), vote('x')));
+    await assertFails(setDoc(doc(as(ANA), 'trips/alps/access/alias@example.com'), { ...access('alps', 'alias@example.com'), memberId: id(BEN) }));
+  });
+  it('lets an organizer invite, and a creator found a second trip', async () => {
+    const db = as(ANA);
+    await assertSucceeds(setDoc(doc(db, 'trips/alps/members', id(EVE)), member('Eve')));
+    await assertSucceeds(setDoc(doc(db, 'trips/alps/access', EVE), access('alps', EVE)));
+    const b = writeBatch(db);
+    b.set(doc(db, 'trips/peru'), trip('ana'));
+    b.set(doc(db, 'trips/peru/access', ANA), access('peru', ANA, 'organizer'));
+    b.set(doc(db, 'trips/peru/members', id(ANA)), member('Ana', 'organizer'));
+    await assertSucceeds(b.commit());
+  });
+  it('does not let others create trips or take one over', async () => {
+    await assertFails(setDoc(doc(as(EVE), 'trips/new'), trip('eve')));
+    const db = as(EVE);
+    const b = writeBatch(db);
+    b.set(doc(db, 'trips/alps/access', EVE), access('alps', EVE, 'organizer'));
+    await assertFails(b.commit());
+  });
+});
+
+describe('own data', () => {
+  it('accepts own availability and rejects invented states', async () => {
+    const ref = doc(as(BEN), 'trips/alps/availability', id(BEN));
+    await assertSucceeds(setDoc(ref, { days: { '2027-08-22': 'yes' } }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { days: { '2027-08-23': 'maybe' } }, { merge: true }));
+    await assertFails(setDoc(ref, { days: { '2027-08-24': 'probably' } }, { merge: true }));
+  });
+  it('lets a member set their own name and picture, not an unsafe one', async () => {
+    const ref = doc(as(BEN), 'trips/alps/members', id(BEN));
+    await assertSucceeds(updateDoc(ref, { photo: 'https://example.com/me.jpg', joined: true }));
+    await assertFails(updateDoc(ref, { photo: 'javascript:alert(1)' }));
+  });
+});
+
+describe('ideas', () => {
+  it('lets any member add and edit without approval', async () => {
+    const db = as(BEN);
+    await assertSucceeds(setDoc(doc(db, 'trips/alps/ideas/new'), idea(BEN)));
+    await assertSucceeds(setDoc(doc(db, 'trips/alps/ideas/x'), idea(ANA, { title: 'Better title', updatedBy: id(BEN) })));
+    await assertSucceeds(setDoc(doc(db, 'trips/alps/ideas/x'), idea(ANA, { region: 'Eastvale', version: 2, updatedBy: id(BEN) })));
+  });
+  it('keeps authorship honest, links safe and removal with organizers', async () => {
+    const db = as(BEN);
+    await assertFails(setDoc(doc(db, 'trips/alps/ideas/new'), idea(ANA)));
+    await assertFails(setDoc(doc(db, 'trips/alps/ideas/x'), idea(ANA, { updatedBy: id(BEN), status: 'archived' })));
+    await assertFails(setDoc(doc(db, 'trips/alps/ideas/x'), idea(BEN)));
+    await assertFails(setDoc(doc(db, 'trips/alps/ideas/x'), idea(ANA, { updatedBy: id(BEN), image: { url: 'https://a.test/i.jpg', page: 'javascript:alert(1)' } })));
+    await assertSucceeds(updateDoc(doc(as(ANA), 'trips/alps/ideas/x'), { status: 'archived', updatedBy: id(ANA) }));
+  });
+});
+
+describe('voting', () => {
+  it('records, changes and undoes one vote per idea', async () => {
+    const ref = ballot(as(BEN), BEN);
+    await assertSucceeds(setDoc(ref, vote('x'), { merge: true }));
+    await assertSucceeds(setDoc(ref, vote('y', 'skip'), { merge: true }));
+    await assertSucceeds(setDoc(ref, vote('x', 'no'), { merge: true }));
+    await assertSucceeds(setDoc(ref, { votes: { x: deleteField() }, last: 'x' }, { merge: true }));
+  });
+  it('rejects unknown or removed ideas, choices, versions and backdated times', async () => {
+    const ref = ballot(as(BEN), BEN);
+    await assertFails(setDoc(ref, vote('zzz')));
+    await assertFails(setDoc(ref, vote('gone')));
+    await assertFails(setDoc(ref, vote('x', 'love')));
+    await assertFails(setDoc(ref, vote('x', 'yes', 2)));
+    await assertFails(setDoc(ref, { votes: { x: { c: 'yes', v: 1, t: Timestamp.fromMillis(0) } }, last: 'x' }));
+    await assertFails(setDoc(ref, { votes: { x: { c: 'yes', v: 1, t: serverTimestamp() }, y: { c: 'yes', v: 1, t: serverTimestamp() } }, last: 'x' }));
+  });
+});

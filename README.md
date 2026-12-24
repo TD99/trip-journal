@@ -1,0 +1,74 @@
+# Trip Journal
+
+A private, mobile-first PWA for planning a group holiday: who can come and when, what people actually want to do, and what is still undecided. First trip: Sample trip.
+
+## Run it locally
+
+Needs Node 22+ and Java 21+ (for the Firebase emulators). No Firebase account needed.
+
+```powershell
+npm install
+```
+```powershell
+npm run emulators
+```
+In a second terminal, seed demo data (use your own Google address as organizer), then start the app:
+```powershell
+npm run seed -- --organizer you@gmail.com --demo
+```
+```powershell
+npm run dev
+```
+Open http://localhost:5173 and use **Local test account** to sign in as yourself, `ana@example.com`, `ben@example.com`, or any uninvited address.
+
+```powershell
+npm test
+```
+```powershell
+npm run test:rules
+```
+`test:rules` starts its own emulator, so stop `npm run emulators` first.
+
+## Go live (Spark plan, no billing)
+
+1. In the Firebase console create a project (stay on Spark), add a Web app, enable **Authentication > Google**, and create a **Firestore** database.
+2. Copy `.env.example` to `.env.local` and fill it in. Keep the auth domain on `your-project.web.app` so sign-in works in the installed app.
+3. In the Google Cloud console, add `https://your-project.web.app/__/auth/handler` as an authorised redirect URI of the OAuth web client.
+4. Point the CLI at the project, then build and deploy the app, rules and index:
+```powershell
+npx firebase login
+```
+```powershell
+npx firebase use --add
+```
+```powershell
+npm run deploy
+```
+5. Import the Alps data once, from your own machine. Set `GOOGLE_APPLICATION_CREDENTIALS` to a service account key kept **outside** this folder.
+```powershell
+npm run seed -- --organizer you@gmail.com --project your-project
+```
+Then invite travellers under **Organize > People**. No email is sent; tell them the address.
+
+## Alps seed data
+
+`seed/sample-trip.json` holds 176 ideas built from the group's three research documents, the draft route and the organizer's planning notes. All of them go straight onto the list. 21 have openly licensed Wikimedia photos; the rest show a drawn placeholder until someone adds one. Nothing is marked verified and no prices were invented.
+
+## How it works
+
+- **One vote, always open.** Everyone swipes the same list: yes, no, must-do (swipe up) or skip. New ideas appear in every deck. There are no rounds or deadlines.
+- **No approval step.** Any traveller can add or edit an idea. Only organizers can remove one, and can restore it.
+- **Everything written is shared.** Notes and the planning notes are visible to everyone on the trip.
+- **Support** = (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no.
+- **Ready to discuss:** at least 75% answered and 60% said yes, must-do or no, rounded up.
+- **Groups** only change who is counted. "There for Highmoor" means at least one free or flexible day in that block.
+- A date is stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home.
+- A change to price, booking, season, area or category makes a new idea version, which puts the card back in people's decks.
+
+## Data and security
+
+Everything is denied unless `firestore.rules` allows it: verified Google identity plus the trip's allowlist, and people can only write their own availability, votes and notes. Emails live in an organizer-only allowlist; travellers see names and pictures. Member ID is the SHA-256 of the email, so an organizer cannot attach a second account to someone and vote as them. Every saved idea keeps a version entry. Who may create trips is the `creators/{email}` collection, writable only by an admin.
+
+## Not in this version
+
+Trip-specific custom categories, coordinates and maps, uploading photos, and the later features (Drive, itinerary, check-ins, journal). Every screen reads all ideas, which is fine for a few hundred. Undo covers the current session only; any answer can still be changed on the idea's page.
