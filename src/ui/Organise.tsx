@@ -25,7 +25,7 @@ export function Organise() {
           ))}
         </div>
       )}
-      {tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : tab === 'trip' ? <TripSettings /> : <History />}
+      <div className="swap" key={tab}>{tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : tab === 'trip' ? <TripSettings /> : <History />}</div>
     </div>
   );
 }

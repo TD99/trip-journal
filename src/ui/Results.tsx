@@ -103,7 +103,7 @@ export function Results() {
       {cohort.id !== 'all' && <p className="small soft">Counting {cohort.label.toLowerCase()} ({e}). {cohort.note}</p>}
 
       {podium > 0 && (
-        <ol className="podium">
+        <ol key={`podium-${view}`} className="podium">
           {list.slice(0, podium).map((r, i) => (
             <li key={r.ideaId}>
               <Link to={open(r.ideaId)}>
@@ -119,7 +119,7 @@ export function Results() {
           ))}
         </ol>
       )}
-      <ol className="results" start={podium + 1}>
+      <ol key={`results-${view}`} className="results" start={podium + 1}>
         {list.slice(podium, shown).map((r, i) => (
           <li key={r.ideaId}>
             <Link to={open(r.ideaId)}>

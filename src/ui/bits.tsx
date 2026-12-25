@@ -195,7 +195,6 @@ export function FactBlocks({ idea, max }: { idea: IdeaContent; max?: number }) {
     ['clock', 'Open', f.openingHours],
     ['ticket', 'Book by', f.bookAhead],
     ['bolt', 'Effort', pick('effort')],
-    ['home', 'Setting', f.setting ? { indoor: 'Indoors', outdoor: 'Outdoors', mixed: 'In and out' }[f.setting] : null],
     ['price', 'Paying', pick('payment')],
     ['calendar', 'Season', f.season],
     ['check', 'Access', f.accessibility],
