@@ -40,7 +40,7 @@ export function Calendar() {
           <button key={id} aria-pressed={view === id} onClick={() => setParams({ view: id }, { replace: true })}>{label}</button>
         ))}
       </div>
-      {view === 'mine' ? <Mine /> : <Group />}
+      <div className="swap" key={view}>{view === 'mine' ? <Mine /> : <Group />}</div>
     </div>
   );
 }
@@ -215,12 +215,21 @@ function Group() {
   const ids = members.map((m) => m.id);
   const counts = Object.fromEntries(dayCounts(ids, availability, days).map((c) => [c.day, c]));
   const calendarNotes = notes.filter((n) => noteDays(n).length > 0);
+  const [params, setParams] = useSearchParams();
+  // The timeline is read with a mouse: days are too narrow to pick with a finger.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const by = touch ? '' : params.get('by') ?? '';
   /** 0 nobody, 5 everyone. */
   const heat = (yes: number) => (!yes ? 0 : yes === ids.length ? 5 : Math.ceil((yes / ids.length) * 4));
 
   return (
     <>
-      <p className="small soft">Tap a day to see who is free and to add a note.</p>
+      {!touch && (
+        <div className="segment compact by" role="group" aria-label="Show as">
+          {[['', 'Month'], ['people', 'Per person']].map(([id, label]) => <button key={id} aria-pressed={by === id} onClick={() => setParams({ view: 'group', ...(id && { by: id }) }, { replace: true })}>{label}</button>)}
+        </div>
+      )}
+      {by === 'people' ? <Gantt onDay={(day, from) => setOpen({ day, from })} /> : <div className="swap">
       <div className="legend" aria-hidden="true"><span>Nobody</span>{[0, 1, 2, 3, 4, 5].map((h) => <i key={h} className={`h${h}`} />)}<span>Everyone free</span></div>
       <div className="stack heatmap">
         <Months days={days}
@@ -246,9 +255,110 @@ function Group() {
             );
           }} />
       </div>
+      </div>}
       {open && <DayPanel key={open.day} day={open.day} from={open.from} stop={stopOf(open.day)?.name} onClose={() => setOpen(null)} />}
       <Notes notes={calendarNotes} title="Notes" />
     </>
+  );
+}
+
+/** One line per person across the trip: solid where they are free, dashed with a question mark where unsure. */
+function Gantt({ onDay }: { onDay: (day: Day, from: HTMLElement) => void }) {
+  const { trip, members, availability, notes } = useTrip();
+  const days = range(trip.windowStart, trip.windowEnd);
+  const at = (i: number) => (days.length > 1 ? (100 * i) / (days.length - 1) : 50);
+  const rows = members.map((m) => {
+    const runs: { s: 'yes' | 'maybe'; from: number; to: number }[] = [];
+    days.forEach((d, i) => {
+      const s = statusOn(availability[m.id], d);
+      if (s !== 'yes' && s !== 'maybe') return;
+      const last = runs.at(-1);
+      if (last && last.s === s && last.to === i - 1) last.to = i;
+      else runs.push({ s, from: i, to: i });
+    });
+    const said = days.some((d) => statusOn(availability[m.id], d) !== 'unknown');
+    return { m, runs, said };
+  });
+  // Mark the trip's ends and every date somebody joins or leaves, as far as the labels fit.
+  const changes = rows.flatMap((r) => r.runs.flatMap((x) => [x.from, x.to]));
+  const ticks = [0, days.length - 1];
+  for (const i of [...new Set(changes)].sort((a, b) => a - b)) if (ticks.every((t) => Math.abs(at(t) - at(i)) >= 18)) ticks.push(i);
+  const short = (i: number) => fmt(days[i], { day: 'numeric', month: 'short' });
+  // One day is picked out across every line: under the mouse, under a finger, or stepped to with the arrow keys.
+  const [at_, setAt] = useState<number | null>(null);
+  const noted = new Set(notes.flatMap(noteDays));
+  const dayAt = (e: React.PointerEvent | React.MouseEvent) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(days.length - 1, Math.round(((e.clientX - box.left) / box.width) * (days.length - 1))));
+  };
+  const openDay = (i: number, track: Element) => requestAnimationFrame(() => onDay(days[i], track.querySelector<HTMLElement>('.cursor')!));
+  // With a mouse a click opens the day. A finger first picks it, by tapping or sliding, and a second tap opens it.
+  const press = useRef({ type: 'mouse', was: null as number | null });
+  const axis = useRef<HTMLDivElement>(null);
+  const pick = {
+    onPointerMove: (e: React.PointerEvent) => { if (e.pointerType === 'mouse' || e.currentTarget.hasPointerCapture(e.pointerId)) setAt(dayAt(e)); },
+    onPointerDown: (e: React.PointerEvent) => {
+      press.current = { type: e.pointerType, was: at_ };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setAt(dayAt(e));
+    },
+    onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') setAt(null); },
+    onClick: (e: React.MouseEvent) => {
+      const i = dayAt(e);
+      setAt(i);
+      if (press.current.type === 'mouse' || press.current.was === i) openDay(i, e.currentTarget);
+    },
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) { e.preventDefault(); setAt((i) => Math.max(0, Math.min(days.length - 1, (i ?? 0) + step))); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDay(at_ ?? 0, e.currentTarget); }
+  };
+  const free = at_ === null ? 0 : members.filter((m) => statusOn(availability[m.id], days[at_]) === 'yes').length;
+  const last = useRef(0);
+  if (at_ !== null) last.current = at_;
+  const cursor = <i className={`cursor ${at_ === null ? 'off' : ''}`} style={{ left: `${at(last.current)}%` }} />;
+  return (
+    <section className="panel gantt swap">
+      <div className="gantt-row axis">
+        <span />
+        <div className="gantt-axis">
+          {at_ !== null && (
+            // It slides along with the marker and never past either end.
+            <button type="button" className="gantt-read" style={{ left: `${at(at_)}%`, translate: `-${at(at_)}% 0` }} onClick={() => openDay(at_, axis.current!)}>
+              <strong>{short(at_)}</strong> {free} free <Icon name="down" size={14} />
+            </button>
+          )}
+          <div ref={axis} className="track" tabIndex={0} role="slider" aria-label="Day" aria-valuemin={0} aria-valuemax={days.length - 1} aria-valuenow={at_ ?? 0} aria-valuetext={`${short(at_ ?? 0)}, ${free} free`} onKeyDown={keys} {...pick}>
+            {ticks.map((i) => <span key={i} style={{ left: `${at(i)}%` }}>{short(i)}</span>)}
+            {days.map((d, i) => noted.has(d) && <b key={d} className="noted" style={{ left: `${at(i)}%` }} />)}
+            {cursor}
+          </div>
+        </div>
+      </div>
+      <ul>
+        {rows.map(({ m, runs, said }) => {
+          const text = runs.length
+            ? runs.map((r) => `${r.from === r.to ? short(r.from) : `${short(r.from)} to ${short(r.to)}`}${r.s === 'maybe' ? ' (unsure)' : ''}`).join(', ')
+            : said ? 'Can’t make it' : 'No days marked';
+          return (
+            <li key={m.id} className="gantt-row">
+              <Person id={m.id} className="pill" face={<><Avatar name={m.name} photo={m.photo} size={24} /><span>{m.name}</span></>} />
+              <div className="track" role="img" aria-label={`${m.name}: ${text}`} {...pick}>
+                {ticks.map((i) => <i key={i} className="guide" style={{ left: `${at(i)}%` }} />)}
+                {runs.map((r) => (
+                  <b key={r.from} className={r.s} style={{ left: `${at(r.from)}%`, width: `${at(r.to) - at(r.from)}%` }}>
+                    <em /><em />
+                  </b>
+                ))}
+                {!runs.length && <small>{text}</small>}
+                {cursor}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

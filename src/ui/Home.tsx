@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { savePlanningNotes, setRsvp, updateTrip } from '../data/actions.ts';
@@ -8,10 +8,11 @@ import { openCards } from '../domain/deck.ts';
 import { progress } from '../domain/results.ts';
 import { reportError } from '../data/sync.ts';
 import { stopColor, type Member, type RouteBlock, type Rsvp } from '../domain/types.ts';
-import { Icon } from './bits.tsx';
+import { Icon, Modal } from './bits.tsx';
 import { Person } from './Person.tsx';
 import { Markdown } from './Markdown.tsx';
 import { useAutosave } from './useAutosave.ts';
+import { RichEditor } from './RichEditor.tsx';
 
 const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer yet' };
 
@@ -26,6 +27,11 @@ function RsvpControl() {
     </div>
   );
 }
+
+/** Grows into place and folds away again, so a to-do never jumps. */
+const Unfold = ({ open, children }: { open: boolean; children: ReactNode }) => (
+  <div className={`unfold ${open ? 'open' : ''}`} inert={!open}><div>{children}</div></div>
+);
 
 const STEPS = [
   { icon: 'people', label: 'Signed in' },
@@ -42,10 +48,16 @@ function PlanningNotes() {
     <section className="panel stack">
       <div className="row between">
         <h2>Planning notes</h2>
-        {!editing && canEdit && <button className="btn quiet small" onClick={() => setEditing(true)}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
-        {editing && <button className="btn solid small" onClick={() => setEditing(false)}><Icon name="check" size={18} />Done</button>}
+        {canEdit && <button className="btn quiet small" onClick={() => setEditing(true)}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
       </div>
-      {editing ? <PlanningEditor /> : planningNotes && <Markdown text={planningNotes} />}
+      {planningNotes && <Markdown text={planningNotes} />}
+      {editing && (
+        <Modal label="Planning notes" focus="textarea" onClose={() => setEditing(false)}
+          footer={<button type="button" className="btn solid block" onClick={() => setEditing(false)}>Done</button>}>
+          <h2>Planning notes</h2>
+          <PlanningEditor />
+        </Modal>
+      )}
     </section>
   );
 }
@@ -55,15 +67,16 @@ function PlanningEditor() {
   const { text, setText, saved, flush } = useAutosave(planningNotes, (next, before) => savePlanningNotes(trip.id, next, before));
   // Someone else saved while this was open. Ask before writing over it.
   const theirs = planningNotes !== saved.current && planningNotes !== text.trim();
+  const [loaded, setLoaded] = useState(0);
   return (
     <div className="note-editor">
       {theirs && (
         <div className="notice stack tight">
           <p>Someone else just changed these notes. Yours replace theirs if you keep typing.</p>
-          <button type="button" className="btn quiet small" onClick={() => { saved.current = planningNotes; setText(planningNotes); }}>Load theirs</button>
+          <button type="button" className="btn quiet small" onClick={() => { saved.current = planningNotes; setText(planningNotes); setLoaded((n) => n + 1); }}>Load theirs</button>
         </div>
       )}
-      <textarea autoFocus onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)} aria-label="Planning notes" value={text} onChange={(e) => setText(e.target.value)} onBlur={flush} maxLength={4000} style={{ minHeight: 180 }} />
+      <RichEditor key={loaded} label="Planning notes" initial={text} max={4000} onChange={setText} onBlur={flush} />
     </div>
   );
 }
@@ -74,6 +87,11 @@ function Route() {
   const [draft, setDraft] = useState<RouteBlock[] | null>(null);
   const [before, setBefore] = useState('');
   const set = (id: string, patch: Partial<RouteBlock>) => setDraft((d) => d!.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  const open = () => { setBefore(JSON.stringify(trip.route)); setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) }))); };
+  const discard = () => {
+    const untouched = JSON.stringify(draft) === JSON.stringify((JSON.parse(before) as RouteBlock[]).map((b, i) => ({ ...b, color: stopColor(b, i) })));
+    if (untouched || confirm('Discard your changes to the route?')) setDraft(null);
+  };
   const add = () => setDraft((d) => {
     const day = d!.at(-1)?.end ?? trip.windowStart;
     return [...d!, { id: crypto.randomUUID(), name: '', start: day, end: day, color: stopColor({} as RouteBlock, d!.length) }];
@@ -93,10 +111,33 @@ function Route() {
     <section className="panel stack">
       <div className="row between">
         <h2>The route so far</h2>
-        {!draft && canEdit && <button className="btn quiet small" onClick={() => { setBefore(JSON.stringify(trip.route)); setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) }))); }}><Icon name="pen" size={18} />Edit</button>}
+        {canEdit && <button className="btn quiet small" onClick={open}><Icon name="pen" size={18} />Edit</button>}
       </div>
-      {draft ? (
-        <form className="form" onSubmit={submit}>
+      <ol className="rail">
+        {trip.route.map((b, i) => {
+          const p = blockPresence(b, members.map((m) => m.id), availability);
+          const nights = diffDays(b.start, b.end);
+          return (
+            <li key={b.id} style={{ '--stop': stopColor(b, i) } as React.CSSProperties}>
+              <h3>{b.name}</h3>
+              <p className="small">{fmt(b.start)} to {fmt(b.end)}, {nights} night{nights === 1 ? '' : 's'}</p>
+              <ul className="there">
+                {members.map((m) => {
+                  const there = p.present.some((f) => f.memberId === m.id);
+                  if (!there && !p.unknown.some((f) => f.memberId === m.id)) return null;
+                  const text = `${m.name}: ${there ? 'can be there' : 'not known yet'}`;
+                  return <li key={m.id} className={there ? '' : 'unknown'}><Person id={m.id} size={24} fact={{ label: b.name, value: there ? 'Can be there' : 'Not known yet', tone: there ? 'coming' : 'none' }} label={text} /></li>;
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+      {draft && (
+        <Modal label="Edit the route" onClose={discard}
+          footer={<button className="btn solid block" form="route-form">Save route</button>}>
+          <h2>Edit the route</h2>
+          <form id="route-form" className="form" onSubmit={submit}>
           {draft.map((b) => (
             <fieldset key={b.id} className="stop">
               <div className="stop-name">
@@ -111,32 +152,8 @@ function Route() {
             </fieldset>
           ))}
           <button type="button" className="btn quiet" onClick={add}><Icon name="plus" size={18} />Add a stop</button>
-          <div className="row">
-            <button className="btn solid small">Save</button>
-            <button type="button" className="btn quiet small" onClick={() => setDraft(null)}>Cancel</button>
-          </div>
-        </form>
-      ) : (
-        <ol className="rail">
-          {trip.route.map((b, i) => {
-            const p = blockPresence(b, members.map((m) => m.id), availability);
-            const nights = diffDays(b.start, b.end);
-            return (
-              <li key={b.id} style={{ '--stop': stopColor(b, i) } as React.CSSProperties}>
-                <h3>{b.name}</h3>
-                <p className="small">{fmt(b.start)} to {fmt(b.end)}, {nights} night{nights === 1 ? '' : 's'}</p>
-                <ul className="there">
-                  {members.map((m) => {
-                    const there = p.present.some((f) => f.memberId === m.id);
-                    if (!there && !p.unknown.some((f) => f.memberId === m.id)) return null;
-                    const text = `${m.name}: ${there ? 'can be there' : 'not known yet'}`;
-                    return <li key={m.id} className={there ? '' : 'unknown'}><Person id={m.id} size={24} fact={{ label: b.name, value: there ? 'Can be there' : 'Not known yet', tone: there ? 'coming' : 'none' }} label={text} /></li>;
-                  })}
-                </ul>
-              </li>
-            );
-          })}
-        </ol>
+          </form>
+        </Modal>
       )}
     </section>
   );
@@ -161,6 +178,7 @@ export function Home() {
     { id: 'results', title: 'See what the group wants', done: false, status: 'Favourites rise as people answer', to: 'results', cta: 'See results' },
   ];
   const away = me.rsvp === 'no';
+  const unsaid = me.rsvp === 'none';
   const current = away ? -1 : todo.findIndex((t) => !t.done);
 
   // Same order as STEPS.
@@ -186,20 +204,20 @@ export function Home() {
         <ol className={away ? 'away' : ''}>
           {todo.map((t, i) => (
             // Not coming folds every later step away; they stay mounted so they can slide back.
-            <li key={t.id} inert={away && i > 0} data-rest={i > 0 || undefined} className={t.done ? 'done' : i === current ? 'current' : ''} aria-current={i === current ? 'step' : undefined}>
+            <li key={t.id} inert={(away || unsaid) && i > 0} data-rest={i > 0 || undefined} className={unsaid && i > 0 ? 'waits' : t.done ? 'done' : i === current ? 'current' : ''} aria-current={i === current ? 'step' : undefined}>
               <div className="fold">
-              <span className="node" aria-hidden="true">{t.done ? <Icon name="check" size={16} /> : i + 1}</span>
+              <span className="node" aria-hidden="true">{t.done && !(unsaid && i > 0) ? <Icon name="check" size={16} /> : i + 1}</span>
               <div className="step">
                 <div>
                   <div className="step-head">
-                    <h3>{t.title}{t.done && <span className="sr"> (done)</span>}</h3>
-                    {i !== current && t.to && <Link className="link small" to={`${base}/${t.to}`}>{t.done ? 'Change' : 'Open'}</Link>}
+                    <h3>{t.title}{t.done && !(unsaid && i > 0) && <span className="sr"> (done)</span>}</h3>
+                    {t.to && t.id !== 'results' && <Link className={`link small ${i === current || (unsaid && i > 0) ? 'off' : ''}`} inert={i === current || (unsaid && i > 0)} to={`${base}/${t.to}`}>{t.done ? 'Change' : 'Open'}</Link>}
                   </div>
-                  {t.id !== 'rsvp' ? <p className="small soft">{t.status}</p>
-                    : me.rsvp === 'no' && <p className="small soft">Your days, votes and notes are hidden and paused. Change this to bring them back.</p>}
+                  {t.id !== 'rsvp' ? <Unfold open={!(unsaid && i > 0)}><p className="small soft">{t.status}</p></Unfold>
+                    : <Unfold open={me.rsvp === 'no'}><p className="small soft">Your days, votes and notes are hidden and paused. Change this to bring them back.</p></Unfold>}
                 </div>
                 {t.id === 'rsvp' && <RsvpControl />}
-                {i === current && t.to && <Link className="btn solid" to={`${base}/${t.to}`}>{t.cta}</Link>}
+                {t.to && <Unfold open={i === current}><Link className="btn solid" to={`${base}/${t.to}`}>{t.cta}</Link></Unfold>}
               </div>
               </div>
             </li>
