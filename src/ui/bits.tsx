@@ -1,11 +1,21 @@
 import { buzz } from './haptics.ts';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, useLayoutEffect } from 'react';
+import { useExit } from './exit.ts';
 import { useLocation } from 'react-router-dom';
-import type { Choice, IdeaContent } from '../domain/types.ts';
+import { FACT_CHOICES, type Choice, type IdeaContent } from '../domain/types.ts';
 import { priceLabel, safeUrl } from '../domain/ideas.ts';
 import { hash } from '../domain/deck.ts';
 
 const PATHS = {
+  history: 'M3.5 12a8.500 8.500 0 1 0 2.500-6L3.5 8.500M3.5 4v4.500H8M12 8v4.500l3 2',
+  pin: 'M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z',
+  filter: 'M4 5h16l-6 7.500V19l-4-2v-4.500z',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  food: 'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1.500-3 4-3 7h3v11',
+  bag: 'M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2',
+  leaf: 'M5 19c0-9 6-14 15-14 0 9-5 15-14 15zM5 19c2-5 5-8 9-9',
+  temple: 'M3 7c3 0 6-1.500 9-4 3 2.500 6 4 9 4M5 11h14M7 11v10M17 11v10M10 21v-5h4v5',
+  dots: 'M5 12h.01M12 12h.01M19 12h.01',
   home: 'M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   cards: 'M7 7h11v14H7zM4 17V3h11',
@@ -37,23 +47,57 @@ export const Icon = ({ name, size = 24 }: { name: IconName; size?: number }) => 
 );
 
 /** A small panel anchored to its button. Closes on outside press, Escape, navigation or a choice inside. */
-export function Popover({ button, label, className = '', children }: { button: ReactNode; label?: string; className?: string; children: ReactNode }) {
+function PopPanel({ fit, close, children }: { fit: (el: HTMLDivElement | null) => void; close: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useExit(ref);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    if (!el.closest('dialog')) return fit(el);
+    const button = el.parentElement!.getBoundingClientRect();
+    const { offsetWidth: w, offsetHeight: h } = el;
+    const below = button.bottom + 6 + h <= innerHeight - 8;
+    Object.assign(el.style, {
+      position: 'fixed', right: 'auto', bottom: 'auto',
+      left: `${Math.max(8, Math.min(button.left, document.documentElement.clientWidth - 8 - w))}px`,
+      top: `${below ? button.bottom + 6 : Math.max(8, button.top - 6 - h)}px`,
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div className="pop-panel" ref={ref} onClick={(e) => (e.target as HTMLElement).closest('a, button') && close()}>{children}</div>;
+}
+
+export function Popover({ button, label, className = '', hover, children }: { button: ReactNode; label?: string; className?: string; /** Also opens under a resting mouse. */ hover?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // A moment's grace, to cross the gap between the button and its panel.
+  const rest = (e: React.PointerEvent, on: boolean) => {
+    if (!hover || e.pointerType !== 'mouse') return;
+    clearTimeout(leaving.current);
+    leaving.current = setTimeout(() => setOpen(on), on ? 80 : 180);
+  };
+  useEffect(() => () => clearTimeout(leaving.current), []);
   const ref = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
+  // Nudge the panel back inside the screen when its button sits near an edge.
+  const fit = (el: HTMLDivElement | null) => {
+    if (!el) return;
+    el.style.marginLeft = '';
+    const { left, right } = el.getBoundingClientRect();
+    const shift = Math.min(0, document.documentElement.clientWidth - 8 - right) || Math.max(0, 8 - left);
+    if (shift) el.style.marginLeft = `${shift}px`;
+  };
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
     const press = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); ref.current?.querySelector('button')?.focus(); } };
     addEventListener('pointerdown', press);
     addEventListener('keydown', key);
     return () => { removeEventListener('pointerdown', press); removeEventListener('keydown', key); };
   }, [open]);
   return (
-    <div className={`pop ${className}`} ref={ref}>
-      <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>{button}</button>
-      {open && <div className="pop-panel" onClick={(e) => (e.target as HTMLElement).closest('a, button') && setOpen(false)}>{children}</div>}
+    <div className={`pop ${className}`} ref={ref} onPointerEnter={(e) => rest(e, true)} onPointerLeave={(e) => rest(e, false)}>
+      <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => { clearTimeout(leaving.current); setOpen(hover && matchMedia('(hover: hover)').matches ? true : !open); }}>{button}</button>
+      {open && <PopPanel fit={fit} close={() => setOpen(false)}>{children}</PopPanel>}
     </div>
   );
 }
@@ -79,15 +123,18 @@ export function initials(id: string, names: Record<string, string>) {
 }
 
 /** One seat per traveller, always in the same order, so gaps are as visible as votes. */
-export function Seats({ ids, names, state, label }: {
+export function Seats({ ids, names, state, label, wrap }: {
   ids: string[]; names: Record<string, string>; state: (id: string) => string | null; label: Record<string, string>;
+  /** Makes each seat open something. Leave out inside links. */
+  wrap?: (id: string, seat: ReactNode, text: string) => ReactNode;
 }) {
   return (
     <ul className="seats">
       {ids.map((id) => {
         const s = state(id);
         const text = `${names[id]}: ${label[s ?? ''] ?? 'no answer yet'}`;
-        return <li key={id} className={`seat ${s ?? ''}`} title={text}><span aria-hidden="true">{initials(id, names)}</span><span className="sr">{text}</span></li>;
+        const face = <span aria-hidden="true">{initials(id, names)}</span>;
+        return <li key={id} className={`seat ${s ?? ''}`} title={wrap ? undefined : text}>{wrap ? wrap(id, face, text) : <>{face}<span className="sr">{text}</span></>}</li>;
       })}
     </ul>
   );
@@ -123,17 +170,25 @@ export function Art({ idea, children, className = '', credit = true }: {
 }
 
 /** Practical facts as labelled blocks. Only what is known appears. */
-export function FactBlocks({ idea }: { idea: IdeaContent }) {
+export function FactBlocks({ idea, max }: { idea: IdeaContent; max?: number }) {
   const f = idea.facts;
+  const pick = (k: keyof typeof FACT_CHOICES) => (f[k] ? (FACT_CHOICES[k] as Record<string, string>)[f[k]] : null);
   const blocks = ([
     ['price', idea.verification === 'estimate' ? 'Price, about' : 'Price', priceLabel(f)],
     ['clock', 'Time', f.durationHours ? `About ${f.durationHours} h` : null],
     ['ticket', 'Booking', f.booking === 'required' ? 'Book ahead' : f.booking === 'recommended' ? 'Advised' : null],
-    ['sun', 'Setting', f.setting ? { indoor: 'Indoors', outdoor: 'Outdoors', mixed: 'In and out' }[f.setting] : null],
+    ['sun', 'Best time', pick('bestTime')],
+    ['pin', 'Station', f.station],
+    ['clock', 'Open', f.openingHours],
+    ['ticket', 'Book by', f.bookAhead],
+    ['bolt', 'Effort', pick('effort')],
+    ['home', 'Setting', f.setting ? { indoor: 'Indoors', outdoor: 'Outdoors', mixed: 'In and out' }[f.setting] : null],
+    ['price', 'Paying', pick('payment')],
     ['calendar', 'Season', f.season],
     ['check', 'Access', f.accessibility],
     ['people', 'Group', f.groupSize],
-  ] as [IconName, string, string | null | undefined][]).filter((b) => b[2]);
+    ['star', 'Good to know', f.tip],
+  ] as [IconName, string, string | null | undefined][]).filter((b) => b[2]).slice(0, max);
   if (!blocks.length) return null;
   return (
     <dl className="facts">
@@ -181,6 +236,7 @@ export function AnswerBar({ value, onPick }: { value?: Choice; onPick: (c: Choic
 /** A sheet from the bottom on phones, a centred card on wide screens. */
 export function Modal({ label, onClose, footer, focus, children }: { label: string; onClose: () => void; footer?: ReactNode; focus?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useExit(ref);
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
     // Opening a dialog focuses its first control; ask for another one here.

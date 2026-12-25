@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, type Location } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, misconfigured, signOut } from '../data/firebase.ts';
-import { TripProvider, useCanCreate, useMyTrips, useTrip } from '../data/trip.tsx';
+import { TripProvider, useIsAdmin, useMyTrips, useTrip } from '../data/trip.tsx';
 import { createTrip, memberIdFor, saveProfile } from '../data/actions.ts';
 import { clearError, reportError, useSync } from '../data/sync.ts';
 import { fmtRange } from '../domain/dates.ts';
@@ -13,7 +13,8 @@ import { Calendar } from './Calendar.tsx';
 import { Discover } from './Discover.tsx';
 import { Results } from './Results.tsx';
 import { Organise } from './Organise.tsx';
-import { IdeaEdit, IdeaPage } from './Idea.tsx';
+import { IdeaPage } from './Idea.tsx';
+import { IdeaEdit } from './IdeaForm.tsx';
 import { BlossomSetting } from './Petals.tsx';
 import { buzz } from './haptics.ts';
 import { Skeleton } from './Skeleton.tsx';
@@ -53,7 +54,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installProm
 function UserMenu({ name, photo, email, className = '', children }: { name: string; photo?: string; email: string; className?: string; children?: ReactNode }) {
   return (
     <Popover className={`user ${className}`} label={`Account menu for ${name}`} button={<><Avatar name={name} photo={photo} /><span className="user-name">{name}</span></>}>
-      <p className="pop-note">{email}</p>
+      <p className="pop-note"><strong>{name}</strong><br />{email}</p>
       {installPrompt && <button className="pop-item" onClick={() => installPrompt?.prompt()}>Install app</button>}
       {children}
       <BlossomSetting />
@@ -64,7 +65,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
 
 function Trips({ email, user }: { email: string; user: User }) {
   const trips = useMyTrips(email);
-  const canCreate = useCanCreate(email);
+  const canCreate = !!useIsAdmin(email);
   const [creating, setCreating] = useState(false);
   const name = user.displayName ?? email.split('@')[0];
   if (!trips) return <Loading />;
@@ -81,7 +82,7 @@ function Trips({ email, user }: { email: string; user: User }) {
         ? <NewTrip email={email} name={name} onClose={() => setCreating(false)} />
         : <>
           <button className="btn" disabled={!canCreate} onClick={() => setCreating(true)}><Icon name="plus" />Start a new trip</button>
-          {!canCreate && <p className="small soft center">Only admins can start a trip.</p>}
+          {!canCreate && <p className="small soft center">Only website admins can start a trip.</p>}
         </>}
     </main>
   );
@@ -132,12 +133,10 @@ function TripRoute({ email, user }: { email: string; user: User }) {
   );
 }
 
+/** Saving is silent; only being offline is worth saying. */
 function SyncStatus() {
-  const { pending, savedAt, online } = useSync();
-  const [recent, setRecent] = useState(false);
-  useEffect(() => { if (!savedAt) return; setRecent(true); const t = setTimeout(() => setRecent(false), 2000); return () => clearTimeout(t); }, [savedAt]);
-  const text = !online ? (pending ? `Offline, ${pending} to send` : 'Offline') : pending ? 'Saving…' : recent ? 'Saved' : '';
-  return <span className="sync" role="status">{text}</span>;
+  const { pending, online } = useSync();
+  return <span className="sync" role="status">{online ? '' : pending ? `Offline, ${pending} to send` : 'Offline'}</span>;
 }
 
 function TripSwitcher({ email }: { email: string }) {
@@ -156,15 +155,15 @@ function TripSwitcher({ email }: { email: string }) {
 }
 
 function Shell({ email, user }: { email: string; user: User }) {
-  const { trip, me, isOrganizer, availability, notes, ballots } = useTrip();
+  const { trip, me, takesPart, canEdit, availability, notes, ballots } = useTrip();
   const name = user.displayName ?? me.name;
   const photo = user.photoURL ?? undefined;
   useEffect(() => {
-    if (!me.joined || (photo && me.photo !== photo)) saveProfile(trip.id, me, name, photo ?? '');
+    if (takesPart && (!me.joined || (photo && me.photo !== photo))) saveProfile(trip.id, me, name, photo ?? '');
   }, [trip.id, me.joined, me.photo, photo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.title = trip.name; document.documentElement.style.setProperty('--accent', trip.cover.accent); }, [trip.name, trip.cover.accent]);
   const tabs = [['', 'Home', 'home'], ['calendar', 'Calendar', 'calendar'], ['discover', 'Discover', 'cards'], ['results', 'Results', 'results'],
-    ...(isOrganizer ? [['organise', 'Organize', 'gear'] as const] : [])] as const;
+    ...(canEdit ? [['organise', 'Organize', 'gear'] as const] : [])] as const;
   const exportMine = () => download('my-trip-data.json', 'application/json', JSON.stringify({
     trip: trip.name, me: { name: me.name, email, rsvp: me.rsvp },
     availability: availability[me.id], notes: notes.filter((n) => n.memberId === me.id), votes: ballots[me.id] ?? {},
@@ -198,14 +197,14 @@ function Shell({ email, user }: { email: string; user: User }) {
           <Route path="calendar" element={<Calendar />} />
           <Route path="discover" element={<Discover />} />
           <Route path="results" element={<Results />} />
-          <Route path="organise" element={isOrganizer ? <Organise /> : <Navigate to={base} replace />} />
+          <Route path="organise" element={canEdit ? <Organise /> : <Navigate to={base} replace />} />
           <Route path="*" element={<Navigate to={base} replace />} />
         </Routes>
       </main>
       {dialog && (
         <Routes>
           <Route path="idea/new" element={<IdeaEdit onClose={close} />} />
-          <Route path="idea/:ideaId" element={<IdeaPage onClose={close} />} />
+          <Route path="idea/:ideaId" element={<IdeaPage onClose={close} answers={!!screen?.endsWith('/results')} />} />
           <Route path="idea/:ideaId/edit" element={<IdeaEdit onClose={close} />} />
         </Routes>
       )}

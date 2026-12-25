@@ -1,3 +1,4 @@
+import { diff } from './history.ts';
 import { describe, expect, it } from 'vitest';
 import { answeredShare, blockPresence, memberFit, statusOn } from './availability.ts';
 import { range, today } from './dates.ts';
@@ -135,5 +136,12 @@ describe('ideas', () => {
     const results = ideaResults({ A: item('=HYPERLINK("x")') }, {}, people);
     const csv = toCsv({ tripName: 'T', results, cohortName: 'All', memberNames: {}, notes: [], analysedOn: '2027-01-01' });
     expect(csv).toContain("'=HYPERLINK");
+  });
+});
+
+describe('history', () => {
+  it('lists only the fields that changed', () => {
+    expect(diff({ title: 'Old', facts: { effort: 'easy' }, tags: ['a'] }, { title: 'New', facts: { effort: 'easy' }, tags: ['a'] }))
+      .toEqual([{ key: 'title', from: 'Old', to: 'New' }]);
   });
 });
