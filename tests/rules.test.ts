@@ -243,7 +243,10 @@ describe('audit log', () => {
     await assertFails(updateDoc(doc(as(ANA), 'trips/alps'), { name: 'Silent' }));
     await assertFails(setDoc(doc(as(BEN), 'trips/alps/ideas/new'), idea(BEN)));
     await assertFails(setDoc(doc(as(BEN), 'trips/alps/decisions/x'), { decision: 'accepted', by: id(BEN) }));
-    await assertSucceeds(withLog(ben, BEN, 'decision', (b) => b.set(doc(ben, 'trips/alps/decisions/x'), { decision: 'accepted', by: id(BEN) })));
+    const decideX = () => withLog(ben, BEN, 'decision', (b) => b.set(doc(ben, 'trips/alps/decisions/x'), { decision: 'accepted', by: id(BEN) }));
+    await assertFails(decideX());
+    await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), 'trips/alps'), { decisionsOpen: true }));
+    await assertSucceeds(decideX());
     // The entry from the last change cannot be used again.
     await assertFails(deleteDoc(doc(ben, 'trips/alps/decisions/x')));
     await assertSucceeds(withLog(ben, BEN, 'decision', (b) => b.delete(doc(ben, 'trips/alps/decisions/x'))));

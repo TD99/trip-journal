@@ -130,7 +130,7 @@ function Route() {
                     const there = p.present.some((f) => f.memberId === m.id);
                     if (!there && !p.unknown.some((f) => f.memberId === m.id)) return null;
                     const text = `${m.name}: ${there ? 'can be there' : 'not known yet'}`;
-                    return <li key={m.id} className={there ? '' : 'unknown'}><Person id={m.id} size={24} fact={{ label: b.name, value: there ? 'Can be there' : 'Not known yet', tone: there ? 'good' : undefined }} label={text} /></li>;
+                    return <li key={m.id} className={there ? '' : 'unknown'}><Person id={m.id} size={24} fact={{ label: b.name, value: there ? 'Can be there' : 'Not known yet', tone: there ? 'coming' : 'none' }} label={text} /></li>;
                   })}
                 </ul>
               </li>

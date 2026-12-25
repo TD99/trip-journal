@@ -6,7 +6,7 @@ import { castVote, clearVote } from '../data/actions.ts';
 import { deckOrder, openCards } from '../domain/deck.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
-import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, Modal, SourceLinks, STAMP_TEXT } from './bits.tsx';
+import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, Modal, SourceLinks, Stamp, swipeChoice } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
@@ -15,14 +15,19 @@ import { NoteEditor, NoteList } from './Notes.tsx';
 export function Discover() {
   const { trip, canEdit } = useTrip();
   const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'list' ? 'list' : 'swipe';
+  const view = (params.get('view') ?? localStorage.getItem('discover')) === 'list' ? 'list' : 'swipe';
+  useEffect(() => {
+    localStorage.setItem('discover', view);
+    // An idea open on top has its own address; leave that one alone.
+    if (location.pathname.endsWith('/discover') && params.get('view') !== view) setParams({ view }, { replace: true });
+  }, [view, params, setParams]);
   const away = useAway();
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
   return (
     <div className="stack tight">
       <Filters filter={filter} onChange={setFilter} tools={<>
         <div className="segment compact" role="group" aria-label="Discover view">
-          <button aria-pressed={view === 'swipe'} onClick={() => setParams({}, { replace: true })}>Swipe</button>
+          <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
           <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
         </div>
         {canEdit && <Link className="icon-btn" aria-label="Add idea" title="Add idea" to={`/t/${trip.id}/idea/new`}><Icon name="plus" /></Link>}
@@ -126,8 +131,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     return () => removeEventListener('keydown', key);
   });
 
-  const up = drag.y < -60 && Math.abs(drag.x) < Math.abs(drag.y);
-  const hint: Choice | null = up ? 'must' : drag.x > 30 ? 'yes' : drag.x < -30 ? 'no' : null;
+  const hint = swipeChoice(drag.x, drag.y, 20);
   // A tick when the card is far enough to mean something, then the vote itself.
   useEffect(() => { if (drag.on && hint) buzz('tick'); }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
   const release = () => {
@@ -136,7 +140,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     const { x, y } = delta.current;
     delta.current = { x: 0, y: 0 };
     setDrag({ x: 0, y: 0, on: false });
-    const swiped = y < -100 && Math.abs(x) < Math.abs(y) ? 'must' : x > 100 ? 'yes' : x < -100 ? 'no' : null;
+    const swiped = swipeChoice(x, y, 100);
     if (swiped) { buzz(swiped); vote(swiped); }
   };
   const cancel = () => { start.current = null; delta.current = { x: 0, y: 0 }; setDrag({ x: 0, y: 0, on: false }); };
@@ -155,7 +159,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
 
       {!item ? (
         <div className="panel empty">
-          <span className="stamp yes">{open.length ? 'Clear' : 'All done'}</span>
+          <Stamp choice="yes" text={open.length ? 'Clear' : 'All done'} />
           {open.length && filtered ? <>
             <h2>Nothing left in this filter</h2><p>{open.length} ideas are waiting elsewhere.</p>
             <button className="btn solid" onClick={() => onReset()}>Show all cards</button>
@@ -169,7 +173,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
       ) : (
         <div className="deck">
           {nextId && <Card key={nextId} item={cards[nextId]} className="under" />}
-          <Card key={id} item={item} changed={!leaving && !!ballot?.[item.id] && ballot[item.id].v < item.version}
+          <Card key={id} item={item} onDetails={() => setReturning(null)} changed={!leaving && !!ballot?.[item.id] && ballot[item.id].v < item.version}
             className={`${drag.on ? '' : 'moving'} ${returning?.id === id ? 'returning' : ''}`}
             style={{
               '--from': returning ? AWAY[returning.choice] : 'none',
@@ -215,15 +219,15 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   );
 }
 
-function Card({ item, className, style, stamp, stampOpacity, handlers, changed }: {
+function Card({ item, className, style, stamp, stampOpacity, handlers, changed, onDetails }: {
   item: Idea; className: string; style?: React.CSSProperties; stamp?: Choice | null; stampOpacity?: number; changed?: boolean;
-  handlers?: React.HTMLAttributes<HTMLElement>;
+  handlers?: React.HTMLAttributes<HTMLElement>; onDetails?: () => void;
 }) {
   const { trip } = useTrip();
   const under = className === 'under';
   return (
     <article className={`swipe ${className}`} style={style} aria-hidden={under} inert={under} {...handlers}>
-      {stamp && <span className={`stamp ${stamp}`} style={{ opacity: stampOpacity }}>{STAMP_TEXT[stamp]}</span>}
+      {stamp && <Stamp choice={stamp} strength={stampOpacity} />}
       <Art idea={item}>
         <div className="art-tags">{item.region && <span className="tag">{item.region}</span>}<span className="tag">{categoryLabel(item.category)}</span></div>
       </Art>
@@ -234,7 +238,7 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed }
         <FactBlocks idea={item} max={4} />
         <div className="card-foot">
           <SourceLinks idea={item} />
-          <Link className="link small" to={`/t/${trip.id}/idea/${item.id}`}>Details</Link>
+          <Link className="link small" onClick={onDetails} to={`/t/${trip.id}/idea/${item.id}`}>Details</Link>
         </div>
       </div>
     </article>
