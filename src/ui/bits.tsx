@@ -1,6 +1,6 @@
-import { buzz } from './haptics.ts';
 import { useEffect, useRef, useState, type ReactNode, useLayoutEffect } from 'react';
 import { useExit } from './exit.ts';
+import { phone, pullToDismiss, touch } from './native.ts';
 import { useLocation } from 'react-router-dom';
 import { FACT_CHOICES, type Choice, type IdeaContent } from '../domain/types.ts';
 import { priceLabel, safeUrl } from '../domain/ideas.ts';
@@ -52,6 +52,16 @@ function PopPanel({ fit, close, children }: { fit: (el: HTMLDivElement | null) =
   useExit(ref);
   useLayoutEffect(() => {
     const el = ref.current!;
+    // On a phone a menu is a sheet from the bottom edge, above everything, and Back closes it.
+    if (phone() && el.showPopover) {
+      el.popover = 'manual';
+      el.classList.add('as-sheet');
+      if (!el.matches(':popover-open')) el.showPopover();
+      const watcher = 'CloseWatcher' in window ? new CloseWatcher() : null;
+      if (watcher) watcher.onclose = close;
+      const release = pullToDismiss(el.firstElementChild as HTMLElement, close, true);
+      return () => { release(); watcher?.destroy(); };
+    }
     if (!el.closest('dialog')) return fit(el);
     const button = el.parentElement!.getBoundingClientRect();
     const { offsetWidth: w, offsetHeight: h } = el;
@@ -62,12 +72,20 @@ function PopPanel({ fit, close, children }: { fit: (el: HTMLDivElement | null) =
       top: `${below ? button.bottom + 6 : Math.max(8, button.top - 6 - h)}px`,
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className="pop-panel" ref={ref} onClick={(e) => (e.target as HTMLElement).closest('a, button') && close()}>{children}</div>;
+  return (
+    <div className="pop-panel" ref={ref} onClick={(e) => {
+      // As a sheet the panel fills the screen and dims it; a tap on that dimmed part closes it.
+      const outside = e.target === e.currentTarget && e.currentTarget.classList.contains('as-sheet');
+      if (outside) e.stopPropagation();
+      if (outside || (e.target as HTMLElement).closest('a, button')) close();
+    }}><div className="pop-box">{children}</div></div>
+  );
 }
 
 export function Popover({ button, label, className = '', hover, children }: { button: ReactNode; label?: string; className?: string; /** Also opens under a resting mouse. */ hover?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const shut = useRef(() => setOpen(false)).current;
   // A moment's grace, to cross the gap between the button and its panel.
   const rest = (e: React.PointerEvent, on: boolean) => {
     if (!hover || e.pointerType !== 'mouse') return;
@@ -97,7 +115,7 @@ export function Popover({ button, label, className = '', hover, children }: { bu
   return (
     <div className={`pop ${className}`} ref={ref} onPointerEnter={(e) => rest(e, true)} onPointerLeave={(e) => rest(e, false)}>
       <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => { clearTimeout(leaving.current); setOpen(hover && matchMedia('(hover: hover)').matches ? true : !open); }}>{button}</button>
-      {open && <PopPanel fit={fit} close={() => setOpen(false)}>{children}</PopPanel>}
+      {open && <PopPanel fit={fit} close={shut}>{children}</PopPanel>}
     </div>
   );
 }
@@ -252,30 +270,24 @@ export function Modal({ label, onClose, footer, focus, children }: { label: stri
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
     // Opening a dialog focuses its first control; ask for another one here.
-    if (focus) ref.current?.querySelector<HTMLElement>(focus)?.focus();
+    if (focus) ref.current?.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+    // Under a finger no button should open already ringed: the sheet itself takes the focus.
+    else if (touch()) ref.current?.focus({ preventScroll: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // On a phone the sheet can be pulled down by its handle to put it away.
-  const pull = useRef<number | null>(null);
-  const move = (y: number) => { const box = ref.current?.firstElementChild as HTMLElement | null; if (box) box.style.translate = y ? `0 ${y}px` : ''; };
-  const letGo = (y: number) => {
-    const from = pull.current;
-    pull.current = null;
-    if (from === null) return;
-    if (y - from > 110) { buzz('tap'); onClose(); } else move(0);
-  };
+  // On a phone the sheet is pulled down to put it away: by its handle, or anywhere once its content is at the top.
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => pullToDismiss(box.current!, () => close.current()), []);
   // A drag that starts inside, say selecting text, must not close it when it ends on the backdrop.
   const outside = useRef(false);
   return (
-    <dialog ref={ref} className="modal" aria-label={label}
+    <dialog ref={ref} className="modal" aria-label={label} tabIndex={-1}
       onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (outside.current && e.target === e.currentTarget) onClose(); }}>
-      <div className="modal-box">
-        <div className="modal-grab" aria-hidden="true"
-          onPointerDown={(e) => { pull.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
-          onPointerMove={(e) => { if (pull.current !== null) move(Math.max(0, e.clientY - pull.current)); }}
-          onPointerUp={(e) => letGo(e.clientY)}
-          onPointerCancel={() => { pull.current = null; move(0); }}><i /></div>
+      <div className="modal-box" ref={box}>
+        <div className="modal-grab" aria-hidden="true"><i /></div>
         <button type="button" className="icon-btn modal-close" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}

@@ -6,6 +6,7 @@ import { emptyContent, findDuplicates, LIMITS, validate } from '../domain/ideas.
 import { CATEGORIES, categoryLabel, FACT_CHOICES, type Facts, type IdeaContent } from '../domain/types.ts';
 import { Art, FactBlocks, Icon, Modal } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
+import { touch } from './native.ts';
 
 export const missing = (onClose: () => void) => <Modal label="Idea" onClose={onClose}><p className="empty">That idea is not on the list.</p></Modal>;
 
@@ -60,7 +61,7 @@ function Fields({ step, c, set }: { step: StepId; c: IdeaContent; set: (c: IdeaC
   );
   if (step === 'what') return (
     <>
-      <label className="field">Name it<input autoFocus value={c.title} maxLength={LIMITS.title} placeholder="Night boat on the canal" onChange={(e) => set({ ...c, title: e.target.value })} /></label>
+      <label className="field">Name it<input autoFocus={!touch()} enterKeyHint="next" value={c.title} maxLength={LIMITS.title} placeholder="Night boat on the canal" onChange={(e) => set({ ...c, title: e.target.value })} /></label>
       <fieldset className="tile-group">
         <legend>What kind of thing is it?</legend>
         <div className="options">
@@ -87,7 +88,7 @@ function Fields({ step, c, set }: { step: StepId; c: IdeaContent; set: (c: IdeaC
   );
   if (step === 'why') return (
     <label className="field">Sell it to the group in a sentence or two
-      <textarea autoFocus value={c.summary} maxLength={LIMITS.summary} rows={5} placeholder="What would we do there, and what makes it worth it?" onChange={(e) => set({ ...c, summary: e.target.value })} />
+      <textarea autoFocus={!touch()} value={c.summary} maxLength={LIMITS.summary} rows={5} placeholder="What would we do there, and what makes it worth it?" onChange={(e) => set({ ...c, summary: e.target.value })} />
       <span className="small soft">{c.summary.trim().length < 15 ? `${15 - c.summary.trim().length} more characters at least` : `${LIMITS.summary - c.summary.length} characters left`}</span>
     </label>
   );
@@ -184,7 +185,7 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
 
   if (!canEdit) return missing(onClose);
   return (
-    <Modal label={existing ? 'Edit idea' : 'Add an idea'} onClose={discard} focus={existing ? undefined : '#idea-form input'} footer={
+    <Modal label={existing ? 'Edit idea' : 'Add an idea'} onClose={discard} focus={existing || touch() ? undefined : '#idea-form input'} footer={
       <>
         <div className="wizard-nav">
           {at > 0 && <button type="button" className="btn quiet" onClick={() => goTo(at - 1)}><Icon name="back" size={18} />Back</button>}

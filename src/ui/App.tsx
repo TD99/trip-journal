@@ -18,6 +18,7 @@ import { IdeaEdit } from './IdeaForm.tsx';
 import { BlossomSetting } from './Petals.tsx';
 import { buzz } from './haptics.ts';
 import { Skeleton } from './Skeleton.tsx';
+import { touch, useInstall, useScrolled } from './native.ts';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -47,15 +48,14 @@ function Toast() {
   return <div className="toast" role="alert"><span>{error}</span><button onClick={clearError}>Dismiss</button></div>;
 }
 
-let installPrompt: (Event & { prompt: () => void }) | null = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e as typeof installPrompt; });
-
 /** Name and picture, with the account actions behind them. */
 function UserMenu({ name, photo, email, className = '', children }: { name: string; photo?: string; email: string; className?: string; children?: ReactNode }) {
+  const { how, install } = useInstall();
   return (
     <Popover className={`user ${className}`} label={`Account menu for ${name}`} button={<><Avatar name={name} photo={photo} /><span className="user-name">{name}</span></>}>
       <p className="pop-note"><strong>{name}</strong><br />{email}</p>
-      {installPrompt && <button className="pop-item" onClick={() => installPrompt?.prompt()}>Install app</button>}
+      {how === 'prompt' && <button className="pop-item" onClick={install}>Install app</button>}
+      {how === 'share' && <p className="pop-note"><strong>Install app</strong><br />Share, then Add to Home Screen</p>}
       {children}
       <BlossomSetting />
       <button className="pop-item" onClick={signOut}>Sign out</button>
@@ -104,7 +104,7 @@ function NewTrip({ email, name, onClose }: { email: string; name: string; onClos
   return (
     <form className="panel form" onSubmit={submit}>
       <h2>New trip</h2>
-      <label className="field">Trip name<input name="name" required maxLength={80} autoFocus /></label>
+      <label className="field">Trip name<input name="name" required maxLength={80} autoFocus={!touch()} /></label>
       <label className="field">What is it about?<textarea name="description" maxLength={600} /></label>
       <label className="field">Countries or destinations, separated by commas<input name="countries" /></label>
       <label className="field">Timezone at the destination
@@ -182,16 +182,40 @@ function Shell({ email, user }: { email: string; user: User }) {
   if (!dialog) page.current = location;
   // Step back to it where there is history, so Back does not land on the same page twice.
   const close = () => (history.state?.idx > 0 ? navigate(-1) : navigate(page.current, { replace: true }));
-  // A new screen starts at its top, as in an app.
-  const screen = page.current.pathname;
-  useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }); }, [screen]);
+  const screen = page.current.pathname ?? base;
+  const at = Math.max(0, tabs.findIndex(([path]) => screen === (path ? `${base}/${path}` : base)));
+  // Each tab keeps its own place, as in an app.
+  const places = useRef<Record<string, number>>({});
+  const shown = useRef({ screen, at, from: '' });
+  if (shown.current.screen !== screen) shown.current = { screen, at, from: at > shown.current.at ? 'from-right' : 'from-left' };
+  useEffect(() => {
+    const keep = () => { if (!document.querySelector('dialog[open]')) places.current[screen] = scrollY; };
+    scrollTo({ top: places.current[screen] ?? 0, behavior: 'instant' });
+    addEventListener('scroll', keep, { passive: true });
+    return () => removeEventListener('scroll', keep);
+  }, [screen]);
+  const scrolled = useScrolled(44);
+  /**
+   * Tabs do not pile up in the history: Back goes from any tab to Home, and from Home leaves the app.
+   */
+  const goTab = (e: React.MouseEvent, to: string) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    if (screen === to) return scrollTo({ top: 0, behavior: 'smooth' });
+    if (screen === base) return navigate(to, { state: { overHome: true } });
+    const overHome = !!(history.state?.usr as { overHome?: boolean } | null)?.overHome;
+    if (to === base && overHome) return navigate(-1);
+    navigate(to, { replace: true, state: overHome ? { overHome } : undefined });
+  };
   return (
-    <div className="app">
-      <header className="top">
+    <div className={`app ${screen === base ? 'on-home' : ''}`}>
+      <header className={`top ${scrolled ? 'scrolled' : ''}`}>
         <TripSwitcher email={email} />
+        {/* Once the page heading has scrolled away, the bar names the screen; a tap goes back to the top. */}
+        <button type="button" className="top-title" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}>{screen === base ? trip.name : tabs[at][1]}</button>
         <div className="row" style={{ flexWrap: 'nowrap' }}><SyncStatus />{userMenu('right')}</div>
       </header>
-      <main className="page">
+      <main className={`page ${shown.current.from}`} key={screen}>
         <Routes location={dialog ? page.current : location}>
           <Route index element={<Home />} />
           <Route path="calendar" element={<Calendar />} />
@@ -211,7 +235,7 @@ function Shell({ email, user }: { email: string; user: User }) {
       <nav className="tabs" aria-label="Trip">
         <div className="side-only"><TripSwitcher email={email} /></div>
         {tabs.map(([path, label, icon]) => <NavLink key={label} className="tab" to={path ? `${base}/${path}` : base} end={!path}
-          onClick={() => { if (screen === (path ? `${base}/${path}` : base)) scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon name={icon} />{label}</NavLink>)}
+          onClick={(e) => goTab(e, path ? `${base}/${path}` : base)}><Icon name={icon} /><span>{label}</span></NavLink>)}
         <div className="side-only side-foot"><SyncStatus />{userMenu('up')}</div>
       </nav>
     </div>
