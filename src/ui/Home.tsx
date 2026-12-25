@@ -8,7 +8,10 @@ import { openCards } from '../domain/deck.ts';
 import { progress } from '../domain/results.ts';
 import { reportError } from '../data/sync.ts';
 import { stopColor, type Member, type RouteBlock, type Rsvp } from '../domain/types.ts';
-import { Avatar, Icon } from './bits.tsx';
+import { Icon } from './bits.tsx';
+import { Person } from './Person.tsx';
+import { Markdown } from './Markdown.tsx';
+import { useAutosave } from './useAutosave.ts';
 
 const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer yet' };
 
@@ -18,7 +21,7 @@ function RsvpControl() {
   return (
     <div className="segment" role="group" aria-label="Are you coming?">
       {(['coming', 'maybe', 'no'] as const).map((r) => (
-        <button key={r} aria-pressed={me.rsvp === r} onClick={() => setRsvp(trip.id, me.id, me.rsvp === r ? 'none' : r)}>{RSVP_LABEL[r]}</button>
+        <button key={r} aria-pressed={me.rsvp === r} onClick={() => setRsvp(trip.id, me, me.rsvp === r ? 'none' : r)}>{RSVP_LABEL[r]}</button>
       ))}
     </div>
   );
@@ -31,38 +34,43 @@ const STEPS = [
   { icon: 'cards', label: 'Swiped' },
 ] as const;
 
-/** One note for the whole group; anyone on the trip can rewrite it. */
+/** One note for the whole group; anyone who may edit can rewrite it. */
 function PlanningNotes() {
-  const { trip, planningNotes } = useTrip();
-  const [draft, setDraft] = useState<string | null>(null);
-  const [before, setBefore] = useState('');
+  const { planningNotes, canEdit } = useTrip();
+  const [editing, setEditing] = useState(false);
   return (
     <section className="panel stack">
       <div className="row between">
         <h2>Planning notes</h2>
-        {draft === null && <button className="btn quiet small" onClick={() => { setBefore(planningNotes); setDraft(planningNotes); }}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
+        {!editing && canEdit && <button className="btn quiet small" onClick={() => setEditing(true)}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
+        {editing && <button className="btn solid small" onClick={() => setEditing(false)}><Icon name="check" size={18} />Done</button>}
       </div>
-      {draft === null ? (planningNotes && <p style={{ whiteSpace: 'pre-line' }}>{planningNotes}</p>) : (
-        <form className="form" onSubmit={(e) => {
-          e.preventDefault();
-          if (planningNotes !== before && !confirm('Someone else changed these notes while you were writing. Replace theirs with yours?')) return;
-          savePlanningNotes(trip.id, draft.trim());
-          setDraft(null);
-        }}>
-          <textarea autoFocus aria-label="Planning notes" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} style={{ minHeight: 180 }} />
-          <div className="row">
-            <button className="btn solid small">Save</button>
-            <button type="button" className="btn quiet small" onClick={() => setDraft(null)}>Cancel</button>
-          </div>
-        </form>
-      )}
+      {editing ? <PlanningEditor /> : planningNotes && <Markdown text={planningNotes} />}
     </section>
+  );
+}
+
+function PlanningEditor() {
+  const { trip, planningNotes } = useTrip();
+  const { text, setText, saved, flush } = useAutosave(planningNotes, (next, before) => savePlanningNotes(trip.id, next, before));
+  // Someone else saved while this was open. Ask before writing over it.
+  const theirs = planningNotes !== saved.current && planningNotes !== text.trim();
+  return (
+    <div className="note-editor">
+      {theirs && (
+        <div className="notice stack tight">
+          <p>Someone else just changed these notes. Yours replace theirs if you keep typing.</p>
+          <button type="button" className="btn quiet small" onClick={() => { saved.current = planningNotes; setText(planningNotes); }}>Load theirs</button>
+        </div>
+      )}
+      <textarea autoFocus onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)} aria-label="Planning notes" value={text} onChange={(e) => setText(e.target.value)} onBlur={flush} maxLength={4000} style={{ minHeight: 180 }} />
+    </div>
   );
 }
 
 /** The stops in order. Anyone on the trip can change them. */
 function Route() {
-  const { trip, members, availability } = useTrip();
+  const { trip, members, availability, canEdit } = useTrip();
   const [draft, setDraft] = useState<RouteBlock[] | null>(null);
   const [before, setBefore] = useState('');
   const set = (id: string, patch: Partial<RouteBlock>) => setDraft((d) => d!.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -78,14 +86,14 @@ function Route() {
     const dates = route.length ? { windowStart: route[0].start, windowEnd: route.map((b) => b.end).sort().at(-1)! } : {};
     if (dates.windowStart && diffDays(dates.windowStart, dates.windowEnd!) > 180) return reportError('These stops span more than six months. Check the years.');
     if (JSON.stringify(trip.route) !== before && !confirm('Someone else changed the route while you were editing. Replace it with yours?')) return;
-    updateTrip(trip.id, { route, ...dates });
+    updateTrip(trip, { route, ...dates });
     setDraft(null);
   };
   return (
     <section className="panel stack">
       <div className="row between">
         <h2>The route so far</h2>
-        {!draft && <button className="btn quiet small" onClick={() => { setBefore(JSON.stringify(trip.route)); setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) }))); }}><Icon name="pen" size={18} />Edit</button>}
+        {!draft && canEdit && <button className="btn quiet small" onClick={() => { setBefore(JSON.stringify(trip.route)); setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) }))); }}><Icon name="pen" size={18} />Edit</button>}
       </div>
       {draft ? (
         <form className="form" onSubmit={submit}>
@@ -122,7 +130,7 @@ function Route() {
                     const there = p.present.some((f) => f.memberId === m.id);
                     if (!there && !p.unknown.some((f) => f.memberId === m.id)) return null;
                     const text = `${m.name}: ${there ? 'can be there' : 'not known yet'}`;
-                    return <li key={m.id} className={there ? '' : 'unknown'} title={text}><Avatar name={m.name} photo={m.photo} size={24} /><span className="sr">{text}</span></li>;
+                    return <li key={m.id} className={there ? '' : 'unknown'}><Person id={m.id} size={24} fact={{ label: b.name, value: there ? 'Can be there' : 'Not known yet', tone: there ? 'good' : undefined }} label={text} /></li>;
                   })}
                 </ul>
               </li>
@@ -135,7 +143,7 @@ function Route() {
 }
 
 export function Home() {
-  const { trip, me, roster, availability, cards, ballots, now } = useTrip();
+  const { trip, me, takesPart, roster, availability, cards, ballots, now } = useTrip();
   const start = trip.confirmedStart ?? trip.windowStart, end = trip.confirmedEnd ?? trip.windowEnd;
   const daysToGo = diffDays(today(trip.timezone, now), start);
   const mine = answeredShare(availability[me.id], trip.windowStart, trip.windowEnd);
@@ -173,7 +181,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="todo">
+      {takesPart && <section className="todo">
         <h2>Your to-dos</h2>
         <ol className={away ? 'away' : ''}>
           {todo.map((t, i) => (
@@ -197,7 +205,7 @@ export function Home() {
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
 
       <section className="panel stack">
         <h2>People</h2>
@@ -211,7 +219,7 @@ export function Home() {
           <tbody>
             {roster.map((m) => (
               <tr key={m.id}>
-                <th scope="row"><Avatar name={m.name} photo={m.photo} size={28} /><span>{m.name}</span></th>
+                <th scope="row"><div className="who-cell"><Person id={m.id} size={28} /><span>{m.name}</span></div></th>
                 {waiting.map((done, i) => {
                   // Their days and swipes are hidden while they are not coming.
                   if (i > 1 && m.rsvp === 'no') return <td key={STEPS[i].label}><span className="soft" aria-label="hidden">–</span></td>;

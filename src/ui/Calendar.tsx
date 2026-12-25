@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { saveAvailability } from '../data/actions.ts';
 import { reportError } from '../data/sync.ts';
-import { answeredShare, dayCounts, statusOn } from '../domain/availability.ts';
+import { dayCounts, statusOn } from '../domain/availability.ts';
 import { addDays, fmt, range, today, weekday } from '../domain/dates.ts';
 import { stopColor, type Day, type DayStatus, type Note, type RouteBlock } from '../domain/types.ts';
 import { Avatar, Icon } from './bits.tsx';
+import { Person } from './Person.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
+import { Morph } from './Morph.tsx';
 import { buzz } from './haptics.ts';
 import { NoteEditor, NoteTimeline } from './Notes.tsx';
 
@@ -66,7 +68,7 @@ function City({ stop }: { stop: ReturnType<ReturnType<typeof useStops>> }) {
 }
 
 /** Month grids covering the trip's possible range, weeks starting Monday. */
-function Months({ days, cell, after }: { days: Day[]; cell: (d: Day) => React.ReactNode; after?: (month: string) => React.ReactNode }) {
+function Months({ days, cell }: { days: Day[]; cell: (d: Day) => React.ReactNode }) {
   const months = [...new Set(days.map((d) => d.slice(0, 7)))];
   return (
     <>
@@ -82,7 +84,6 @@ function Months({ days, cell, after }: { days: Day[]; cell: (d: Day) => React.Re
                 {inMonth.map(cell)}
               </div>
             </section>
-            {after?.(m)}
           </Fragment>
         );
       })}
@@ -109,14 +110,13 @@ function Mine() {
   const [brush, setBrush] = useState<Brush>('yes');
   const [drag, setDrag] = useState<{ from: Day; to: Day } | null>(null);
   const dragRef = useRef<typeof drag>(null);
-  const share = answeredShare(a, trip.windowStart, trip.windowEnd);
   const todayDay = today(trip.timezone, now);
 
   // Tapping a day that already has the chosen answer takes it back.
   const apply = (list: Day[]) => {
     if (away) return;
     const clear = brush === 'erase' || (list.length === 1 && a.days[list[0]] === brush);
-    saveAvailability(trip.id, me.id, { days: Object.fromEntries(list.map((d) => [d, clear ? null : brush])) });
+    saveAvailability(trip.id, me.id, { days: Object.fromEntries(list.map((d) => [d, clear ? null : brush])) }, availability[me.id]);
   };
   const track = (value: typeof drag) => { dragRef.current = value; setDrag(value); };
   const dayAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]')?.dataset.day;
@@ -126,7 +126,6 @@ function Mine() {
     <>
       {away && <AwayNotice />}
       <fieldset className="locked stack" disabled={away}>
-      <p className="small"><strong>Pick an answer, then tap days or drag sideways across them.</strong></p>
       <div className="stack">
       <div className="brushes" role="group" aria-label="What to mark">
         {BRUSHES.map((b) => <button key={b} className={`brush ${b}`} aria-pressed={brush === b} onClick={() => setBrush(b)}><span className="key" aria-hidden="true">{b === 'erase' ? <Icon name="undo" size={18} /> : STATUS[b].mark}</span>{b === 'erase' ? 'Clear' : STATUS[b].label}</button>)}
@@ -160,7 +159,6 @@ function Mine() {
         }} />
       </div>
       </div>
-      <p className="small soft">{share.answered} of {share.total} trip days answered.</p>
 
       <Flights />
       </fieldset>
@@ -180,7 +178,7 @@ function Flights() {
       input.value = (kind === 'arrive' ? a.arriveFrom : a.leaveFrom) ?? '';
       return reportError('That would have you flying home before you land.');
     }
-    saveAvailability(trip.id, me.id, kind === 'arrive' ? { arriveFrom: day || null, arriveTo: day || null } : { leaveFrom: day || null, leaveTo: day || null });
+    saveAvailability(trip.id, me.id, kind === 'arrive' ? { arriveFrom: day || null, arriveTo: day || null } : { leaveFrom: day || null, leaveTo: day || null }, a);
   };
   return (
     <section className="panel stack">
@@ -191,7 +189,7 @@ function Flights() {
       </div>
       <label className="field">Flying from
         <input key={a.origin} maxLength={80} defaultValue={a.origin} placeholder="City or airport"
-          onBlur={(e) => e.target.value.trim() !== a.origin && saveAvailability(trip.id, me.id, { origin: e.target.value.trim() })}
+          onBlur={(e) => e.target.value.trim() !== a.origin && saveAvailability(trip.id, me.id, { origin: e.target.value.trim() }, a)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
       </label>
     </section>
@@ -213,7 +211,7 @@ function Group() {
   const { trip, members, availability, notes } = useTrip();
   const days = useCalendarDays();
   const stopOf = useStops();
-  const [open, setOpen] = useState<Day | null>(null);
+  const [open, setOpen] = useState<{ day: Day; from: HTMLElement } | null>(null);
   const ids = members.map((m) => m.id);
   const counts = Object.fromEntries(dayCounts(ids, availability, days).map((c) => [c.day, c]));
   const calendarNotes = notes.filter((n) => noteDays(n).length > 0);
@@ -240,41 +238,49 @@ function Group() {
             }
             const c = counts[d], stop = stopOf(d), h = heat(c.yes);
             return (
-              <button key={d} className={`day heat h${h} ${calendarNotes.some((n) => noteDays(n).includes(d)) ? 'has-note' : ''}`} aria-expanded={open === d} onClick={() => setOpen(open === d ? null : d)}
+              <button key={d} className={`day heat h${h} ${calendarNotes.some((n) => noteDays(n).includes(d)) ? 'has-note' : ''}`} aria-haspopup="dialog" onClick={(e) => setOpen({ day: d, from: e.currentTarget })}
                 aria-label={`${fmt(d)}${stop ? ` in ${stop.name}` : ''}: ${c.yes} free, ${c.maybe} flexible, ${c.no} can’t, ${c.unknown} unknown`}>
                 <span className="num">{+d.slice(8)}</span>
                 <span className="count">{h === 5 ? '★' : c.yes || ''}</span>
               </button>
             );
-          }}
-          after={(month) => open?.startsWith(month) && <DayPanel day={open} stop={stopOf(open)?.name} />} />
+          }} />
       </div>
+      {open && <DayPanel key={open.day} day={open.day} from={open.from} stop={stopOf(open.day)?.name} onClose={() => setOpen(null)} />}
       <Notes notes={calendarNotes} title="Notes" />
     </>
   );
 }
 
-function DayPanel({ day, stop }: { day: Day; stop?: string }) {
+function DayPanel({ day, stop, from, onClose }: { day: Day; stop?: string; from: HTMLElement; onClose: () => void }) {
   const { me, members, availability, notes } = useTrip();
   const onDay = notes.filter((n) => noteDays(n).includes(day));
+  const title = fmt(day, { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <section className="panel stack composer" ref={(el) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })} aria-live="polite">
-      <h3>{fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}{stop && `, ${stop}`}</h3>
+    <Morph from={from} label={title} onClose={onClose} head={
+      <>
+        <span className="morph-date" aria-hidden="true">{+day.slice(8)}</span>
+        <div>
+          <h2>{fmt(day, { weekday: 'long' })}</h2>
+          <p>{fmt(day, { month: 'long' })}{stop && `, ${stop}`}</p>
+        </div>
+      </>
+    }>
       {(['yes', 'maybe', 'no', 'unknown'] as const).map((s) => {
         const who = members.filter((m) => statusOn(availability[m.id], day) === s);
         return who.length ? (
-          <div key={s} className="who">
-            <i className={`swatch ${s}`} /><strong>{STATUS[s].label}</strong>
+          <section key={s} className={`there-group ${s}`}>
+            <h3>{STATUS[s].label}<span>{who.length}</span></h3>
             <ul>{who.map((m) => {
               const a = availability[m.id];
               const flight = within(day, a.arriveFrom, a.arriveTo) ? ', lands' : within(day, a.leaveFrom, a.leaveTo) ? ', flies home' : '';
-              return <li key={m.id}><Avatar name={m.name} photo={m.photo} size={24} />{m.name}{flight}</li>;
+              return <li key={m.id}><Person id={m.id} className="pill" face={<><Avatar name={m.name} photo={m.photo} size={28} />{m.name}{flight}</>} /></li>;
             })}</ul>
-          </div>
+          </section>
         ) : null;
       })}
-      <NoteTimeline notes={onDay} />
-      {!onDay.some((n) => n.memberId === me.id) && <NoteEditor key={day} target={`day:${day}`} />}
-    </section>
+      <NoteTimeline notes={onDay.filter((n) => n.memberId !== me.id)} />
+      <NoteEditor target={`day:${day}`} />
+    </Morph>
   );
 }
