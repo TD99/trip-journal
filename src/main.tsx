@@ -7,7 +7,9 @@ import './styles.css';
 import { App } from './ui/App.tsx';
 import { Petals } from './ui/Petals.tsx';
 import { listenForTaps } from './ui/haptics.ts';
+import { setUpNative } from './ui/native.ts';
 
 registerSW({ immediate: true });
 listenForTaps();
+setUpNative();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /><Petals /></StrictMode>);

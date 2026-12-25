@@ -25,7 +25,7 @@ export function Discover() {
   const away = useAway();
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
   return (
-    <div className="stack tight">
+    <div className={`stack tight discover ${view === 'swipe' && !away ? 'fill' : ''}`}>
       <Filters filter={filter} onChange={setFilter} tools={<>
         <div className="segment compact" role="group" aria-label="Discover view">
           <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
@@ -259,7 +259,7 @@ function List({ filter }: { filter: Filter }) {
   const regions = [...new Set(list.map((i) => i.region))];
   return (
     <>
-      <input type="search" aria-label="Search ideas" placeholder="Search by name, place or word" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input type="search" enterKeyHint="search" aria-label="Search ideas" placeholder="Search by name, place or word" value={q} onChange={(e) => setQ(e.target.value)} />
       {regions.map((region) => (
         <section key={region} className="stack tight">
           <h2>{region || 'Anywhere'}</h2>
