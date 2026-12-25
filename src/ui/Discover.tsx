@@ -1,12 +1,13 @@
 import { buzz } from './haptics.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { castVote, clearVote } from '../data/actions.ts';
 import { deckOrder, openCards } from '../domain/deck.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
-import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, Modal, SourceLinks, Stamp, swipeChoice } from './bits.tsx';
+import { safeUrl } from '../domain/ideas.ts';
+import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, host, Icon, Modal, Stamp, swipeChoice } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
@@ -32,7 +33,7 @@ export function Discover() {
         </div>
         {canEdit && <Link className="icon-btn" aria-label="Add idea" title="Add idea" to={`/t/${trip.id}/idea/new`}><Icon name="plus" /></Link>}
       </>} />
-      {view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}
+      <div className="swap" key={view}>{view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}</div>
     </div>
   );
 }
@@ -78,6 +79,9 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const [revisit, setRevisit] = useState<Set<string> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const delta = useRef({ x: 0, y: 0 });
+
+  const navigate = useNavigate();
+  const openDetails = () => { if (!item) return; setReturning(null); navigate(`/t/${trip.id}/idea/${item.id}`); };
 
   // A card brought back by Undo does not outlive a change of filter.
   useEffect(() => setReturning(null), [filter]);
@@ -142,6 +146,8 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     setDrag({ x: 0, y: 0, on: false });
     const swiped = swipeChoice(x, y, 100);
     if (swiped) { buzz(swiped); vote(swiped); }
+    // Barely moved: that was a tap, which opens the idea.
+    else if (Math.abs(x) < 8 && Math.abs(y) < 8) openDetails();
   };
   const cancel = () => { start.current = null; delta.current = { x: 0, y: 0 }; setDrag({ x: 0, y: 0, on: false }); };
   const ideaNotes = notes.filter((n) => n.target === `idea:${id}`);
@@ -173,7 +179,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
       ) : (
         <div className="deck">
           {nextId && <Card key={nextId} item={cards[nextId]} className="under" />}
-          <Card key={id} item={item} onDetails={() => setReturning(null)} changed={!leaving && !!ballot?.[item.id] && ballot[item.id].v < item.version}
+          <Card key={id} item={item} onDetails={openDetails} changed={!leaving && !!ballot?.[item.id] && ballot[item.id].v < item.version}
             className={`${drag.on ? '' : 'moving'} ${returning?.id === id ? 'returning' : ''}`}
             style={{
               '--from': returning ? AWAY[returning.choice] : 'none',
@@ -225,21 +231,19 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed, 
 }) {
   const { trip } = useTrip();
   const under = className === 'under';
+  const source = item.sources.map(safeUrl).find(Boolean);
   return (
     <article className={`swipe ${className}`} style={style} aria-hidden={under} inert={under} {...handlers}>
       {stamp && <Stamp choice={stamp} strength={stampOpacity} />}
       <Art idea={item}>
-        <div className="art-tags">{item.region && <span className="tag">{item.region}</span>}<span className="tag">{categoryLabel(item.category)}</span></div>
+        <div className="art-tags">{item.region && <span className="tag">{item.region}</span>}<span className="tag">{categoryLabel(item.category)}</span>
+          {source && <a className="tag source" href={source} target="_blank" rel="noreferrer noopener"><Icon name="out" size={13} />{host(source)}</a>}</div>
       </Art>
       <div className="info">
         {changed && <p className="tag warn">Changed since you answered, have another look</p>}
-        <h2>{item.title}</h2>
+        <h2><Link className="card-title" to={`/t/${trip.id}/idea/${item.id}`} onClick={(e) => { e.preventDefault(); onDetails?.(); }}>{item.title}</Link></h2>
         <p className="small clamp">{item.summary}</p>
         <FactBlocks idea={item} max={4} />
-        <div className="card-foot">
-          <SourceLinks idea={item} />
-          <Link className="link small" onClick={onDetails} to={`/t/${trip.id}/idea/${item.id}`}>Details</Link>
-        </div>
       </div>
     </article>
   );
