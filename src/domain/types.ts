@@ -30,6 +30,8 @@ export interface Trip {
   confirmedEnd: Day | null;
   /** Tentative destination blocks. start = arrival day, end = departure day. */
   route: RouteBlock[];
+  /** Off until an organizer switches it on. */
+  decisionsOpen?: boolean;
   createdBy: string;
 }
 

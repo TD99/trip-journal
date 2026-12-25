@@ -11,6 +11,7 @@ export function Morph({ from, label, head, onClose, children }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
+  const outside = useRef(false);
   const tile = getComputedStyle(from);
   const colours = useRef({ '--tile': tile.backgroundColor, '--on-tile': tile.color } as CSSProperties).current;
 
@@ -46,7 +47,8 @@ export function Morph({ from, label, head, onClose, children }: {
 
   return (
     <dialog ref={dialog} className="morph" aria-label={label} style={colours}
-      onCancel={(e) => { e.preventDefault(); close(); }} onClick={(e) => e.target === e.currentTarget && close()}>
+      onCancel={(e) => { e.preventDefault(); close(); }} onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
+      onClick={(e) => outside.current && e.target === e.currentTarget && close()}>
       <div ref={box} className="morph-box">
         <header className="morph-head">{head}<button type="button" className="icon-btn" aria-label="Close" onClick={close}><Icon name="x" size={20} /></button></header>
         <div className="morph-body">{children}</div>

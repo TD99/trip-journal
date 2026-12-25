@@ -16,7 +16,7 @@ const ANSWER: Record<string, string> = { coming: 'coming', maybe: 'maybe coming'
 const DAY: Record<string, string> = { yes: 'free', maybe: 'flexible', no: 'can’t' };
 const FIELD: Record<string, string> = {
   title: 'Title', summary: 'Description', category: 'Category', region: 'Area', sources: 'Links', route: 'Route', text: 'Text',
-  windowStart: 'First day', windowEnd: 'Last day', name: 'Name', description: 'Description', countries: 'Countries', timezone: 'Timezone',
+  windowStart: 'First day', windowEnd: 'Last day', name: 'Name', description: 'Description', countries: 'Countries', timezone: 'Timezone', decisionsOpen: 'Group decisions',
   role: 'Role', rsvp: 'Coming', decision: 'Group decision', signInEmail: 'Sign-in email', status: 'Status', tags: 'Tags',
   'image.url': 'Photo', 'image.credit': 'Photo credit', 'cover.image': 'Cover photo', 'cover.accent': 'Cover colour',
   'facts.priceMin': 'Price from', 'facts.priceMax': 'Price to', 'facts.currency': 'Currency', 'facts.durationHours': 'Hours needed',

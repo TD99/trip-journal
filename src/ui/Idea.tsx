@@ -53,7 +53,7 @@ export function IdeaPage({ onClose, answers }: { onClose: () => void; answers: b
           <Seats ids={ids} names={names} state={(m) => ballots[m]?.[idea.id]?.c ?? null} label={CHOICE_LABEL}
             wrap={(id, face, text) => {
               const c = ballots[id]?.[idea.id]?.c;
-              return <Person id={id} label={text} face={face} fact={{ label: 'This idea', value: c ? CHOICE_LABEL[c] : 'No answer yet', tone: c === 'no' ? 'bad' : c === 'skip' || !c ? undefined : 'good' }} />;
+              return <Person id={id} label={text} face={face} fact={{ label: 'This idea', value: c ? CHOICE_LABEL[c] : 'No answer yet', tone: c === 'yes' ? 'coming' : c === 'must' ? 'maybe' : c === 'no' ? 'no' : 'none' }} />;
             }} />
         </section>
       )}
@@ -66,7 +66,7 @@ export function IdeaPage({ onClose, answers }: { onClose: () => void; answers: b
         </section>
       )}
 
-      {canEdit && !archived && <GroupDecision idea={idea} />}
+      {canEdit && !archived && trip.decisionsOpen && <GroupDecision idea={idea} />}
       {canEdit && <Link className="btn quiet" to={`/t/${trip.id}/idea/${idea.id}/edit`} replace><Icon name="pen" size={18} />Edit this idea</Link>}
     </Modal>
   );
