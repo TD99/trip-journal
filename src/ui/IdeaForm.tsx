@@ -199,9 +199,9 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
           </li>
         ))}
       </ol>
-      <h2>{step.title}</h2>
+      <h2 key={step.id} className="swap">{step.title}</h2>
       <form id="idea-form" className="form" onSubmit={submit} noValidate>
-        <Fields step={step.id} c={c} set={set} />
+        <div className="swap" key={step.id}><Fields step={step.id} c={c} set={set} /></div>
         {step.id === 'what' && dupes.length > 0 && <p className="notice">Already on the list? {dupes.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link to={`/t/${trip.id}/idea/${d.id}`} replace>{d.title}</Link></span>)}</p>}
         {errors.map((x) => <p key={x} className="notice bad" role="alert">{x}</p>)}
         {existing && at === 0 && (
