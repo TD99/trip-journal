@@ -51,9 +51,9 @@ const create = async (ref: DocumentReference, data: object) => {
 
 const trip = db.collection('trips').doc(seed.tripId);
 const me = idFor(email);
-await create(db.collection('creators').doc(email), {});
+await create(db.collection('admins').doc(email), {});
 await create(trip, { ...seed.trip, createdBy: 'seed' });
-const addMember = async (address: string, name: string, role: 'organizer' | 'member', extra: object = {}) => {
+const addMember = async (address: string, name: string, role: 'organizer' | 'editor', extra: object = {}) => {
   const memberId = idFor(address);
   await create(trip.collection('access').doc(address), { email: address, memberId, role, tripId: trip.id });
   await create(trip.collection('members').doc(memberId), { name, role, rsvp: 'none', joined: false, removed: false, ...extra });
@@ -72,7 +72,7 @@ for (const { id, ...idea } of ideas) {
 if (args.demo) {
   const voters: string[] = [];
   for (const [i, name] of ['Ana', 'Ben', 'Cleo'].entries()) {
-    const id = await addMember(`${name.toLowerCase()}@example.com`, name, 'member', { rsvp: (['coming', 'coming', 'maybe'] as const)[i], joined: true });
+    const id = await addMember(`${name.toLowerCase()}@example.com`, name, 'editor', { rsvp: (['coming', 'coming', 'maybe'] as const)[i], joined: true });
     voters.push(id);
     const days: Record<string, string> = {};
     for (let d = 22; d <= 31; d++) days[`2027-08-${d}`] = i === 2 && d < 27 ? 'no' : 'yes';

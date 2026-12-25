@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategoryId, type Facts, type Idea, type IdeaContent } from './types.ts';
+import { CATEGORIES, FACT_CHOICES, type CategoryId, type Facts, type Idea, type IdeaContent } from './types.ts';
 import { isDay } from './dates.ts';
 
 export const LIMITS = { title: 120, summary: 900, region: 60, tag: 30, tags: 8, sources: 6, url: 500 };
@@ -103,7 +103,8 @@ export function toContent(raw: Record<string, unknown>, provenance: IdeaContent[
   set('durationHours', num(f.durationHours));
   set('booking', f.booking === 'required' || f.booking === 'recommended' ? f.booking : undefined);
   set('setting', f.setting === 'indoor' || f.setting === 'outdoor' || f.setting === 'mixed' ? f.setting : undefined);
-  for (const k of ['season', 'accessibility', 'groupSize'] as const) set(k, f[k] ? cleanText(f[k], 120) : undefined);
+  for (const k of ['season', 'accessibility', 'groupSize', 'openingHours', 'station', 'bookAhead', 'tip'] as const) set(k, f[k] ? cleanText(f[k], 120) : undefined);
+  for (const k of ['bestTime', 'effort', 'payment'] as const) set(k, Object.hasOwn(FACT_CHOICES[k], String(f[k])) ? (f[k] as never) : undefined);
   const image = raw.image && typeof raw.image === 'object' ? (raw.image as Record<string, unknown>) : null;
   const imageUrl = safeUrl(image ? image.url : raw.imageUrl);
   return {

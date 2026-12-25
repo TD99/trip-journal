@@ -1,34 +1,32 @@
 import { buzz } from './haptics.ts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { castVote, clearVote } from '../data/actions.ts';
 import { deckOrder, openCards } from '../domain/deck.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
-import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, SourceLinks, STAMP_TEXT } from './bits.tsx';
+import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, Modal, SourceLinks, STAMP_TEXT } from './bits.tsx';
+import { CATEGORY_ICON } from './categories.ts';
+import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
 import { NoteEditor, NoteList } from './Notes.tsx';
 
 export function Discover() {
-  const { trip } = useTrip();
+  const { trip, canEdit } = useTrip();
   const [params, setParams] = useSearchParams();
   const view = params.get('view') === 'list' ? 'list' : 'swipe';
   const away = useAway();
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
   return (
     <div className="stack tight">
-      <div className="page-head">
-        <h1>Discover</h1>
-        <div className="row" style={{ flexWrap: 'nowrap', gap: '0.5rem' }}>
-          <div className="segment compact" role="group" aria-label="Discover view">
-            <button aria-pressed={view === 'swipe'} onClick={() => setParams({}, { replace: true })}>Swipe</button>
-            <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
-          </div>
-          <Link className="icon-btn" aria-label="Add idea" title="Add idea" to={`/t/${trip.id}/idea/new`}><Icon name="plus" /></Link>
+      <Filters filter={filter} onChange={setFilter} tools={<>
+        <div className="segment compact" role="group" aria-label="Discover view">
+          <button aria-pressed={view === 'swipe'} onClick={() => setParams({}, { replace: true })}>Swipe</button>
+          <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
         </div>
-      </div>
-      <Filters filter={filter} onChange={setFilter} />
+        {canEdit && <Link className="icon-btn" aria-label="Add idea" title="Add idea" to={`/t/${trip.id}/idea/new`}><Icon name="plus" /></Link>}
+      </>} />
       {view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}
     </div>
   );
@@ -37,30 +35,22 @@ export function Discover() {
 type Filter = { categories: string[]; regions: string[] };
 const passes = (i: Idea, f: Filter) => (!f.categories.length || f.categories.includes(i.category)) && (!f.regions.length || f.regions.includes(i.region));
 
-/** Any number of areas and kinds. Hidden until you open it, which this device remembers. */
-function Filters({ filter, onChange }: { filter: Filter; onChange: (f: Filter) => void }) {
+/** Any number of areas and kinds. */
+function Filters({ filter, onChange, tools }: { filter: Filter; onChange: (f: Filter) => void; tools: ReactNode }) {
   const { cards } = useTrip();
-  const [hidden, setHidden] = useState(() => localStorage.getItem('filters') !== 'shown');
   const all = Object.values(cards);
   const regions = [...new Set(all.map((i) => i.region).filter(Boolean))].sort();
-  const count = filter.categories.length + filter.regions.length;
-  const chip = (key: keyof Filter, value: string, label: string) => {
-    const on = filter[key].includes(value);
-    return <button key={value} className="chip" aria-pressed={on} onClick={() => onChange({ ...filter, [key]: on ? filter[key].filter((v) => v !== value) : [...filter[key], value] })}>{label}</button>;
-  };
-  const toggle = () => { localStorage.setItem('filters', hidden ? 'shown' : 'hidden'); setHidden(!hidden); };
-  if (!all.length) return null;
+  const active = [
+    ...filter.regions.map((r) => ({ key: r, label: r, remove: () => onChange({ ...filter, regions: toggled(filter.regions, r) }) })),
+    ...filter.categories.map((c) => ({ key: c, label: categoryLabel(c), remove: () => onChange({ ...filter, categories: toggled(filter.categories, c) }) })),
+  ];
   return (
-    <div className="filters">
-      <div className="row between">
-        <button className="link small" aria-expanded={!hidden} onClick={toggle}>{hidden ? 'Show filters' : 'Hide filters'}{count > 0 && ` (${count} on)`}</button>
-        {count > 0 && <button className="link small" onClick={() => onChange({ categories: [], regions: [] })}>Clear</button>}
-      </div>
-      {!hidden && <>
-        <div className="chips" role="group" aria-label="Area">{regions.map((r) => chip('regions', r, r))}</div>
-        <div className="chips kinds" role="group" aria-label="Kind">{CATEGORIES.filter((c) => all.some((i) => i.category === c.id)).map((c) => chip('categories', c.id, c.label))}</div>
-      </>}
-    </div>
+    <FilterBar title="Discover" tools={tools} active={active} onClear={() => onChange({ categories: [], regions: [] })} results={all.filter((i) => passes(i, filter)).length}>
+      <Tiles label="Where" selected={filter.regions} onToggle={(r) => onChange({ ...filter, regions: toggled(filter.regions, r) })}
+        options={regions.map((r) => ({ id: r, label: r, count: all.filter((i) => i.region === r).length }))} />
+      <Tiles label="What" selected={filter.categories} onToggle={(c) => onChange({ ...filter, categories: toggled(filter.categories, c) })}
+        options={CATEGORIES.filter((c) => all.some((i) => i.category === c.id)).map((c) => ({ id: c.id, label: c.label, icon: CATEGORY_ICON[c.id], count: all.filter((i) => i.category === c.id).length }))} />
+    </FilterBar>
   );
 }
 
@@ -120,7 +110,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     setNoting(false);
     if (revisit) { const seen = new Set(revisit); seen.delete(last.id); setRevisit(seen); }
     if (last.previous) castVote(trip.id, cards[last.id], me.id, last.previous);
-    else clearVote(trip.id, me.id, last.id);
+    else clearVote(trip.id, me.id, cards[last.id]);
   };
 
   useEffect(() => {
@@ -210,10 +200,15 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
         {item && <button onClick={() => vote('skip')}><Icon name="skip" size={20} />Skip</button>}
       </div>
       {noting && item && (
-        <section className="panel stack composer" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+        <Modal label={`Note on ${item.title}`} focus="textarea" onClose={() => setNoting(false)}
+          footer={<button type="button" className="btn solid block" onClick={() => setNoting(false)}>Done</button>}>
+          <div className="note-head">
+            <Art idea={item} credit={false} />
+            <div><h2>{item.title}</h2><p className="small soft">Your note is visible to everyone on the trip.</p></div>
+          </div>
           <NoteList notes={ideaNotes.filter((n) => n.memberId !== me.id)} showTarget={false} />
-          <NoteEditor key={item.id} target={`idea:${item.id}`} autoFocus onDone={() => setNoting(false)} placeholder={`Say something about ${item.title}`} />
-        </section>
+          <NoteEditor key={item.id} target={`idea:${item.id}`} autoFocus placeholder="Why, why not, or what to watch out for" />
+        </Modal>
       )}
       <p className="sr" role="status">{item ? item.title : ''}{history.length ? `. Last answer: ${CHOICE_LABEL[history.at(-1)!.choice]}` : ''}</p>
     </>
@@ -236,7 +231,7 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed }
         {changed && <p className="tag warn">Changed since you answered, have another look</p>}
         <h2>{item.title}</h2>
         <p className="small clamp">{item.summary}</p>
-        <FactBlocks idea={item} />
+        <FactBlocks idea={item} max={4} />
         <div className="card-foot">
           <SourceLinks idea={item} />
           <Link className="link small" to={`/t/${trip.id}/idea/${item.id}`}>Details</Link>

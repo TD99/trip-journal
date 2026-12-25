@@ -3,7 +3,12 @@
 /** Calendar date "YYYY-MM-DD" in the destination's timezone. Never convert through local time. */
 export type Day = string;
 
-export type Role = 'organizer' | 'member';
+export type Role = 'organizer' | 'editor' | 'viewer';
+export const ROLES: { id: Role; label: string; can: string }[] = [
+  { id: 'organizer', label: 'Organizer', can: 'Everything, including people, roles and trip details.' },
+  { id: 'editor', label: 'Editor', can: 'Takes part and edits the route, ideas and notes.' },
+  { id: 'viewer', label: 'Viewer', can: 'Takes part, but changes nothing shared.' },
+];
 export type Rsvp = 'coming' | 'maybe' | 'no' | 'none';
 
 export interface RouteBlock { id: string; name: string; start: Day; end: Day; color?: string }
@@ -28,7 +33,7 @@ export interface Trip {
   createdBy: string;
 }
 
-/** trips/{t}/access/{email} — the allowlist. Only organizers can list these. */
+/** trips/{t}/access/{email} — the allowlist. Only organizers can list these. A member without one cannot sign in. */
 export interface Access { email: string; memberId: string; role: Role; tripId: string }
 
 /** trips/{t}/members/{memberId} — visible to all members, holds no email address. */
@@ -91,7 +96,24 @@ export interface Facts {
   season?: string;
   accessibility?: string;
   groupSize?: string;
+  bestTime?: 'morning' | 'afternoon' | 'evening' | 'night';
+  effort?: 'easy' | 'moderate' | 'hard';
+  payment?: 'cash' | 'card' | 'both';
+  openingHours?: string;
+  station?: string;
+  bookAhead?: string;
+  tip?: string;
 }
+
+/** The facts that are one of a few answers, with how each reads. */
+export const FACT_CHOICES = {
+  priceBasis: { person: 'Person', group: 'Group' },
+  booking: { required: 'Required', recommended: 'Recommended' },
+  setting: { indoor: 'Indoors', outdoor: 'Outdoors', mixed: 'Both' },
+  bestTime: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },
+  effort: { easy: 'Easy', moderate: 'Some walking', hard: 'Strenuous' },
+  payment: { cash: 'Cash only', card: 'Cards fine', both: 'Cash or card' },
+} as const;
 
 export interface IdeaContent {
   title: string;
