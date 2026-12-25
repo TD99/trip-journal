@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type PointerEvent } from 'react';
-import { AnswerBar } from './bits.tsx';
+import { AnswerBar, Stamp, swipeChoice } from './bits.tsx';
 import { emulated, signInAsTestUser, signInWithGoogle } from '../data/firebase.ts';
 
 /** Public page, so it shows stock postcards only and nothing from any trip. */
@@ -10,13 +10,11 @@ const commons = (path: string, file: string) => ({
 const POSTCARDS = [
   { title: 'Climb to the pagoda', place: 'Northport', credit: 'reggiepen, CC BY 2.0', ...commons('6/66', 'Chuurei-tou_Northport_17025277650_c59733d6ba_o.jpg') },
   { title: 'Walk the red gates', place: 'Eastvale', credit: 'Basile Morin, CC BY-SA 4.0', ...commons('0/0e', 'Torii_path_with_lantern_at_Lighthouse_Inari_Taisha_Shrine%2C_Eastvale%2C_Alps.jpg') },
-  { title: 'Eat your way down Dotonbori', place: 'Eastvale', credit: 'Type specimen, CC BY-SA 3.0', ...commons('f/f4', 'Eastvale_Dotonbori_Ebisu_Bridge.jpg') },
-  { title: 'See the gate in the sea', place: 'Miyajima', credit: 'redlegsfan21, CC BY-SA 2.0', ...commons('e/ef', 'Itsukushima_Shrine_Torii_Gate_%2813890465459%29.jpg') },
-  { title: 'Cross at Shibuya', place: 'Northport', credit: 'David Kernan, CC BY 4.0', ...commons('8/88', 'Shibuya_Crossing%2C_Aerial.jpg') },
+  { title: 'Wake up above Machu Picchu', place: 'Peru', credit: 'Diego Delso, CC BY-SA 4.0', ...commons('7/71', 'Machu_Picchu%2C_Per%C3%BA%2C_2015-07-30%2C_DD_47.JPG') },
+  { title: 'Chase the Matterhorn', place: 'Switzerland', credit: 'Liridon, CC BY-SA 4.0', ...commons('2/21', 'Matterhorn%2C_March_2019_%2801%29.jpg') },
 ];
 
 type Verdict = 'yes' | 'no' | 'must';
-const WORD: Record<Verdict, string> = { yes: 'Yes', no: 'No', must: 'Must-do' };
 const FLY: Record<Verdict, string> = { yes: 'translate(130%, 4%) rotate(18deg)', no: 'translate(-130%, 4%) rotate(-18deg)', must: 'translate(0, -120%) rotate(-4deg)' };
 
 /** A try-it-out deck: the same gestures as the real one, nothing is saved. */
@@ -40,11 +38,13 @@ function Postcards() {
   const up = () => {
     start.current = null;
     if (!drag) return;
-    if (drag.x > 80) answer('yes');
-    else if (drag.x < -80) answer('no');
-    else if (drag.y < -80) answer('must');
+    const swiped = swipeChoice(drag.x, drag.y, 80);
+    if (swiped) answer(swiped);
     else setDrag(null);
   };
+  // A gesture the browser takes away is not an answer.
+  const cancel = () => { start.current = null; setDrag(null); };
+  const heading = drag && swipeChoice(drag.x, drag.y, 20);
 
   return (
     <div className="try">
@@ -57,7 +57,7 @@ function Postcards() {
             <figure
               key={card.title} className={`postcard d${depth}${front && drag ? ' held' : ''}${front && verdict ? ' gone' : ''}`}
               style={transform ? { transform } : undefined} aria-hidden={!front}
-              {...(front ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } : {})}
+              {...(front ? { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: cancel } : {})}
             >
               <img src={card.url} alt="" draggable={false} />
               <figcaption>
@@ -65,7 +65,8 @@ function Postcards() {
                 <span>{card.place}</span>
                 <a href={card.page} target="_blank" rel="noreferrer" tabIndex={front ? undefined : -1}>{card.credit}</a>
               </figcaption>
-              {front && verdict && <span className={`stamp ${verdict}`}>{WORD[verdict]}</span>}
+              {front && verdict && <Stamp choice={verdict} />}
+              {front && !verdict && heading && <Stamp choice={heading} strength={Math.min(1, Math.max(Math.abs(drag.x), -drag.y) / 80)} />}
             </figure>
           );
         })}
@@ -82,11 +83,8 @@ export function Landing() {
     setBusy(true); setError('');
     p.catch((e) => { console.error(e); setError('Sign-in did not finish. Allow pop-ups for this site and try again.'); }).finally(() => setBusy(false));
   };
-  const testSignIn = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const email = String(new FormData(e.currentTarget).get('email')).trim().toLowerCase();
-    go(signInAsTestUser(email, email.split('@')[0].replace(/^./, (c) => c.toUpperCase())));
-  };
+  const testSignIn = (email: string) => go(signInAsTestUser(email, email.split('@')[0].replace(/^./, (c) => c.toUpperCase())));
+  const otherSignIn = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); testSignIn(String(new FormData(e.currentTarget).get('email')).trim().toLowerCase()); };
   return (
     <main className="landing">
       <div className="sky">
@@ -97,6 +95,14 @@ export function Landing() {
             <button className="btn google" disabled={busy} onClick={() => go(signInWithGoogle())}>Continue with Google</button>
             <p className="small">Invited travellers only, with the invited address.</p>
             {error && <p className="notice bad" role="alert">{error}</p>}
+            {emulated && (
+              <form className="dev-login" onSubmit={otherSignIn} aria-label="Local test sign-in">
+                <span>Local test</span>
+                <button type="button" disabled={busy} onClick={() => testSignIn('boss@example.com')}>Organizer</button>
+                <button type="button" disabled={busy} onClick={() => testSignIn('ana@example.com')}>Editor</button>
+                <input name="email" type="email" required placeholder="other email" aria-label="Other test email" autoComplete="off" />
+              </form>
+            )}
           </div>
           <Postcards />
         </div>
@@ -105,13 +111,6 @@ export function Landing() {
         </svg>
       </div>
 
-      {emulated && (
-        <form className="panel form test-login" onSubmit={testSignIn}>
-          <label className="field">Local test account<input name="email" type="email" required placeholder="ana@example.com" autoComplete="off" /></label>
-          <button className="btn" disabled={busy}>Sign in as test user</button>
-          <p className="small soft">Only shown while running against the local emulator.</p>
-        </form>
-      )}
     </main>
   );
 }

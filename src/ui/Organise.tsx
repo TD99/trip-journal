@@ -100,10 +100,17 @@ function Person({ m, email }: { m: Member; email: string }) {
 }
 
 function Ideas() {
-  const { trip, me, ideas } = useTrip();
+  const { trip, me, ideas, isOrganizer } = useTrip();
   const removed = ideas.filter((i) => i.status === 'archived');
   return (
     <>
+      {isOrganizer && (
+        <section className="panel">
+          <button type="button" role="switch" aria-checked={!!trip.decisionsOpen} className="switch" onClick={() => updateTrip(trip, { decisionsOpen: !trip.decisionsOpen })}>
+            <span><strong>Group decisions</strong><small className="soft">Lets editors mark ideas as shortlisted, doing it or not this trip.</small></span><i aria-hidden="true" />
+          </button>
+        </section>
+      )}
       <Importer />
       <section className="panel stack">
         <h2>Removed ({removed.length})</h2>

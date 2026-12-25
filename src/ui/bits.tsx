@@ -141,7 +141,20 @@ export function Seats({ ids, names, state, label, wrap }: {
 }
 
 export const CHOICE_LABEL: Record<Choice, string> = { yes: 'Yes', must: 'Must-do', no: 'No', skip: 'Skip' };
-export const STAMP_TEXT: Record<string, string> = { yes: 'Yes!', must: 'Must do', no: 'Not for me', skip: 'Skipped' };
+/** Which answer a dragged card is heading for, once it has moved `far` enough. */
+export const swipeChoice = (x: number, y: number, far: number): 'yes' | 'no' | 'must' | null =>
+  y < -far && Math.abs(x) < Math.abs(y) ? 'must' : x > far ? 'yes' : x < -far ? 'no' : null;
+
+const STAMP_ICON = { yes: 'check', must: 'star', no: 'x', skip: 'skip' } as const;
+
+/** The answer button's twin, shown on a card while it is on its way. `strength` runs from 0 to 1. */
+export function Stamp({ choice, strength = 1, text }: { choice: Choice; strength?: number; text?: string }) {
+  return (
+    <span className={`stamp ${choice}`} style={{ opacity: Math.min(1, strength * 1.6), scale: `${0.7 + 0.3 * strength}` }} aria-hidden="true">
+      <Icon name={STAMP_ICON[choice]} size={40} />{text ?? CHOICE_LABEL[choice]}
+    </span>
+  );
+}
 
 /** A real photo where one is licensed; otherwise a plainly drawn placeholder that claims to be nothing else. */
 export function Art({ idea, children, className = '', credit = true }: {
@@ -174,8 +187,8 @@ export function FactBlocks({ idea, max }: { idea: IdeaContent; max?: number }) {
   const f = idea.facts;
   const pick = (k: keyof typeof FACT_CHOICES) => (f[k] ? (FACT_CHOICES[k] as Record<string, string>)[f[k]] : null);
   const blocks = ([
-    ['price', idea.verification === 'estimate' ? 'Price, about' : 'Price', priceLabel(f)],
-    ['clock', 'Time', f.durationHours ? `About ${f.durationHours} h` : null],
+    ['price', `${f.priceBasis && f.priceMax !== 0 ? `Per ${f.priceBasis}` : 'Cost'}${idea.verification === 'estimate' ? ', about' : ''}`, priceLabel({ ...f, priceBasis: undefined })?.replace(/^EUR /, '¥')],
+    ['clock', 'Time', f.durationHours ? `About ${f.durationHours < 1 ? `${Math.round(f.durationHours * 60)} min` : `${f.durationHours} h`}` : null],
     ['ticket', 'Booking', f.booking === 'required' ? 'Book ahead' : f.booking === 'recommended' ? 'Advised' : null],
     ['sun', 'Best time', pick('bestTime')],
     ['pin', 'Station', f.station],
@@ -251,10 +264,13 @@ export function Modal({ label, onClose, footer, focus, children }: { label: stri
     if (from === null) return;
     if (y - from > 110) { buzz('tap'); onClose(); } else move(0);
   };
+  // A drag that starts inside, say selecting text, must not close it when it ends on the backdrop.
+  const outside = useRef(false);
   return (
     <dialog ref={ref} className="modal" aria-label={label}
+      onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      onClick={(e) => { if (outside.current && e.target === e.currentTarget) onClose(); }}>
       <div className="modal-box">
         <div className="modal-grab" aria-hidden="true"
           onPointerDown={(e) => { pull.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
