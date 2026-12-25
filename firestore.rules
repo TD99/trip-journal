@@ -49,7 +49,8 @@ service cloud.firestore {
     match /trips/{t} {
       function validTrip(d) {
         return d.keys().hasOnly(['name', 'description', 'countries', 'timezone', 'cover', 'windowStart', 'windowEnd',
-                                 'confirmedStart', 'confirmedEnd', 'route', 'createdBy'])
+                                 'confirmedStart', 'confirmedEnd', 'route', 'decisionsOpen', 'createdBy'])
+          && d.get('decisionsOpen', false) is bool
           && text(d.name, 80) && d.name.size() > 0 && text(d.description, 600) && text(d.timezone, 60)
           && d.countries is list && d.countries.size() <= 20
           && d.route is list && d.route.size() <= 40
@@ -192,7 +193,7 @@ service cloud.firestore {
 
       match /decisions/{i} {
         allow read: if isMember(t);
-        allow write: if canEdit(t) && logged(t);
+        allow write: if canEdit(t) && get(/databases/$(db)/documents/trips/$(t)).data.get('decisionsOpen', false) && logged(t);
       }
 
       // One document per member, one entry per idea, one idea changed per write.
