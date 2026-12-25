@@ -102,7 +102,6 @@ export function Landing() {
         </div>
         <svg className="hills" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
           <path className="far" d="M0 80 C150 20 280 20 420 65 S700 120 860 55 1100 15 1200 50 V120 H0Z" />
-          <path className="near" d="M0 105 C200 60 380 75 560 100 S930 70 1200 95 V120 H0Z" />
         </svg>
       </div>
 

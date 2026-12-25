@@ -52,13 +52,13 @@ Then invite travellers under **Organize > People**. No email is sent; tell them 
 
 ## Alps seed data
 
-`seed/sample-trip.json` holds 176 ideas built from the group's three research documents, the draft route and the organizer's planning notes. All of them go straight onto the list. 21 have openly licensed Wikimedia photos; the rest show a drawn placeholder until someone adds one. Nothing is marked verified and no prices were invented.
+`seed/sample-trip.json` holds 179 ideas built from the group's three research documents, the draft route and the organizer's planning notes. All of them go straight onto the list. 104 have openly licensed Wikimedia photos; the rest show a drawn placeholder until someone adds one. Nothing is marked verified and no prices were invented.
 
 ## How it works
 
 - **One vote, always open.** Everyone swipes the same list: yes, no, must-do (swipe up) or skip. New ideas appear in every deck. There are no rounds or deadlines.
 - **Not coming hides, never deletes.** That traveller's days, votes and notes leave the group views and return if the answer changes. Until then they cannot add new ones in the app. This is a display rule, not a security one.
-- **No approval step.** Any traveller can add or edit an idea. Only organizers can remove one, and can restore it.
+- **No approval step.** Organizers and editors can add, edit, remove and restore ideas.
 - **Everything written is shared.** Notes are visible to everyone on the trip; the planning notes are also editable by everyone.
 - **Support** = (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no.
 - **Ready to discuss:** at least 75% answered and 60% said yes, must-do or no, rounded up.
@@ -68,7 +68,7 @@ Then invite travellers under **Organize > People**. No email is sent; tell them 
 
 ## Data and security
 
-Everything is denied unless `firestore.rules` allows it: verified Google identity plus the trip's allowlist, and people can only write their own availability, votes and notes. The route (which sets the trip dates) and planning notes can be edited by any traveller; trip settings and the guest list stay with organizers. Emails live in an organizer-only allowlist; travellers see names and pictures. Member ID is the SHA-256 of the email, so an organizer cannot attach a second account to someone and vote as them. Every saved idea keeps a version entry. Who may create trips is the `creators/{email}` collection, writable only by an admin.
+Everything is denied unless `firestore.rules` allows it: a verified Google identity that is on the trip's allowlist, or a website admin. Roles per trip: **organizer** (everything, including people, roles and trip details), **editor** (takes part and edits the route, ideas, decisions and planning notes) and **viewer** (takes part, but changes nothing shared). Website admins (`admins/{email}`, written only from the console or a trusted script) have organizer rights on every trip and are the only ones who can start one. Nobody can write another person's availability, votes or notes; organizers can set another person's role, RSVP and sign-in email. Emails live in an organizer-only allowlist; travellers see names and pictures. A person can be listed without an email and given one later. Every saved idea keeps a version entry.
 
 ## Not in this version
 

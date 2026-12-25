@@ -1,65 +1,101 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
-import { archiveIdea, invite, revoke, saveIdeas, updateTrip } from '../data/actions.ts';
+import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
+import { Icon } from './bits.tsx';
+import { History } from './History.tsx';
 import { reportError } from '../data/sync.ts';
+import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
-import type { IdeaContent } from '../domain/types.ts';
+import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
 
 export function Organise() {
-  const [tab, setTab] = useState('people');
+  const { isOrganizer } = useTrip();
+  // Editors look after the ideas; people, roles and trip details are the organizers'.
+  const tabs = isOrganizer ? [['trip', 'Trip'], ['people', 'People'], ['ideas', 'Ideas'], ['history', 'History']] : [['ideas', 'Ideas']];
+  const [chosen, setTab] = useState('trip');
+  const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0][0];
   return (
     <div className="stack">
       <h1>Organize</h1>
-      <div className="segment" role="group" aria-label="Organizer section">
-        {[['people', 'People'], ['ideas', 'Ideas'], ['trip', 'Trip']].map(([id, label]) => (
-          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
-        ))}
-      </div>
-      {tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : <TripSettings />}
+      {tabs.length > 1 && (
+        <div className="segment" role="group" aria-label="Organizer section">
+          {tabs.map(([id, label]) => (
+            <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : tab === 'trip' ? <TripSettings /> : <History />}
     </div>
   );
 }
 
 const formData = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 
+const ANSWERS: [Rsvp, string][] = [['none', 'No answer yet'], ['coming', 'Coming'], ['maybe', 'Maybe'], ['no', 'Not coming']];
+const Answers = () => <>{ANSWERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</>;
+const Roles = () => <>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</>;
+
 function People() {
-  const { trip, me, allMembers } = useTrip();
+  const { trip, roster } = useTrip();
   const access = useAccessList(trip.id, true);
   return (
     <>
       <form className="panel form" onSubmit={(e) => {
         const form = e.currentTarget;
         const f = formData(e);
-        invite(trip.id, f.email, f.name, f.role as 'member').then((ok) => ok && form.reset());
+        if (!f.name.trim() && !f.email.trim()) return reportError('Give a name or an email.');
+        addPerson(trip.id, { name: f.name, email: f.email, role: f.role as Role, rsvp: f.rsvp as Rsvp }).then((ok) => ok && form.reset());
       }}>
-        <h2>Invite a traveller</h2>
-        <label className="field">Google account email<input type="email" name="email" required /></label>
+        <h2>Add a person</h2>
+        <label className="field">Name<input name="name" maxLength={60} /></label>
+        <label className="field">Google account email (optional)<input type="email" name="email" /></label>
         <div className="grid2">
-          <label className="field">Name<input name="name" maxLength={60} /></label>
-          <label className="field">Role<select name="role"><option value="member">Traveller</option><option value="organizer">Organizer</option></select></label>
+          <label className="field">Role<select name="role" defaultValue="editor"><Roles /></select></label>
+          <label className="field">Coming?<select name="rsvp"><Answers /></select></label>
         </div>
-        <button className="btn solid">Add to guest list</button>
-        <p className="small soft">No email is sent. Tell them the app’s address; they sign in with this exact account.</p>
+        <button className="btn solid">Add to the trip</button>
       </form>
-      <section className="panel">
-        <h2>Guest list</h2>
+      <section className="panel stack">
+        <h2>People ({roster.length})</h2>
         <ul className="list">
-          {(access ?? []).map((a) => {
-            const m = allMembers[a.memberId];
-            return (
-              <li key={a.email} className="row between">
-                <div style={{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
-                  <strong>{m?.name}</strong> {a.role === 'organizer' && <span className="tag">Organizer</span>} {!m?.joined && <span className="tag warn">Pending</span>}
-                  <div className="small soft">{a.email}</div>
-                </div>
-                {a.memberId !== me.id && <button className="btn quiet small" onClick={() => confirm(`Remove ${m?.name}? They lose access now. Their past votes stay on record.`) && revoke(trip.id, a.email, a.memberId)}>Remove</button>}
-              </li>
-            );
-          })}
+          {access && roster.map((m) => <Person key={m.id} m={m} email={access.find((a) => a.memberId === m.id)?.email ?? ''} />)}
         </ul>
       </section>
     </>
+  );
+}
+
+/** One person: how they take part, and the account they sign in with. */
+function Person({ m, email }: { m: Member; email: string }) {
+  const { trip, me } = useTrip();
+  const self = m.id === me.id;
+  return (
+    <li className="stack tight person">
+      <div className="row between">
+        <span className="row tight"><Face id={m.id} size={28} /><strong>{m.name}</strong></span>
+        {!email ? <span className="tag">No email</span> : !m.joined && <span className="tag warn">Not signed in yet</span>}
+      </div>
+      <div className="grid2">
+        <label className="field">Role<select value={m.role} disabled={self} onChange={(e) => setRole(trip.id, m, email, e.target.value as Role)}><Roles /></select></label>
+        <label className="field">Coming?<select value={m.rsvp} onChange={(e) => setRsvp(trip.id, m, e.target.value as Rsvp)}><Answers /></select></label>
+      </div>
+      {self ? <p className="small soft">{email} (you)</p> : (
+        <>
+          <form className="row email" onSubmit={(e) => {
+            const f = formData(e);
+            const next = f.email.trim().toLowerCase();
+            if (next === email) return;
+            if (email && !confirm(next ? `Let ${m.name} sign in as ${next} instead of ${email}?` : `Remove ${m.name}’s email? They can no longer sign in.`)) return;
+            setEmail(trip.id, m, email, next);
+          }}>
+            <input type="email" name="email" key={email} defaultValue={email} placeholder="Add an email" aria-label={`Email of ${m.name}`} />
+            <button className="btn quiet small">Save email</button>
+          </form>
+          <button type="button" className="link small danger" onClick={() => confirm(`Remove ${m.name}? They lose access now. Their past votes stay on record.`) && revoke(trip.id, email, m)}>Remove from the trip</button>
+        </>
+      )}
+    </li>
   );
 }
 
@@ -111,25 +147,26 @@ function Importer() {
     } catch (e) { reportError(`That could not be read as JSON or CSV. ${(e as Error).message}`); }
   };
   return (
-    <details className="panel">
-      <summary><strong>Import ideas from JSON or CSV</strong></summary>
-      <div className="form" style={{ marginTop: '1rem' }}>
-        <p className="small soft">Columns: title, description, category, destination, tags, sourceUrl. Imported ideas are labelled AI-assisted and go straight onto the list.</p>
-        <input type="file" accept=".json,.csv,text/csv,application/json" aria-label="Choose a file" onChange={(e) => e.target.files?.[0]?.text().then((t) => { setText(t); setPreview(null); })} />
-        <textarea aria-label="Or paste here" placeholder="Or paste here" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} />
-        <button className="btn" disabled={!text.trim()} onClick={run}>Check without saving</button>
-        {preview && <>
-          <p><strong>{preview.ok.length} ideas ready.</strong></p>
-          {preview.problems.map((p) => <p key={p} className="small">{p}</p>)}
-          <button className="btn solid" disabled={!preview.ok.length} onClick={() => {
-            // Each idea is two writes and a batch holds at most 500.
-            for (let i = 0; i < preview.ok.length; i += 200) saveIdeas(trip.id, me.id, preview.ok.slice(i, i + 200).map((draft) => ({ draft })));
-            setDone(`${preview.ok.length} ideas added.`); setPreview(null); setText('');
-          }}>Add to the list</button>
-        </>}
-        {done && <p role="status">{done}</p>}
+    <section className="panel stack tight importer">
+      <div className="row between">
+        <h2>Import ideas</h2>
+        <label className="btn quiet small file"><Icon name="plus" size={16} />JSON or CSV file
+          <input className="sr" type="file" accept=".json,.csv,text/csv,application/json" onChange={(e) => e.target.files?.[0]?.text().then((t) => { setText(t); setPreview(null); })} />
+        </label>
       </div>
-    </details>
+      <textarea aria-label="Or paste here" rows={2} placeholder="Or paste here: title, description, category, destination, tags, sourceUrl" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} />
+      {text.trim() && !preview && <button className="btn solid small" onClick={run}>Check</button>}
+      {preview && <>
+        <p><strong>{preview.ok.length} ideas ready.</strong></p>
+        {preview.problems.map((p) => <p key={p} className="small">{p}</p>)}
+        <button className="btn solid small" disabled={!preview.ok.length} onClick={() => {
+          // Each idea is two writes and a batch holds at most 500.
+          for (let i = 0; i < preview.ok.length; i += 200) saveIdeas(trip.id, me.id, preview.ok.slice(i, i + 200).map((draft) => ({ draft })));
+          setDone(`${preview.ok.length} ideas added.`); setPreview(null); setText('');
+        }}>Add to the list</button>
+      </>}
+      {done && <p role="status">{done}</p>}
+    </section>
   );
 }
 
@@ -146,7 +183,7 @@ function TripSettings() {
         const f = formData(e);
         if (f.creditUrl && !f.creditUrl.startsWith('https://')) return reportError('The photo source link must start with https://.');
         if (f.image && !f.image.startsWith('https://')) return reportError('The cover link must start with https://.');
-        updateTrip(trip.id, {
+        updateTrip(trip, {
           name: f.name.trim(), description: f.description.trim(), timezone: f.timezone,
           countries: f.countries.split(',').map((c) => c.trim()).filter(Boolean),
           cover: { image: f.image, credit: f.credit, creditUrl: f.creditUrl, accent: f.accent },

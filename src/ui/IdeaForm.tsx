@@ -1,0 +1,218 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useTrip } from '../data/trip.tsx';
+import { archiveIdea, saveIdeas } from '../data/actions.ts';
+import { emptyContent, findDuplicates, LIMITS, validate } from '../domain/ideas.ts';
+import { CATEGORIES, categoryLabel, FACT_CHOICES, type Facts, type IdeaContent } from '../domain/types.ts';
+import { Art, FactBlocks, Icon, Modal } from './bits.tsx';
+import { CATEGORY_ICON } from './categories.ts';
+
+export const missing = (onClose: () => void) => <Modal label="Idea" onClose={onClose}><p className="empty">That idea is not on the list.</p></Modal>;
+
+const STEPS = [
+  { id: 'what', name: 'What', title: 'What is the idea?' },
+  { id: 'where', name: 'Where', title: 'Where is it?' },
+  { id: 'why', name: 'Why', title: 'Why should we go?' },
+  { id: 'details', name: 'Details', title: 'Anything good to know?' },
+] as const;
+type StepId = (typeof STEPS)[number]['id'];
+
+/** What has to be right before moving on from a step. */
+function problems(step: StepId, c: IdeaContent) {
+  const all = validate(c);
+  const about: Record<StepId, RegExp> = { what: /title|category/i, where: /source link/i, why: /description/i, details: /./ };
+  const extra = step === 'details' && c.image?.page && !c.image.page.startsWith('https://') ? ['The photo page link must start with https://.'] : [];
+  return [...all.filter((e) => about[step].test(e)), ...extra];
+}
+
+/** One of a few answers as chips. Pressing the chosen one again means "not known". */
+function Pick<K extends keyof typeof FACT_CHOICES>({ label, name, value, onChange }: { label: string; name: K; value?: string; onChange: (v: Facts[K]) => void }) {
+  return (
+    <fieldset className="pick">
+      <legend>{label}</legend>
+      <div className="chips">
+        {Object.entries(FACT_CHOICES[name]).map(([id, text]) => (
+          <button key={id} type="button" className="chip" aria-pressed={value === id} onClick={() => onChange((value === id ? undefined : id) as Facts[K])}>{text}</button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+const Group = ({ title, children }: { title: string; children: ReactNode }) => (
+  <details className="detail-group">
+    <summary>{title}</summary>
+    <div className="form">{children}</div>
+  </details>
+);
+
+function Fields({ step, c, set }: { step: StepId; c: IdeaContent; set: (c: IdeaContent) => void }) {
+  const { trip, ideas } = useTrip();
+  const regions = [...new Set([...trip.route.map((b) => b.name), ...ideas.map((i) => i.region)].filter(Boolean))];
+  const fact = (patch: Partial<Facts>) => {
+    const facts = { ...c.facts, ...patch };
+    for (const k of Object.keys(facts) as (keyof Facts)[]) if (facts[k] === undefined || facts[k] === '') delete facts[k];
+    set({ ...c, facts });
+  };
+  const num = (v: string) => (v === '' ? undefined : Number(v));
+  const text = (key: 'openingHours' | 'station' | 'season' | 'tip' | 'bookAhead' | 'accessibility' | 'groupSize', label: string, placeholder: string) => (
+    <label className="field">{label}<input value={c.facts[key] ?? ''} maxLength={120} placeholder={placeholder} onChange={(e) => fact({ [key]: e.target.value })} /></label>
+  );
+  if (step === 'what') return (
+    <>
+      <label className="field">Name it<input autoFocus value={c.title} maxLength={LIMITS.title} placeholder="Night boat on the canal" onChange={(e) => set({ ...c, title: e.target.value })} /></label>
+      <fieldset className="tile-group">
+        <legend>What kind of thing is it?</legend>
+        <div className="options">
+          {CATEGORIES.map((x) => (
+            <button key={x.id} type="button" className="option" aria-pressed={c.category === x.id} onClick={() => set({ ...c, category: x.id })}>
+              <span className="option-icon"><Icon name={CATEGORY_ICON[x.id]} size={18} /></span><span><strong>{x.label}</strong></span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </>
+  );
+  if (step === 'where') return (
+    <>
+      <fieldset className="pick">
+        <legend>Pick an area, or type another</legend>
+        <div className="chips">
+          {regions.map((r) => <button key={r} type="button" className="chip" aria-pressed={c.region === r} onClick={() => set({ ...c, region: c.region === r ? '' : r })}>{r}</button>)}
+        </div>
+      </fieldset>
+      <input aria-label="Area or city" value={c.region} maxLength={LIMITS.region} placeholder="Area or city" onChange={(e) => set({ ...c, region: e.target.value })} />
+      <label className="field">A link to read more (optional)<input type="url" value={c.sources[0] ?? ''} placeholder="https://" onChange={(e) => set({ ...c, sources: e.target.value ? [e.target.value, ...c.sources.slice(1)] : c.sources.slice(1) })} /></label>
+    </>
+  );
+  if (step === 'why') return (
+    <label className="field">Sell it to the group in a sentence or two
+      <textarea autoFocus value={c.summary} maxLength={LIMITS.summary} rows={5} placeholder="What would we do there, and what makes it worth it?" onChange={(e) => set({ ...c, summary: e.target.value })} />
+      <span className="small soft">{c.summary.trim().length < 15 ? `${15 - c.summary.trim().length} more characters at least` : `${LIMITS.summary - c.summary.length} characters left`}</span>
+    </label>
+  );
+  return (
+    <>
+      <p className="small soft">All optional. Leave out whatever you do not know.</p>
+      <Group title="When to go">
+        <Pick label="Best time of day" name="bestTime" value={c.facts.bestTime} onChange={(bestTime) => fact({ bestTime })} />
+        <label className="field">Hours needed<input type="number" min="0" step="0.5" value={c.facts.durationHours ?? ''} onChange={(e) => fact({ durationHours: num(e.target.value) })} /></label>
+        {text('openingHours', 'Opening hours', 'Daily 9:00 to 17:00')}
+        {text('season', 'Season or opening limits', 'Closed in winter')}
+      </Group>
+      <Group title="Cost and booking">
+        <div className="grid2">
+          <label className="field">Price from<input type="number" min="0" value={c.facts.priceMin ?? ''} onChange={(e) => fact({ priceMin: num(e.target.value) })} /></label>
+          <label className="field">Price to<input type="number" min="0" value={c.facts.priceMax ?? ''} onChange={(e) => fact({ priceMax: num(e.target.value) })} /></label>
+          <label className="field">Currency<input value={c.facts.currency ?? ''} maxLength={3} placeholder="EUR" onChange={(e) => fact({ currency: e.target.value.toUpperCase() })} /></label>
+        </div>
+        <Pick label="Price is per" name="priceBasis" value={c.facts.priceBasis} onChange={(priceBasis) => fact({ priceBasis })} />
+        <Pick label="Paying" name="payment" value={c.facts.payment} onChange={(payment) => fact({ payment })} />
+        <Pick label="Booking" name="booking" value={c.facts.booking} onChange={(booking) => fact({ booking })} />
+        {text('bookAhead', 'How far ahead', 'Two weeks')}
+      </Group>
+      <Group title="Getting there and what it is like">
+        {text('station', 'Nearest station', 'Kamakura, 10 min walk')}
+        <Pick label="Indoors or out" name="setting" value={c.facts.setting} onChange={(setting) => fact({ setting })} />
+        <Pick label="Effort" name="effort" value={c.facts.effort} onChange={(effort) => fact({ effort })} />
+        {text('groupSize', 'Group size', 'Up to 8')}
+        {text('accessibility', 'Access', 'Many stairs')}
+        {text('tip', 'Good to know', 'Bring socks, shoes come off')}
+      </Group>
+      <Group title="Photo">
+        <label className="field">Photo link (only one you may use)<input type="url" value={c.image?.url ?? ''} onChange={(e) => set({ ...c, image: e.target.value ? { url: e.target.value, page: c.image?.page ?? '', credit: c.image?.credit ?? '', illustrative: c.image?.illustrative ?? false } : null })} /></label>
+        {c.image && <>
+          <label className="field">Photo credit and licence<input value={c.image.credit} maxLength={200} onChange={(e) => set({ ...c, image: { ...c.image!, credit: e.target.value } })} /></label>
+          <label className="field">Page where the photo comes from<input type="url" value={c.image.page} onChange={(e) => set({ ...c, image: { ...c.image!, page: e.target.value } })} /></label>
+          <label className="check"><input type="checkbox" checked={c.image.illustrative} onChange={(e) => set({ ...c, image: { ...c.image!, illustrative: e.target.checked } })} />Illustrative, not the actual place</label>
+        </>}
+      </Group>
+      <figure className="preview">
+        <figcaption className="small soft">How the card will look</figcaption>
+        <Art idea={c} credit={false} />
+        <div className="stack tight">
+          <h3>{c.title || 'Your idea'}</h3>
+          <div className="chips">{c.region && <span className="tag">{c.region}</span>}<span className="tag">{categoryLabel(c.category)}</span></div>
+          <FactBlocks idea={c} />
+        </div>
+      </figure>
+    </>
+  );
+}
+
+/** Add a new idea or edit one, a step at a time. Saved straight to the list, for everyone. */
+export function IdeaEdit({ onClose }: { onClose: () => void }) {
+  const { ideaId } = useParams();
+  const { ideas } = useTrip();
+  const existing = ideas.find((i) => i.id === ideaId);
+  if (ideaId && !existing) return missing(onClose);
+  return <Wizard key={ideaId ?? 'new'} existing={existing} onClose={onClose} />;
+}
+
+function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnType<typeof useTrip>['ideas'][number] }) {
+  const { trip, me, ideas, canEdit } = useTrip();
+  const navigate = useNavigate();
+  const [c, set] = useState<IdeaContent>(existing ?? emptyContent());
+  const [initial] = useState(() => JSON.stringify(c));
+  const [at, setAt] = useState(0);
+  const [errors, setErrors] = useState<string[]>([]);
+  // A stray tap outside the sheet should not throw away what was typed.
+  const discard = () => { if (JSON.stringify(c) === initial || confirm('Discard your changes?')) onClose(); };
+  const dupes = !existing && c.title.length > 3 ? findDuplicates(c, ideas) : [];
+  const step = STEPS[at];
+  const last = at === STEPS.length - 1;
+
+  /** The first step, up to `through`, that still needs something. */
+  const blocked = (through: number) => STEPS.findIndex((s, i) => i <= through && (problems(s.id, c).length > 0 || (s.id === 'what' && dupes.some((d) => d.level === 'exact'))));
+  const stopAt = (i: number) => {
+    setAt(i);
+    setErrors([...problems(STEPS[i].id, c), ...(i === 0 && dupes.some((d) => d.level === 'exact') ? ['This idea is already on the list.'] : [])]);
+  };
+  const goTo = (i: number) => {
+    const b = blocked(i - 1);
+    if (b >= 0) return stopAt(b);
+    setErrors([]);
+    setAt(i);
+  };
+  const save = () => {
+    const b = blocked(STEPS.length - 1);
+    if (b >= 0) return stopAt(b);
+    const { ids } = saveIdeas(trip.id, me.id, [{ draft: c, existing }]);
+    navigate(`/t/${trip.id}/idea/${ids[0]}`, { replace: true });
+  };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (last) save(); else goTo(at + 1); };
+
+  if (!canEdit) return missing(onClose);
+  return (
+    <Modal label={existing ? 'Edit idea' : 'Add an idea'} onClose={discard} focus={existing ? undefined : '#idea-form input'} footer={
+      <>
+        <div className="wizard-nav">
+          {at > 0 && <button type="button" className="btn quiet" onClick={() => goTo(at - 1)}><Icon name="back" size={18} />Back</button>}
+          <button className="btn solid" form="idea-form">{last ? (existing ? 'Save changes' : 'Add to the list') : 'Next'}</button>
+        </div>
+      </>
+    }>
+      <ol className="steps" aria-label="Steps">
+        {STEPS.map((s, i) => (
+          <li key={s.id} className={i < at ? 'done' : ''}>
+            <button type="button" aria-current={i === at ? 'step' : undefined} onClick={() => goTo(i)}>{s.name}</button>
+          </li>
+        ))}
+      </ol>
+      <h2>{step.title}</h2>
+      <form id="idea-form" className="form" onSubmit={submit} noValidate>
+        <Fields step={step.id} c={c} set={set} />
+        {step.id === 'what' && dupes.length > 0 && <p className="notice">Already on the list? {dupes.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link to={`/t/${trip.id}/idea/${d.id}`} replace>{d.title}</Link></span>)}</p>}
+        {errors.map((x) => <p key={x} className="notice bad" role="alert">{x}</p>)}
+        {existing && at === 0 && (
+          <button type="button" className="btn danger" onClick={() => {
+            const removing = existing.status === 'published';
+            if (removing && !confirm(`Remove “${existing.title}” from everyone’s list? You can restore it under Organize or History.`)) return;
+            archiveIdea(trip.id, me.id, existing, removing ? 'archived' : 'published');
+            onClose();
+          }}>{existing.status === 'published' ? 'Remove from the list' : 'Restore to the list'}</button>
+        )}
+      </form>
+    </Modal>
+  );
+}
