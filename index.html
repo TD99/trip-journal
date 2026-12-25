@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#fbe9e1" />
     <meta name="description" content="A private journal for planning a group holiday." />
     <meta name="robots" content="noindex" />
@@ -13,6 +13,11 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Trip Journal</title>
+    <style>
+      /* The first frame: the app's own paper and stamp, never a white page. */
+      html { background: #fbe9e1; }
+      #root:empty { position: fixed; inset: 0; background: url('/icon.svg') center / 112px no-repeat; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

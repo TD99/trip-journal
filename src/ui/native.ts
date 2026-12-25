@@ -1,0 +1,179 @@
+// What an installed app does that a web page does not do on its own.
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { buzz } from './haptics.ts';
+
+/** Finger rather than mouse. */
+export const touch = () => matchMedia('(pointer: coarse)').matches;
+export const phone = () => matchMedia('(max-width: 599px)').matches;
+
+const ua = navigator.userAgent;
+const ios = /iphone|ipad|ipod/i.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+
+type Prompt = Event & { prompt: () => Promise<unknown> };
+let prompt: Prompt | null = null;
+let installed = false;
+const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((l) => l());
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e as Prompt; changed(); });
+addEventListener('appinstalled', () => { installed = true; prompt = null; changed(); });
+
+/**
+ * How this device can install the app: with the browser's own prompt, by hand
+ * from the Share menu (Apple), or not at all (already installed, or unsupported).
+ */
+export function useInstall(): { how: 'prompt' | 'share' | null; install: () => void } {
+  const how = useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    () => (installed || standalone() ? null : prompt ? 'prompt' as const : ios ? 'share' as const : null),
+  );
+  return { how, install: () => { void prompt?.prompt(); prompt = null; changed(); } };
+}
+
+/** Whether the page has moved away from its top, so the bar above it can set itself apart. */
+export function useScrolled(past = 8) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const check = () => setScrolled(scrollY > past);
+    check();
+    addEventListener('scroll', check, { passive: true });
+    return () => removeEventListener('scroll', check);
+  }, [past]);
+  return scrolled;
+}
+
+const OVERLAY = 'dialog[open]:not(.ghost), .pop-panel.as-sheet:not(.ghost)';
+
+/** Whether something between the finger and the sheet can still scroll the way the finger is going. */
+function scrollsWithin(from: Element | null, overlay: Element, dx: number, dy: number) {
+  for (let el = from; el && overlay.contains(el); el = el.parentElement) {
+    const vertical = Math.abs(dy) >= Math.abs(dx);
+    const [at, size, full] = vertical ? [el.scrollTop, el.clientHeight, el.scrollHeight] : [el.scrollLeft, el.clientWidth, el.scrollWidth];
+    const overflow = getComputedStyle(el)[vertical ? 'overflowY' : 'overflowX'];
+    if (full > size + 1 && /auto|scroll/.test(overflow) && ((vertical ? dy : dx) > 0 ? at > 0 : at + size < full - 1)) return true;
+  }
+  return false;
+}
+
+/** The page under a sheet never moves. Hiding its overflow is not enough for a finger on every phone. */
+function holdPageStill() {
+  let from = { x: 0, y: 0 };
+  document.addEventListener('touchstart', (e) => { from = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true, capture: true });
+  document.addEventListener('touchmove', (e) => {
+    const open = [...document.querySelectorAll(OVERLAY)];
+    if (!open.length || e.touches.length !== 1) return;
+    const target = e.target as Element;
+    const overlay = open.find((o) => o.contains(target));
+    const dx = e.touches[0].clientX - from.x, dy = e.touches[0].clientY - from.y;
+    if (e.cancelable && !(overlay && scrollsWithin(target, overlay, dx, dy))) e.preventDefault();
+  }, { passive: false });
+}
+
+/**
+ * A sheet follows the finger (or mouse) downwards; far or fast enough lets go of it.
+ * A finger can take it anywhere its content is already at the top; a mouse only by
+ * the top strip, so text further down can still be selected.
+ */
+export function pullToDismiss(box: HTMLElement, dismiss: () => void, mouseAnywhere = false) {
+  let from: { x: number; y: number; t: number } | null = null;
+  let pulling = false;
+  const offset = (y: number) => { box.style.translate = y ? `0 ${y}px` : ''; box.style.transition = y ? 'none' : ''; };
+  const scroller = () => box.querySelector('.modal-body') ?? box;
+
+  const begin = (target: Element, x: number, y: number, t: number) => {
+    from = null;
+    pulling = false;
+    if (!phone() || target.closest('input, textarea, select, [contenteditable]')) return;
+    const s = scroller();
+    if (!target.closest('.modal-grab') && s.contains(target) && s.scrollTop > 0) return;
+    from = { x, y, t };
+  };
+  /** True while the sheet has the gesture. */
+  const drag = (x: number, y: number) => {
+    if (!from) return false;
+    const dx = x - from.x, dy = y - from.y;
+    if (!pulling) {
+      if (dy < 0 || Math.abs(dx) > Math.abs(dy)) { if (Math.abs(dx) + Math.abs(dy) > 6) from = null; return false; }
+      if (dy < 6) return true;
+      pulling = true;
+    }
+    offset(Math.max(0, dy));
+    return true;
+  };
+  const release = (y: number, t: number, cancelled: boolean) => {
+    const was = from;
+    from = null;
+    if (!was || !pulling) return;
+    const dy = y - was.y;
+    if (!cancelled && (dy > 120 || (dy > 40 && dy / Math.max(1, t - was.t) > 0.5))) {
+      buzz('tap');
+      dismiss();
+      // Where closing was refused, say to keep unsaved work, the sheet comes back up.
+      setTimeout(() => offset(0), 60);
+    } else offset(0);
+  };
+
+  // Touch events, because only they can keep the browser from scrolling once the sheet has the finger.
+  const touchStart = (e: TouchEvent) => (e.touches.length === 1 ? begin(e.target as Element, e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) : release(0, 0, true));
+  const touchMove = (e: TouchEvent) => { if (drag(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); };
+  const touchEnd = (e: TouchEvent) => release(e.changedTouches[0].clientY, e.timeStamp, e.type === 'touchcancel');
+
+  const mouseDown = (e: PointerEvent) => {
+    const target = e.target as Element;
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    if (!mouseAnywhere && e.clientY - box.getBoundingClientRect().top > 72) return;
+    if (target.closest('button, a') && !mouseAnywhere) return;
+    begin(target, e.clientX, e.clientY, e.timeStamp);
+    if (!from) return;
+    const move = (m: PointerEvent) => { drag(m.clientX, m.clientY); };
+    const up = (u: PointerEvent) => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      // The click that ends a drag is not a click on whatever is under it.
+      if (pulling) {
+        const swallow = (c: Event) => { c.stopPropagation(); c.preventDefault(); };
+        addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => removeEventListener('click', swallow, true));
+      }
+      release(u.clientY, u.timeStamp, false);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  };
+
+  box.addEventListener('touchstart', touchStart, { passive: true });
+  box.addEventListener('touchmove', touchMove, { passive: false });
+  box.addEventListener('touchend', touchEnd);
+  box.addEventListener('touchcancel', touchEnd);
+  box.addEventListener('pointerdown', mouseDown);
+  return () => {
+    box.removeEventListener('touchstart', touchStart);
+    box.removeEventListener('touchmove', touchMove);
+    box.removeEventListener('touchend', touchEnd);
+    box.removeEventListener('touchcancel', touchEnd);
+    box.removeEventListener('pointerdown', mouseDown);
+  };
+}
+
+/** Runs once, at start. */
+export function setUpNative() {
+  // Safari only shows pressed states once something listens for touches.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  holdPageStill();
+
+  // The system bar darkens with the page while a sheet or window is over it.
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  let dimmed = false;
+  new MutationObserver(() => {
+    const now = !!document.querySelector('dialog[open]:not(.ghost)');
+    if (now === dimmed || !meta) return;
+    dimmed = now;
+    meta.content = now ? '#64607a' : '#fbe9e1';
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+
+  // An installed app can stay open for days: look for a new version whenever it comes back to the front.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+  });
+}

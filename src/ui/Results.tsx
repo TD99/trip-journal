@@ -88,7 +88,7 @@ export function Results() {
           <button className="pop-item" onClick={() => download(`${file}.json`, 'application/json', toJson(exportInput()))}>Data for later planning (JSON)</button>
         </Popover>
       } onClear={() => { setCohort('all'); setQ(''); setRegions([]); setCategories([]); }}>
-        <input type="search" aria-label="Search results" placeholder="Search by name or place" value={q} onChange={(ev) => setQ(ev.target.value)} />
+        <input type="search" enterKeyHint="search" aria-label="Search results" placeholder="Search by name or place" value={q} onChange={(ev) => setQ(ev.target.value)} />
         <Tiles label="Count the answers of" selected={[cohort.id]} onToggle={setCohort}
           options={cohorts.map((c) => ({ id: c.id, label: c.label, icon: 'people' as const }))} />
         <Tiles label="Where" selected={picked} onToggle={(g) => setRegions(toggled(picked, g))} options={regions.map((g) => ({ id: g, label: g }))} />

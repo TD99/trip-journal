@@ -9,8 +9,8 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--body); overflow-x: hidden; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; background: var(--paper); }
+body { margin: 0; color: var(--ink); font: 1rem/1.5 var(--body); overflow-x: hidden; }
 h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; text-wrap: balance; }
 h1 { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.01em; }
@@ -135,7 +135,9 @@ textarea { min-height: 96px; resize: vertical; }
 @media (min-width: 672px) { .cover { margin: 0; border-radius: var(--r-sheet); } }
 .trip-cover { margin: 0; border-radius: var(--r-sheet); min-height: 34vh; padding-bottom: 1.25rem; text-decoration: none; }
 .trip-cover h2 { font-size: 2rem; }
-.todo { position: relative; margin-top: -2rem; background: var(--card); border-radius: var(--r-card); box-shadow: 0 10px 30px #232a5c1f; padding: 1.1rem; }
+/* Whatever comes first rides up over the photo. */
+.cover + * { position: relative; margin-top: -2rem; }
+.todo { background: var(--card); border-radius: var(--r-card); box-shadow: 0 10px 30px #232a5c1f; padding: 1.1rem; }
 .todo > h2 { margin-bottom: 0.9rem; }
 .todo ol { list-style: none; margin: 0; padding: 0; }
 .todo ol > li { position: relative; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.45s cubic-bezier(0.3, 0.8, 0.3, 1), opacity 0.3s 0.1s, translate 0.45s; }
@@ -261,7 +263,8 @@ textarea { min-height: 96px; resize: vertical; }
 .swipe .art { flex: 1; min-height: 110px; }
 .swipe .info { padding: 0.75rem 1rem 0.5rem; display: grid; gap: 0.45rem; grid-template-columns: minmax(0, 1fr); }
 .swipe.expanded .info { overflow-y: auto; max-height: 75%; touch-action: pan-y; }
-.art-tags { position: absolute; left: 0.75rem; top: 0.75rem; display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.art-tags { position: absolute; left: 0.75rem; right: 0.75rem; top: 0.75rem; display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.art-tags > .source { margin-left: auto; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .swipe .stamp { position: absolute; top: 2rem; left: 50%; translate: -50% 0; z-index: 3; pointer-events: none; }
 .card-foot { display: flex; align-items: center; gap: 0.75rem; justify-content: space-between; }
@@ -342,10 +345,11 @@ textarea { min-height: 96px; resize: vertical; }
   .pile { height: 26rem; }
 }
 
-body:has(dialog[open]) { overflow: hidden; }
-.modal { overflow: hidden; width: 100%; max-width: 100%; max-height: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; }
+html:has(dialog[open]:not(.ghost)), html:has(.pop-panel.as-sheet:not(.ghost)) { overflow: hidden; }
+.modal { overflow: clip; width: 100%; max-width: 100%; max-height: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; }
 .modal[open] { display: flex; align-items: flex-end; justify-content: center; }
 .modal::backdrop { background: #151a3da8; }
+.modal:focus-visible { outline: none; }
 .modal-box { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 92dvh; background: var(--card); border-radius: 26px 26px 0 0; overflow: hidden; box-shadow: 0 24px 60px #0b0e2b66; animation: sheet 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
 @keyframes sheet { from { translate: 0 40px; opacity: 0; } }
 @media (min-width: 600px) { .modal[open] { align-items: center; padding: 1.5rem; } .modal-box { border-radius: var(--r-sheet); max-height: 100%; } }
@@ -826,3 +830,138 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
   .gantt li.gantt-row { padding-block: 0.4rem; }
   .gantt li .track { height: 40px; min-height: 40px; }
 }
+
+/* ===== Installed-app behaviour ===== */
+.top-title { display: none; }
+.app.on-home .cover p { text-wrap: balance; }
+/* The search stays reachable while the list runs under it. */
+@media (max-width: 899px) { .discover input[type='search'] { position: sticky; top: calc(60px + env(safe-area-inset-top)); z-index: 7; box-shadow: 0 6px 16px -8px #232a5c40; } }
+.clipped { max-height: 11rem; overflow: hidden; mask-image: linear-gradient(#000 55%, #0000); }
+.install { display: flex; align-items: center; gap: 0.75rem; }
+.install > div { flex: 1; min-width: 0; }
+.install img { flex: none; border-radius: 12px; }
+
+@media (max-width: 899px) {
+  /* App bar: stays put, sets itself apart once content runs under it, and then names the screen. */
+  .top { position: sticky; top: 0; z-index: 15; max-width: none; min-height: calc(56px + env(safe-area-inset-top)); padding-inline: max(1rem, calc((100% - 640px) / 2)); transition: background-color var(--move), box-shadow var(--move), color var(--move); }
+  .top.scrolled { background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 1px 0 #232a5c1a; }
+  .top .switcher { transition: opacity var(--move), translate var(--move) var(--ease), visibility var(--move); }
+  .top-title { display: block; position: absolute; left: 4.5rem; right: 4.5rem; bottom: 6px; min-height: 44px; border: 0; background: none; font: 800 1.15rem var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; visibility: hidden; translate: 0 8px; transition: opacity var(--move), translate var(--move) var(--ease), visibility var(--move); }
+  .top.scrolled .switcher { opacity: 0; visibility: hidden; translate: 0 -8px; }
+  .top.scrolled .top-title { opacity: 1; visibility: visible; translate: none; }
+
+  /* Tab bar: the chosen tab sits in a pill behind its icon. */
+  .tabs { padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(16px) saturate(1.6); }
+  .tab { min-height: 52px; gap: 3px; border-radius: 16px; }
+  .tab svg { box-sizing: content-box; padding: 4px 18px; border-radius: 999px; transition: background-color var(--move), scale var(--move) var(--ease); }
+  .tab.active { background: none; }
+  .tab.active svg { background: #f6d5ca; }
+  .tabs::before { display: none; }
+  .tab:active { scale: 1; }
+  .tab:active svg { scale: 0.9; }
+
+  /* The next tab comes in from its own side. */
+  .page.from-right { animation: from-right var(--move) var(--ease); }
+  .page.from-left { animation: from-left var(--move) var(--ease); }
+}
+@keyframes from-right { from { opacity: 0; translate: 28px 0; } }
+@keyframes from-left { from { opacity: 0; translate: -28px 0; } }
+
+/* Home on a phone: the photo runs up to the top of the screen, under the bar. */
+@media (max-width: 671px) {
+  .app.on-home .top { position: fixed; inset: 0 0 auto; }
+  .app.on-home .top:not(.scrolled) { color: #fff; }
+  .app.on-home .top:not(.scrolled) .switcher .pop-button { text-shadow: 0 1px 8px #151a3d99; }
+  .app.on-home .top .pop-panel { color: var(--ink); text-shadow: none; }
+  .app.on-home .page { padding-top: 0; }
+  .app.on-home .cover { min-height: max(44dvh, 320px); padding-top: calc(72px + env(safe-area-inset-top)); }
+  .app.on-home .cover::after { background: linear-gradient(#151a3d80, #151a3d00 30%, #151a3d00 45%, #151a3de6); }
+  .app.on-home .cover .credit { top: auto; bottom: 1.3rem; }
+}
+
+/* Discover: one screen, nothing to scroll, the card takes whatever room is left. */
+@media (max-width: 899px) and (min-height: 560px) {
+  .app:has(.discover.fill) { height: 100dvh; min-height: 0; display: flex; flex-direction: column; }
+  .app:has(.discover.fill) .top { flex: none; width: 100%; }
+  .app:has(.discover.fill) .page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-bottom: 0.25rem; }
+  .discover.fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .discover.fill > .swap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .discover.fill .deck { flex: 1; height: auto; min-height: 200px; }
+  .discover.fill .answer { margin-top: 0.6rem; flex: none; }
+  .discover.fill .minor { flex: none; gap: 2.25rem; }
+  .discover.fill .swipe .art { min-height: 45%; }
+}
+
+@media (pointer: coarse) {
+  /* Fingers need room, and Apple zooms into any field with text under 16px. */
+  input, select, textarea, .rich-text { font-size: max(1rem, 16px); }
+  .chip { min-height: 44px; }
+  .btn.small { min-height: 44px; }
+  .said-edit { width: 44px; height: 44px; margin: -10px -10px -4px 0; }
+  .notes .link, .peek .link { min-height: 44px; }
+  .todo .step-head .link { min-height: 44px; margin-block: -7px; padding-inline: 0.5rem; }
+  .sources a { min-height: 44px; }
+}
+@media (pointer: coarse) and (max-width: 899px) {
+  /* Marking tools under the thumb, just above the tabs. */
+  .brushes { position: fixed; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); left: 0.75rem; right: 0.75rem; max-width: 640px; margin-inline: auto; z-index: 18; box-shadow: 0 8px 28px -6px #232a5c59; }
+  .page:has(.brushes) { padding-bottom: 6rem; }
+  .app:has(.brushes) .toast { bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
+
+/* Phones: menus are sheets from the bottom edge, with rows made for thumbs. */
+.pop-box { display: contents; }
+.pop-panel.as-sheet { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: 100%; height: 100%; min-width: 0; max-width: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: #151a3da8; box-shadow: none; color: var(--ink); text-align: left; touch-action: none; animation: dim-in var(--move); }
+.pop-panel.as-sheet::backdrop { background: transparent; }
+.pop-panel.as-sheet > .pop-box { position: relative; display: grid; align-content: start; gap: 2px; width: 100%; max-width: 560px; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; padding: 22px 10px calc(10px + env(safe-area-inset-bottom)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--card); box-shadow: 0 -12px 40px #0b0e2b40; animation: sheet-up var(--move) var(--ease); }
+.pop-box::before { content: ''; position: absolute; top: 9px; left: 50%; translate: -50% 0; width: 40px; height: 5px; border-radius: 3px; background: #b9a39b; }
+.pop-panel.as-sheet .pop-item { min-height: 54px; font-size: 1.05rem; }
+.pop-panel.as-sheet .pop-note { font-size: 0.9rem; }
+.pop-panel.as-sheet .person-card { width: 100%; }
+.pop-panel.as-sheet.ghost { animation: fade-out 0.18s ease-in forwards !important; }
+.pop-panel.as-sheet.ghost > .pop-box { animation: sheet-down 0.18s ease-in forwards !important; }
+@keyframes sheet-up { from { translate: 0 100%; } }
+/* Only the dimming fades in; the sheet itself stays solid while it rises. */
+@keyframes dim-in { from { background-color: transparent; } }
+@keyframes sheet-down { to { translate: 0 100%; } }
+
+/* Sheets travel the whole way, in and out, and follow the finger. */
+@media (max-width: 599px) {
+  .modal-box { animation: sheet-up 0.32s var(--ease); }
+  dialog.ghost .modal-box { animation: sheet-down 0.2s ease-in forwards !important; }
+  .modal-body { overscroll-behavior: none; }
+  .modal[open]::backdrop { animation: screen-in var(--move); }
+  /* Let go early and it glides back. */
+  .modal-box, .pop-panel.as-sheet > .pop-box { transition: translate var(--move) var(--ease); }
+  .modal-grab { cursor: grab; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, *::backdrop { animation: none !important; transition: none !important; }
+}
+
+/* Landing on a phone is one screen: what it is, the cards to try, and sign-in where the thumb rests. */
+@media (max-width: 599px) {
+  .sky { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
+  .sky-inner { gap: 0.9rem; margin-block: 0; }
+  .pitch { display: contents; }
+  .pitch > * { order: 3; justify-self: center; text-align: center; }
+  .pitch h1, .pitch > p:not(.small, .notice) { order: 0; justify-self: start; text-align: left; }
+  .pitch h1 { font-size: clamp(2.25rem, 10vw, 3rem); }
+  .try { order: 1; gap: 0; margin-top: 0.5rem; }
+  .pile { height: clamp(170px, calc(100dvh - 520px), 21rem); }
+  .btn.google { order: 2; margin-top: 0.4rem; }
+  .pitch > .small { order: 2; margin-top: -0.4rem; }
+  .dev-login { justify-content: center; }
+  .postcard strong { font-size: 1.1rem; }
+  .hills { height: 40px; margin-top: 0.5rem; }
+}
+@media (max-width: 599px) { .try::before { z-index: -1; } }
+/* While typing, the keyboard takes the bottom of the screen: the bars there step aside. */
+@media (pointer: coarse) and (max-width: 899px) {
+  .app:has(main :is(input:not([type='checkbox'], [type='color'], [type='date']), textarea, [contenteditable='true']):focus) :is(.tabs, .brushes) { display: none; }
+}
+/* One line for the title beside its button, on the narrowest phones too. */
+.install h3 { font-size: 1rem; white-space: nowrap; }
+.install img { width: 40px; height: 40px; }
+.install .icon-btn { border: 0; background: none; width: 36px; margin-inline: -0.4rem; }
