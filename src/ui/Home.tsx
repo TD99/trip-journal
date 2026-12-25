@@ -13,6 +13,7 @@ import { Person } from './Person.tsx';
 import { Markdown } from './Markdown.tsx';
 import { useAutosave } from './useAutosave.ts';
 import { RichEditor } from './RichEditor.tsx';
+import { phone, useInstall } from './native.ts';
 
 const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer yet' };
 
@@ -44,13 +45,18 @@ const STEPS = [
 function PlanningNotes() {
   const { planningNotes, canEdit } = useTrip();
   const [editing, setEditing] = useState(false);
+  const [all, setAll] = useState(false);
+  const long = phone() && planningNotes.length > 320;
   return (
     <section className="panel stack">
       <div className="row between">
         <h2>Planning notes</h2>
         {canEdit && <button className="btn quiet small" onClick={() => setEditing(true)}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
       </div>
-      {planningNotes && <Markdown text={planningNotes} />}
+      {planningNotes && (long && !all
+        ? <div className="clipped"><Markdown text={planningNotes} /></div>
+        : <Markdown text={planningNotes} />)}
+      {long && <button type="button" className="link small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all'}</button>}
       {editing && (
         <Modal label="Planning notes" focus="textarea" onClose={() => setEditing(false)}
           footer={<button type="button" className="btn solid block" onClick={() => setEditing(false)}>Done</button>}>
@@ -159,6 +165,24 @@ function Route() {
   );
 }
 
+/** Installed, it opens full screen from the home screen. Offered once, here, and always in the account menu. */
+function InstallCard() {
+  const { how, install } = useInstall();
+  const [hidden, setHidden] = useState(() => !!localStorage.getItem('install-hidden'));
+  if (!how || hidden || !phone()) return null;
+  return (
+    <section className="panel install">
+      <img src="/icon.svg" alt="" width={48} height={48} />
+      <div>
+        <h3>Install the app</h3>
+        {how === 'share' && <p className="small soft">Share, then Add to Home Screen</p>}
+      </div>
+      {how === 'prompt' && <button type="button" className="btn solid small" onClick={install}>Install</button>}
+      <button type="button" className="icon-btn" aria-label="Not now" onClick={() => { localStorage.setItem('install-hidden', '1'); setHidden(true); }}><Icon name="x" size={18} /></button>
+    </section>
+  );
+}
+
 export function Home() {
   const { trip, me, takesPart, roster, availability, cards, ballots, now } = useTrip();
   const start = trip.confirmedStart ?? trip.windowStart, end = trip.confirmedEnd ?? trip.windowEnd;
@@ -198,6 +222,8 @@ export function Home() {
           <p>{fmtRange(start, end)} {end.slice(0, 4)}{trip.confirmedStart ? '' : ' (tentative)'}{daysToGo > 0 ? `, ${daysToGo} days to go` : ''}</p>
         </div>
       </section>
+
+      <InstallCard />
 
       {takesPart && <section className="todo">
         <h2>Your to-dos</h2>

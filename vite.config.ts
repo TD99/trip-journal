@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Trip Journal', short_name: 'Trips', description: 'A private journal for planning a group holiday.',
+        id: '/', name: 'Trip Journal', short_name: 'Trips', lang: 'en', categories: ['travel'], description: 'A private journal for planning a group holiday.',
         display: 'standalone', start_url: '/', background_color: '#fbe9e1', theme_color: '#fbe9e1',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
