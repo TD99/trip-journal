@@ -1131,7 +1131,10 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 }
 @media (min-width: 672px) and (max-width: 899px) { .app.on-home .top { background: color-mix(in srgb, var(--paper) 70%, transparent); backdrop-filter: blur(16px) saturate(1.6); } }
 
-.app-version { display: block; padding: 0.5rem 0.75rem 0.2rem; font-size: 0.75rem; color: var(--soft); }
+.app-version { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.25rem 0 0.75rem; font-size: 0.75rem; color: var(--soft); }
+.app-version button { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--soft); }
+.app-version button:hover { background: var(--paper); color: var(--ink); }
+.app-version button.busy > svg { animation: update-turn 0.9s linear infinite; }
 
 /* The photo's source: in full where there is room for it. */
 .credit-short { display: none; }
@@ -1328,11 +1331,11 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 }
 
 /* Notices: a dark slip that says one thing, above the tabs. */
-.toast { display: flex; align-items: center; gap: 0.7rem; width: min(92vw, 440px); padding: 0.55rem 0.55rem 0.55rem 0.6rem; border-radius: var(--r-card); background: var(--ink); color: #fff; box-shadow: 0 16px 32px -12px #0b0e2b80; font-weight: 600; line-height: 1.35; }
-.toast > i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pine); }
+.toast { display: flex; align-items: center; gap: 0.7rem; width: min(92vw, 440px); padding: 0.55rem 0.55rem 0.55rem 0.6rem; border-radius: var(--r-card); background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 12px 32px -12px #232a5c59; font-weight: 600; line-height: 1.35; }
+.toast > i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pine); color: #fff; }
 .toast.bad > i { background: var(--red); }
 .toast > span { flex: 1; min-width: 0; }
-.toast > button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #ffffff1f; color: #fff; }
+.toast > button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); }
 .toast.ghost { display: flex; position: fixed; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 40; animation: toast-out 0.2s ease-in forwards; }
 @keyframes toast-out { to { opacity: 0; transform: translateY(16px); } }
 

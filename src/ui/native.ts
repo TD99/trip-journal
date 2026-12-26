@@ -255,7 +255,11 @@ export function useSwipeTabs<T extends string>(ids: readonly T[], at: T, go: (id
     let from: { x: number; y: number; t: number } | null = null;
     let pulling = false, armed = false;
     const body = () => ref.current?.querySelector<HTMLElement>(':scope > .swap');
-    const next = (dx: number) => now.current.ids[now.current.ids.indexOf(now.current.at) + (dx < 0 ? 1 : -1)];
+    // A view that is not one of the tabs has no neighbours.
+    const next = (dx: number) => {
+      const i = now.current.ids.indexOf(now.current.at);
+      return i < 0 ? undefined : now.current.ids[i + (dx < 0 ? 1 : -1)];
+    };
     const reset = () => {
       const el = body();
       if (el && el.style.translate) {
