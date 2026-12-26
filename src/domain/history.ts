@@ -1,6 +1,6 @@
 // The audit log: what a change was, who made it, and what it replaced.
 
-export type Kind = 'idea' | 'route' | 'trip' | 'planning' | 'decision' | 'person' | 'rsvp' | 'calendar' | 'note' | 'vote';
+export type Kind = 'idea' | 'route' | 'files' | 'trip' | 'planning' | 'decision' | 'person' | 'rsvp' | 'calendar' | 'note' | 'vote';
 export type Action = 'add' | 'edit' | 'remove' | 'restore';
 export type Values = Record<string, unknown>;
 
@@ -17,7 +17,7 @@ export interface Change {
 export interface Entry extends Change { id: string; by: string; at: number }
 
 export const GROUPS: { id: string; label: string; kinds: Kind[] }[] = [
-  { id: 'plan', label: 'Plan', kinds: ['route', 'trip', 'planning', 'decision'] },
+  { id: 'plan', label: 'Plan', kinds: ['route', 'files', 'trip', 'planning', 'decision'] },
   { id: 'ideas', label: 'Ideas', kinds: ['idea'] },
   { id: 'people', label: 'People', kinds: ['person', 'rsvp'] },
   { id: 'calendar', label: 'Calendar', kinds: ['calendar'] },

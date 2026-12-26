@@ -124,6 +124,11 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
         ...trip,
         route: trip.route.filter((b) => typeof b?.name === 'string' && isDay(b.start) && isDay(b.end))
           .map((b) => (/^#[0-9a-f]{6}$/i.test(b.color ?? '') ? b : { ...b, color: undefined })),
+        // The same for folders. Any saved inside another are listed after it.
+        folders: (Array.isArray(trip.folders) ? trip.folders : [])
+          .flatMap((f) => [f, ...((f as { children?: typeof trip.folders }).children ?? [])])
+          .filter((f) => typeof f?.name === 'string' && typeof f.link === 'string' && f.link !== '')
+          .map(({ id, name, link }) => ({ id, name, link })),
       },
       me: self, now,
       isOrganizer: role === 'organizer',
