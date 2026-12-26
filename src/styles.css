@@ -101,8 +101,7 @@ textarea { min-height: 96px; resize: vertical; }
   .tabs > .side-only:first-child { padding: 0 0.4rem 0.75rem; }
   .side-foot { margin-top: auto; display: grid; gap: 0.25rem; }
 }
-.toast { position: fixed; z-index: 40; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); width: min(92vw, 440px); display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; background: var(--red); color: #fff; padding: 0.6rem 0.6rem 0.6rem 1rem; border-radius: var(--r-card); font-weight: 600; }
-.toast button { background: #fff; color: var(--red); border: 0; border-radius: 10px; min-height: 40px; padding: 0 0.8rem; font-weight: 700; }
+.toast { position: fixed; z-index: 40; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); }
 
 /* Popover menus */
 .pop { position: relative; min-width: 0; }
@@ -180,17 +179,29 @@ section.cover + * { position: relative; margin-top: -2rem; }
 .rsvp.maybe { background: var(--gold); color: var(--ink); }
 .rsvp.no { background: var(--red); color: #fff; }
 .rsvp.none { border: 1.5px dashed #c4aba2; color: var(--soft); }
-.waiting { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.waiting th:first-child { width: 36%; text-align: left; }
-.waiting thead th { font-size: 0.75rem; color: var(--soft); vertical-align: bottom; padding-bottom: 0.4rem; }
-.waiting thead th svg { display: block; margin: 0 auto 0.1rem; color: var(--ink); }
-.waiting tbody tr { border-top: 1px dashed var(--line); }
-.waiting tbody th { padding: 0.5rem 0; font-size: 0.9rem; }
-.who-cell { display: flex; align-items: center; gap: 0.5rem; }
-.who-cell > span { min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
-.waiting td { text-align: center; }
-.tick { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--line); vertical-align: middle; }
-.tick.done { border: 0; background: var(--pine); color: #fff; }
+/* A profile each: the face ringed in the colour of their answer, the name, and two pills that fill up. Two across where there is room. */
+.folks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem; }
+.folks li { --answer: #c4aba2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 0.85rem; row-gap: 0.35rem; min-width: 0; padding: 0.75rem; border-radius: 20px; background: #fff; border: 1px solid #232a5c14; }
+.folks li.coming { --answer: var(--pine); }
+.folks li.maybe { --answer: var(--gold); }
+.folks li.no { --answer: var(--red); }
+.folks header { display: contents; }
+.folks .face { grid-row: span 2; position: relative; padding: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--answer); }
+.folks .face .pop, .folks .face .pop-button { display: flex; border-radius: 50%; }
+.folks .face > i { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; border: 2px solid #fff; background: var(--answer); color: #fff; }
+.folks li.maybe .face > i { color: var(--ink); }
+.folks strong { align-self: end; font: 800 1.05rem/1.2 var(--display); overflow-wrap: anywhere; }
+.folks strong small { font-size: 0.8rem; font-weight: 400; color: var(--soft); }
+.folks footer { grid-column: 2; align-self: start; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.folks footer p { margin: 0; font-size: 0.75rem; color: var(--soft); }
+.stat { --tone: #1d735d; --fill: #bfe5d5; flex: 1; display: flex; justify-content: center; align-items: center; gap: 0.25rem; min-height: 30px; padding: 0 0.55rem; border-radius: 999px; font-size: 0.75rem; white-space: nowrap; color: var(--soft); text-decoration: none; background: linear-gradient(90deg, var(--fill) var(--p), #f1f1f6 var(--p)); transition: scale 0.15s, filter 0.15s; }
+.stat.swipes { --tone: #f2ae30; --fill: #ffdc94; }
+.stat b { color: var(--ink); font-weight: 800; }
+.stat.full { background: var(--tone); color: #fff; }
+.stat.full b { color: #fff; }
+.stat.swipes.full, .stat.swipes.full b { color: var(--ink); }
+a.stat:hover { filter: brightness(0.96); }
+a.stat:active { scale: 0.95; }
 .stop { border: 0; border-top: 1px dashed var(--line); padding: 0.75rem 0 0; margin: 0; min-width: 0; display: grid; gap: 0.5rem; }
 .stop-name { display: flex; gap: 0.5rem; align-items: center; }
 .there { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0.3rem 0 0; padding: 0; }
@@ -396,9 +407,6 @@ details > summary { cursor: pointer; min-height: 32px; }
 
 /* Phones: names sit under the avatar so the answer labels have room. */
 @media (max-width: 599px) {
-  .waiting th:first-child { width: 34%; }
-  .waiting tbody th { font-size: 0.75rem; }
-  .waiting td, .waiting thead th { padding-inline: 2px; }
   .rsvp { padding-inline: 0.4rem; font-size: 0.6875rem; }
 }
 
@@ -794,23 +802,22 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 /* Who is there when, one line each. */
 .segment.by { justify-self: start; }
 .gantt ul { list-style: none; margin: 0; padding: 0; }
-.gantt-row { display: grid; grid-template-columns: minmax(6.5rem, 8.5rem) minmax(0, 1fr); align-items: center; gap: 1rem; min-height: 48px; }
+.gantt-row { display: grid; grid-template-columns: var(--names) minmax(0, 1fr); align-items: center; gap: 0.75rem; min-height: 44px; }
 .gantt-row.axis { min-height: 24px; }
 .gantt-row .pop { justify-self: start; }
-.gantt .track { position: relative; height: 100%; min-height: inherit; margin-inline: 10px; }
+.gantt .track { position: relative; height: 100%; min-height: inherit; }
 .gantt .guide { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
-.gantt b { --tone: var(--pine); position: absolute; top: calc(50% - 3px); height: 6px; border-radius: 3px; background: var(--tone); }
-.gantt b.maybe { --tone: #c98a12; top: calc(50% - 2px); height: 4px; background: repeating-linear-gradient(90deg, var(--tone) 0 5px, transparent 5px 10px); }
-.gantt b.yes { z-index: 1; }
-.gantt b.joined-start em:first-child, .gantt b.joined-end em:last-child { display: none; }
-.gantt em { position: absolute; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--tone); border: 3px solid var(--card); box-sizing: border-box; }
-.gantt em:first-child { left: -7px; }
-.gantt em:last-child { right: -7px; }
-.gantt b.maybe em { top: -8px; width: 20px; height: 20px; display: grid; place-items: center; background: var(--card); border: 1.5px solid var(--tone); color: var(--tone); font: 800 0.75rem var(--display); }
-.gantt b.maybe em:first-child { left: -10px; }
-.gantt b.maybe em:last-child { right: -10px; }
-.gantt b.maybe em::after { content: '?'; }
-.gantt small { position: absolute; top: 50%; translate: 0 -50%; color: var(--soft); font-size: 0.8rem; }
+.gantt li .track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 30px; translate: 0 -50%; border-radius: 999px; background: #232a5c0b; }
+.gantt b { position: absolute; top: calc(50% - 13px); display: grid; place-items: center; height: 26px; box-sizing: border-box; border-radius: 999px; container-type: inline-size; transform-origin: left; animation: gantt-in 0.5s var(--ease) both; }
+.gantt b.yes { z-index: 1; background: linear-gradient(180deg, #2a8f73, #1d735d); box-shadow: 0 3px 8px -3px #1d735d99; color: #fff; }
+.gantt b.maybe { height: 26px; border: 1.5px dashed #c98a12; background: repeating-linear-gradient(135deg, #fbe3ae 0 6px, #fdf1d6 6px 12px); color: #8a5c00; }
+.gantt b > span { font: 800 0.75rem var(--display); white-space: nowrap; }
+.gantt b.yes > span { display: none; }
+@container (min-width: 46px) { .gantt b.yes > span { display: block; } }
+@keyframes gantt-in { from { scale: 0 1; opacity: 0; } }
+.gantt small { position: absolute; top: 50%; left: 50%; translate: -50% -50%; white-space: nowrap; color: var(--soft); font-size: 0.8rem; }
+.gantt-stops { position: relative; height: 6px; margin-bottom: 6px; }
+.gantt-stops i { position: absolute; top: 0; bottom: 0; border-radius: 99px; border-right: 2px solid var(--card); box-sizing: border-box; }
 
 /* Menus open over whatever follows the switcher they hang from. */
 .segment { position: relative; z-index: 6; }
@@ -845,17 +852,17 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 .gantt .track { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .gantt-body { position: relative; }
 .gantt-body > ul, .gantt-body > .axis { position: relative; z-index: 1; }
-.gantt-body > .gantt-lines { position: absolute; inset: 42px 0 0; z-index: 0; align-items: stretch; min-height: 0; pointer-events: none; }
+.gantt-body > .gantt-lines { position: absolute; inset: 14px 0 0; z-index: 0; align-items: stretch; min-height: 0; pointer-events: none; }
 .gantt .gantt-lines .track { min-height: 0; }
 /* The element itself paints nothing; its colours are what the day window starts from. */
 .gantt .cursor { position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -5px; padding: 0 5px; background: var(--paper) content-box; color: var(--ink); transition: left var(--quick) var(--ease); }
 .gantt .cursor::before { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 1px; background: var(--ink); opacity: 0.55; }
 .gantt .cursor.off { visibility: hidden; }
 .gantt .noted { position: absolute; bottom: 0; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
-.gantt-axis { position: relative; margin-inline: 10px; padding-top: 46px; }
+.gantt-axis { position: relative; padding-top: 14px; }
 .gantt-axis .track { height: 30px; min-height: 30px; margin: 0; font-size: 0.7rem; font-weight: 700; color: var(--soft); }
 .gantt-axis .track > span { position: absolute; top: 2px; translate: -50% 0; white-space: nowrap; padding: 0 4px; background: var(--card); }
-.gantt-read { position: absolute; top: 0; display: flex; align-items: center; gap: 0.35rem; height: 40px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--card); font-size: 0.85rem; white-space: nowrap; transition: left var(--quick) var(--ease), translate var(--quick) var(--ease); }
+.gantt-read { position: absolute; top: -22px; display: flex; align-items: center; gap: 0.35rem; height: 32px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--card); font-size: 0.85rem; white-space: nowrap; transition: left var(--quick) var(--ease), translate var(--quick) var(--ease); }
 .gantt-read > svg { rotate: -90deg; }
 .gantt-read::after { content: ''; position: absolute; top: 100%; left: var(--point); translate: -50% -1px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
 /* Phones: the name sits above its line, which gets the full width to slide along. */
@@ -1026,7 +1033,6 @@ body:has(> .brushes) .app .update { bottom: calc(160px + env(safe-area-inset-bot
 .net-list span { flex: 1; min-width: 0; display: grid; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
 .net-list small { font-weight: 400; color: var(--soft); }
 .net-none { margin: 0; padding: 0.5rem 0.75rem; color: var(--soft); }
-.side-foot .net { align-self: flex-start; }
 
 /* The toast lives in the top layer: undo what browsers give a popover. */
 .toast { right: auto; top: auto; margin: 0; border: 0; }
@@ -1075,7 +1081,6 @@ body:has(> .fab) .app:not(:has(.discover.fill)) .page { padding-bottom: 96px; }
 .trip-cover p { font: 700 1rem var(--display); }
 .to-go { display: block; margin-top: 0.2rem; font-size: 0.9375rem; font-weight: 600; opacity: 0.85; }
 
-.waiting thead th { white-space: nowrap; }
 
 /* A page's title and tools, up in the bar. */
 .bar-slot { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; animation: screen-in var(--move) ease-out; }
@@ -1321,3 +1326,99 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
   .net > .pop-button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .net .pop-panel { width: auto; }
 }
+
+/* Notices: a dark slip that says one thing, above the tabs. */
+.toast { display: flex; align-items: center; gap: 0.7rem; width: min(92vw, 440px); padding: 0.55rem 0.55rem 0.55rem 0.6rem; border-radius: var(--r-card); background: var(--ink); color: #fff; box-shadow: 0 16px 32px -12px #0b0e2b80; font-weight: 600; line-height: 1.35; }
+.toast > i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pine); }
+.toast.bad > i { background: var(--red); }
+.toast > span { flex: 1; min-width: 0; }
+.toast > button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #ffffff1f; color: #fff; }
+.toast.ghost { display: flex; position: fixed; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 40; animation: toast-out 0.2s ease-in forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translateY(16px); } }
+
+/* Questions: a mark, what is asked, and the two ways out. */
+.ask { display: grid; justify-items: center; gap: 0.6rem; text-align: center; }
+.ask-mark { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--paper); animation: ask-mark 0.45s 0.1s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+@keyframes ask-mark { from { scale: 0.4; opacity: 0; } }
+.ask.danger .ask-mark { background: #fbdcd6; color: var(--red); }
+.ask h2 { margin: 0; overflow-wrap: anywhere; }
+.ask p { margin: 0 0 0.4rem; color: var(--soft); max-width: 34ch; }
+.ask .btn { width: 100%; }
+.ask .ask-yes { border: 0; background: var(--ink); color: var(--card); }
+.ask.danger .ask-yes { background: var(--red); color: #fff; }
+.modal-box:has(.ask) .modal-close { display: none; }
+.modal-box:has(.ask) .modal-body { padding-top: 1.75rem; }
+@media (min-width: 600px) { .modal-box:has(.ask) { max-width: 380px; } }
+
+/* What is still to be sent. */
+.net-head { padding: 0.5rem 0.75rem 0.6rem; }
+.net-head p { margin: 0.15rem 0 0; font-size: 0.9rem; color: var(--soft); }
+.net-list li { align-items: flex-start; padding-block: 0.55rem; }
+.net-list li + li { border-top: 1px solid var(--line); }
+.net-list li > i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--paper); }
+.net-list span > b { font-weight: 700; }
+.net-list em { font-style: normal; font-weight: 400; }
+.net-retry { display: grid; gap: 0.4rem; padding: 0.6rem 0.25rem 0.25rem; border-top: 1px solid var(--line); }
+.net-retry p { margin: 0; padding: 0 0.5rem; font-size: 0.85rem; color: var(--red); }
+.net-retry .btn { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+
+/* In the bar the connection comes first of everything on the right, ahead of the page's own tools. */
+@media (max-width: 899px) {
+  .top > .bar-slot, .top > .head-end { display: contents; }
+  .top h1 { order: 0; }
+  .top > .switcher { margin-right: auto; }
+  .top .net { order: 1; }
+  .top .head-tools { order: 2; }
+  .top .user { order: 3; }
+  .top h1, .top .head-tools { animation: screen-in var(--move) ease-out; }
+}
+
+/* A menu or window leaving while another window stays open has to leave above it, in the top layer. */
+.ghost-layer { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: transparent; pointer-events: none; }
+
+/* An empty set of tools takes no room, and no gap, in the bar. */
+.head-tools:empty { display: none; }
+
+/* The page's tabs with its filter at their side. */
+.tab-row { display: flex; align-items: stretch; gap: 0.5rem; }
+.tab-row > .segment { flex: 1; min-width: 0; }
+.tab-row > .filter-button { width: 52px; height: auto; border-radius: 16px; }
+
+.deck-head .track i.none::after { display: none; }
+@media (max-width: 899px) {
+  .discover.fill, .discover.fill > .swap { gap: 0.75rem; }
+  .discover.fill .answer { margin-top: 0; }
+}
+
+/* Beside the filter, tabs get the width their words need rather than equal shares. */
+@media (max-width: 460px) {
+  .tab-row > .segment { gap: 2px; }
+  .tab-row > .segment > button { flex: 1 1 auto; padding-inline: 0.45rem; }
+  .tab-row > .segment .more { min-width: 36px; padding-inline: 0.25rem; }
+}
+
+/* The close button stays above a window's pinned heading. */
+.modal-close { z-index: 5; }
+
+/* The card's shadow falls behind the vote buttons, never across them. */
+.discover .answer { position: relative; z-index: 17; }
+
+/* Must-do rises out of its bar, so the bar keeps its distance from the card. */
+.discover .answer { margin-top: 1.4rem; }
+@media (max-width: 899px) { .discover.fill .answer { margin-top: 1.25rem; } }
+@media (max-width: 899px) and (max-height: 700px) { .discover.fill .answer { margin-top: 0.75rem; } }
+
+/* In the sidebar the connection is a row of its own, built like the account row under it. */
+@media (min-width: 900px) {
+  .side-foot { gap: 0.5rem; }
+  .side-foot .pop-button { width: 100%; min-height: 44px; gap: 0.6rem; padding: 0 0.4rem; border-radius: 14px; }
+  .side-foot .net > .pop-button { background: var(--paper); color: var(--ink); font-size: 0.9rem; }
+  .side-foot .net.done > .pop-button { background: #dff0e8; color: #1d735d; }
+  .side-foot .net > .pop-button > svg { margin: 0 8px; }
+  .side-foot .net > .pop-button b { margin-left: auto; min-width: 24px; height: 24px; }
+  .side-foot .net-spin { margin: 0 8px; width: 16px; height: 16px; border-color: #232a5c2b; border-top-color: var(--ink); }
+}
+
+/* Gray until they have signed in. */
+.folks li.waiting { --answer: #b9b6bd; }
+.folks li.waiting .face { filter: grayscale(1); opacity: 0.6; }

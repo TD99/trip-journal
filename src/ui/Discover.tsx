@@ -11,6 +11,7 @@ import { safeUrl } from '../domain/ideas.ts';
 import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, host, Icon, Modal, Popover, Stamp, swipeChoice } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
+import { useSwipeTabs } from './native.ts';
 import { AwayNotice, useAway } from './Away.tsx';
 import { NoteEditor, NoteList } from './Notes.tsx';
 
@@ -26,14 +27,17 @@ export function Discover() {
   const away = useAway();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
+  const swipe = useSwipeTabs(['swipe', 'list'], view, (id) => setParams({ view: id }, { replace: true }));
   return (
-    <div className={`stack tight discover ${view === 'swipe' && !away ? 'fill' : ''}`}>
+    <div ref={swipe} className={`stack tight discover ${view === 'swipe' && !away ? 'fill' : ''}`}>
       <Filters filter={filter} onChange={setFilter}
+        tabs={
+          <div className="segment" role="group" aria-label="Discover view">
+            <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
+            <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
+          </div>
+        }
         tools={canEdit && view === 'list' && <Fab label="Add idea" onClick={() => navigate(`/t/${trip.id}/idea/new`)} />} />
-      <div className="segment" role="group" aria-label="Discover view">
-        <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
-        <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
-      </div>
       <div className="swap" key={view}>{view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}</div>
     </div>
   );
@@ -43,7 +47,7 @@ type Filter = { categories: string[]; regions: string[] };
 const passes = (i: Idea, f: Filter) => (!f.categories.length || f.categories.includes(i.category)) && (!f.regions.length || f.regions.includes(i.region));
 
 /** Any number of areas and kinds. */
-function Filters({ filter, onChange, tools }: { filter: Filter; onChange: (f: Filter) => void; tools: ReactNode }) {
+function Filters({ filter, onChange, tools, tabs }: { filter: Filter; onChange: (f: Filter) => void; tools: ReactNode; tabs: ReactNode }) {
   const { cards } = useTrip();
   const all = Object.values(cards);
   const regions = [...new Set(all.map((i) => i.region).filter(Boolean))].sort();
@@ -52,7 +56,7 @@ function Filters({ filter, onChange, tools }: { filter: Filter; onChange: (f: Fi
     ...filter.categories.map((c) => ({ key: c, label: categoryLabel(c), remove: () => onChange({ ...filter, categories: toggled(filter.categories, c) }) })),
   ];
   return (
-    <FilterBar title="Discover" tools={tools} active={active} onClear={() => onChange({ categories: [], regions: [] })} results={all.filter((i) => passes(i, filter)).length}>
+    <FilterBar title="Discover" tools={tools} tabs={tabs} active={active} onClear={() => onChange({ categories: [], regions: [] })} results={all.filter((i) => passes(i, filter)).length}>
       <Tiles label="Where" selected={filter.regions} onToggle={(r) => onChange({ ...filter, regions: toggled(filter.regions, r) })}
         options={regions.map((r) => ({ id: r, label: r, count: all.filter((i) => i.region === r).length }))} />
       <Tiles label="What" selected={filter.categories} onToggle={(c) => onChange({ ...filter, categories: toggled(filter.categories, c) })}
@@ -161,7 +165,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
         {revisit ? <p><strong key={queue.length}>{queue.length}</strong> skipped to look at again</p> : (
           <p><strong key={answered}>{answered}</strong> of {inFilter.length} answered<span>{inFilter.length - answered} to go</span></p>
         )}
-        <div className="track" aria-hidden="true"><i style={{ width: `${(100 * answered) / (inFilter.length || 1)}%` }} /></div>
+        <div className="track" aria-hidden="true"><i className={answered ? '' : 'none'} style={{ width: `${(100 * answered) / (inFilter.length || 1)}%` }} /></div>
       </div>
 
       {!item ? (

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, type Location } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, clearStorage, followPending, misconfigured, rememberSignIn, signOut, wasSignedIn } from '../data/firebase.ts';
 import { TripProvider, useIsAdmin, useMyTrips, useTrip } from '../data/trip.tsx';
 import { memberIdFor, saveProfile, setActor, updateTrip } from '../data/actions.ts';
-import { clearError, useSync } from '../data/sync.ts';
+import { clearNotice, useSync, type Notice } from '../data/sync.ts';
 import { fmtRange, today } from '../domain/dates.ts';
 import type { Trip } from '../domain/types.ts';
 import { Avatar, download, Icon, Popover } from './bits.tsx';
@@ -24,6 +24,8 @@ import { BarSlot } from './PageHead.tsx';
 import { touch, useInstall, useScrolled } from './native.ts';
 import { useKeepOffline } from '../data/offline.ts';
 import { NetStatus } from './NetStatus.tsx';
+import { Asker } from './Asker.tsx';
+import { useExit } from './exit.ts';
 import { NewTrip } from './NewTrip.tsx';
 import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
@@ -55,6 +57,7 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toast />
+      <Asker />
       <UpdateNotice />
       <KeepOffline email={email} />
     </BrowserRouter>
@@ -79,11 +82,28 @@ function KeepOffline({ email }: { email: string }) {
 }
 
 function Toast() {
-  const { error } = useSync();
-  useEffect(() => { if (error) buzz('error'); }, [error]);
-  if (!error) return null;
-  // In the top layer, so a dialog does not cover it.
-  return <div className="toast" role="alert" popover="manual" ref={(el) => { if (el && !el.matches(':popover-open')) el.showPopover?.(); }}><span>{error}</span><button onClick={clearError}>Dismiss</button></div>;
+  const { notice } = useSync();
+  useEffect(() => {
+    if (!notice) return;
+    if (notice.tone === 'bad') return buzz('error');
+    const t = setTimeout(clearNotice, 3200);
+    return () => clearTimeout(t);
+  }, [notice]);
+  return notice ? <Note key={notice.id} notice={notice} /> : null;
+}
+
+/** In the top layer, so a dialog does not cover it. */
+function Note({ notice }: { notice: Notice }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useExit(ref);
+  useLayoutEffect(() => { ref.current!.showPopover?.(); }, []);
+  return (
+    <div ref={ref} className={`toast ${notice.tone}`} role={notice.tone === 'bad' ? 'alert' : 'status'} popover="manual">
+      <i><Icon name={notice.tone === 'bad' ? 'alert' : 'check'} size={18} /></i>
+      <span>{notice.text}</span>
+      <button type="button" aria-label="Dismiss" onClick={clearNotice}><Icon name="x" size={18} /></button>
+    </div>
+  );
 }
 
 /** Name and picture, with the account actions behind them. */

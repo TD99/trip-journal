@@ -1,5 +1,5 @@
 // What an installed app does that a web page does not do on its own.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { buzz } from './haptics.ts';
 
 /** Finger rather than mouse. */
@@ -231,4 +231,89 @@ export function setUpNative() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
   });
+}
+
+/** Where a sideways finger already means something else: painting days, swiping a card, typing, a timeline. */
+const TAKEN = '.paint [data-day], .deck, input, textarea, select, [contenteditable], .gantt, dialog, .tabs, .trunk-rail';
+
+/**
+ * Swiping the page sideways goes to the neighbouring tab of the page. The content follows
+ * the finger, holds back at either end, and the next one comes in from where it was pulled.
+ */
+export function useSwipeTabs<T extends string>(ids: readonly T[], at: T, go: (id: T) => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  const now = useRef({ ids, at, go });
+  now.current = { ids, at, go };
+  const coming = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>(':scope > .swap');
+    if (!coming.current || !el) return;
+    el.animate([{ translate: `${coming.current * 45}% 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
+    coming.current = 0;
+  }, [at]);
+  useEffect(() => {
+    let from: { x: number; y: number; t: number } | null = null;
+    let pulling = false, armed = false;
+    const body = () => ref.current?.querySelector<HTMLElement>(':scope > .swap');
+    const next = (dx: number) => now.current.ids[now.current.ids.indexOf(now.current.at) + (dx < 0 ? 1 : -1)];
+    const reset = () => {
+      const el = body();
+      if (el && el.style.translate) {
+        el.style.transition = 'translate 0.22s var(--ease), opacity 0.22s';
+        el.style.translate = el.style.opacity = '';
+        setTimeout(() => { el.style.transition = ''; }, 230);
+      }
+      from = null;
+      pulling = armed = false;
+    };
+    const start = (e: TouchEvent) => {
+      reset();
+      const target = e.target as Element;
+      if (e.touches.length !== 1 || document.querySelector(OVERLAY) || target.closest(TAKEN)) return;
+      from = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp };
+    };
+    const move = (e: TouchEvent) => {
+      const el = body();
+      if (!from || !el) return;
+      const dx = e.touches[0].clientX - from.x, dy = e.touches[0].clientY - from.y;
+      if (!pulling) {
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        // Mostly up or down is scrolling, and stays so for this touch.
+        if (Math.abs(dx) < Math.abs(dy) * 1.4 || scrollsWithin(e.target as Element, document.body, dx, 0)) { from = null; return; }
+        pulling = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      const open = next(dx) !== undefined;
+      el.style.transition = 'none';
+      el.style.translate = `${open ? dx * 0.6 : dx * 0.15}px 0`;
+      el.style.opacity = open ? String(1 - Math.min(0.5, Math.abs(dx) / 500)) : '';
+      // A tick the moment letting go would switch.
+      const far = open && Math.abs(dx) > Math.min(110, innerWidth * 0.28);
+      if (far && !armed) buzz('tick');
+      armed = far;
+    };
+    const end = (e: TouchEvent) => {
+      if (!from || !pulling) return reset();
+      const dx = e.changedTouches[0].clientX - from.x;
+      const id = next(dx);
+      const flick = Math.abs(dx) > 45 && Math.abs(dx) / Math.max(1, e.timeStamp - from.t) > 0.45;
+      if (e.type === 'touchcancel' || id === undefined || !(armed || flick)) return reset();
+      from = null;
+      pulling = armed = false;
+      coming.current = dx < 0 ? 1 : -1;
+      buzz('tap');
+      now.current.go(id);
+    };
+    addEventListener('touchstart', start, { passive: true });
+    addEventListener('touchmove', move, { passive: false });
+    addEventListener('touchend', end);
+    addEventListener('touchcancel', end);
+    return () => {
+      removeEventListener('touchstart', start);
+      removeEventListener('touchmove', move);
+      removeEventListener('touchend', end);
+      removeEventListener('touchcancel', end);
+    };
+  }, []);
+  return ref;
 }

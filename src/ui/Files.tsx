@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { updateTrip } from '../data/actions.ts';
 import { reportError, useSync } from '../data/sync.ts';
+import { ask } from '../data/ask.ts';
 import { driveFolder } from '../domain/drive.ts';
 import type { Folder } from '../domain/types.ts';
 import { Icon, Modal } from './bits.tsx';
@@ -63,15 +64,15 @@ function FolderEditor({ onClose }: { onClose: () => void }) {
   const [before] = useState(() => JSON.stringify(trip.folders ?? []));
   const [draft, setDraft] = useState<Folder[]>(() => (trip.folders?.length ? trip.folders : [blank()]));
   const set = (id: string, patch: Partial<Folder>) => setDraft((d) => d.map((f) => (f.id === id ? { ...f, ...patch } : f)));
-  const discard = () => {
+  const discard = async () => {
     const untouched = JSON.stringify(draft) === before || draft.every((f) => !f.name && !f.link);
-    if (untouched || confirm('Discard your changes to the folders?')) onClose();
+    if (untouched || await ask({ title: 'Discard your changes?', text: 'The folders stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true })) onClose();
   };
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (draft.some((f) => !f.name.trim())) return reportError('Each folder needs a name.');
     if (draft.some((f) => !driveFolder(f.link))) return reportError('Each folder needs a Google Drive folder link.');
-    if (JSON.stringify(trip.folders ?? []) !== before && !confirm('Someone else changed the folders while you were editing. Replace them with yours?')) return;
+    if (JSON.stringify(trip.folders ?? []) !== before && !await ask({ title: 'Replace their folders?', text: 'Someone else changed the folders while you were editing.', yes: 'Replace with mine' })) return;
     updateTrip(trip, { folders: draft.map((f) => ({ ...f, name: f.name.trim(), link: f.link.trim() })) });
     onClose();
   };

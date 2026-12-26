@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { auth } from '../data/firebase.ts';
 import { createTrip } from '../data/actions.ts';
 import { reportError } from '../data/sync.ts';
+import { ask } from '../data/ask.ts';
 import { Modal } from './bits.tsx';
 import { newStop, routeDates, Stops } from './Stops.tsx';
 import { touch } from './native.ts';
@@ -12,10 +13,10 @@ export function NewTrip({ email, name, onClose }: { email: string; name: string;
   const [stops, setStops] = useState(() => [newStop([])]);
   const form = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
-  const discard = () => {
+  const discard = async () => {
     const f = new FormData(form.current!);
     const typed = ['name', 'description', 'countries'].some((k) => f.get(k)) || stops.some((b) => b.name || b.start);
-    if (!typed || confirm('Discard this new trip?')) onClose();
+    if (!typed || await ask({ title: 'Discard this new trip?', yes: 'Discard', no: 'Keep editing', danger: true })) onClose();
   };
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

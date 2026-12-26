@@ -4,10 +4,69 @@ import { save } from './sync.ts';
 import type { Availability, Choice, Day, DayStatus, Decision, Idea, IdeaContent, Member, Role, Rsvp, Trip } from '../domain/types.ts';
 import type { Action, Change, Values } from '../domain/history.ts';
 import { isMaterialChange } from '../domain/ideas.ts';
+import { addDays, fmt, fmtRange } from '../domain/dates.ts';
 
 export async function memberIdFor(email: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()));
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const RSVP = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer' };
+const VOTE = { yes: 'Yes', must: 'Must-do', no: 'No', skip: 'Skipped' };
+const DAY_STATUS = { yes: 'free', maybe: 'flexible', no: 'can’t' };
+const excerpt = (text: string) => (text.length > 90 ? `${text.slice(0, 89).trimEnd()}…` : text);
+
+/** “24–26 Aug, 2 Sept”: days that follow each other are one stretch. */
+function spans(days: Day[]) {
+  const runs: [Day, Day][] = [];
+  for (const d of [...days].sort()) {
+    const last = runs.at(-1);
+    if (last && addDays(last[1], 1) === d) last[1] = d;
+    else runs.push([d, d]);
+  }
+  return runs.map(([from, to]) => fmtRange(from, to)).join(', ');
+}
+
+function daysSaid(days: Record<Day, DayStatus | null>) {
+  const by = new Map<string, Day[]>();
+  for (const [d, s] of Object.entries(days)) {
+    const word = s ? DAY_STATUS[s] : 'cleared';
+    by.set(word, [...(by.get(word) ?? []), d]);
+  }
+  return [...by].map(([word, list]) => `${spans(list)}: ${word}`).join('; ');
+}
+
+const travelSaid = (t: Partial<Availability>) => [
+  'arriveFrom' in t && (t.arriveFrom ? `You land ${fmt(t.arriveFrom)}` : 'Landing date cleared'),
+  'leaveFrom' in t && (t.leaveFrom ? `You fly home ${fmt(t.leaveFrom)}` : 'Flight home cleared'),
+  'origin' in t && (t.origin ? `Flying from ${t.origin}` : 'Flying from cleared'),
+].filter(Boolean).join('; ');
+
+/** Stop by stop, what is different. */
+function routeSaid(before: Trip['route'], after: Trip['route']) {
+  const was = new Map(before.map((b) => [b.id, b]));
+  const said = after.flatMap((b) => {
+    const old = was.get(b.id);
+    if (!old) return [`Added ${b.name}, ${fmtRange(b.start, b.end)}`];
+    return [
+      old.name !== b.name && `${old.name} renamed to ${b.name}`,
+      (old.start !== b.start || old.end !== b.end) && `${b.name}: now ${fmtRange(b.start, b.end)}`,
+      old.color && old.color !== b.color && `${b.name}: new colour`,
+    ].filter((x): x is string => !!x);
+  });
+  said.push(...before.filter((b) => !after.some((a) => a.id === b.id)).map((b) => `Removed ${b.name}`));
+  return said.join('; ') || 'Order of the stops';
+}
+
+const SETTING: Partial<Record<keyof Trip, string>> = { name: 'Name', description: 'Description', countries: 'Countries', timezone: 'Timezone', windowStart: 'Earliest day', windowEnd: 'Latest day', confirmedStart: 'Confirmed start', confirmedEnd: 'Confirmed end', cover: 'Cover picture', showFiles: 'Files tab', folders: 'Folders', deleted: 'Deleted' };
+function settingsSaid(patch: Partial<Trip>) {
+  return Object.entries(patch).map(([key, value]) => {
+    const label = SETTING[key as keyof Trip] ?? key;
+    if (key === 'deleted') return value ? 'Trip deleted' : 'Trip restored';
+    if (key === 'folders') return `Folders: ${(value as { name: string }[]).map((x) => x.name).join(', ') || 'none'}`;
+    if (typeof value === 'boolean') return `${label}: ${value ? 'on' : 'off'}`;
+    return typeof value === 'string' && value ? `${label}: ${/^\d{4}-\d\d-\d\d$/.test(value) ? fmt(value) : excerpt(value)}` : `${label} changed`;
+  }).join('; ');
 }
 
 const tdoc = (t: string, ...path: string[]) => doc(db, 'trips', t, ...path);
@@ -61,7 +120,7 @@ export function createTrip(data: Omit<Trip, 'id'>, me: { email: string; name: st
     log(batch, tripRef.id, { kind: 'trip', action: 'add', target: '', label: data.name, before: null, after: null });
     await batch.commit();
   })();
-  return { id: tripRef.id, done: save(done, 'The trip') };
+  return { id: tripRef.id, done: save(done, 'The trip', data.name, 'plus') };
 }
 
 export const updateTrip = (before: Trip, patch: Partial<Omit<Trip, 'id' | 'createdBy'>>, action: Action = 'edit') => {
@@ -69,7 +128,8 @@ export const updateTrip = (before: Trip, patch: Partial<Omit<Trip, 'id' | 'creat
   return save(logged(t, {
     kind: 'route' in patch ? 'route' : 'folders' in patch ? 'files' : 'trip', action, target: '', label: '',
     before: pick(before, Object.keys(patch)), after: patch,
-  }, (b) => b.update(tdoc(t), patch)), 'route' in patch ? 'The route' : 'Trip settings');
+  }, (b) => b.update(tdoc(t), patch)), 'route' in patch ? 'The route' : 'Trip settings',
+  patch.route ? routeSaid(before.route, patch.route) : settingsSaid(patch), 'route' in patch ? 'pin' : 'gear');
 };
 
 /** Adds a person to the trip. Without an email they are listed but cannot sign in until one is added. */
@@ -90,7 +150,7 @@ export function addPerson(t: string, { name, email, role, rsvp }: { name: string
     const shown = back ? known!.data().name : name.trim() || address.split('@')[0];
     log(batch, t, { kind: 'person', action: 'add', target: memberId, label: shown, before: null, after: { role, rsvp } });
     await batch.commit();
-  })(), 'The new person');
+  })(), 'The new person', name.trim() || email.trim(), 'people');
 }
 
 /** Adds, changes or (with '') removes the email someone signs in with. Their days, votes and notes stay theirs. */
@@ -107,14 +167,14 @@ export function setEmail(t: string, m: Member, from: string, to: string) {
     // Addresses stay out of the log: everyone on the trip can read it.
     log(batch, t, { kind: 'person', action: 'edit', target: m.id, label: m.name, before: null, after: { signInEmail: !from ? 'added' : !address ? 'removed' : 'changed' } });
     await batch.commit();
-  })(), 'The email');
+  })(), 'The email', m.name, 'people');
 }
 
 export function setRole(t: string, m: Member, email: string, role: Role) {
   return save(logged(t, { kind: 'person', action: 'edit', target: m.id, label: m.name, before: { role: m.role }, after: { role } }, (b) => {
     b.update(tdoc(t, 'members', m.id), { role });
     if (email) b.update(tdoc(t, 'access', email), { role });
-  }), 'The role');
+  }), 'The role', `${m.name} is now ${role}`, 'people');
 }
 
 /** Access ends at once; past votes stay on record under the member's name. */
@@ -122,22 +182,22 @@ export function revoke(t: string, email: string, m: Member) {
   return save(logged(t, { kind: 'person', action: 'remove', target: m.id, label: m.name, before: { role: m.role }, after: null }, (b) => {
     if (email) b.delete(tdoc(t, 'access', email));
     b.update(tdoc(t, 'members', m.id), { removed: true });
-  }), 'The removal');
+  }), 'The removal', m.name, 'people');
 }
 
 /** Keeps the member's own name and picture in step with their Google account. */
 export const saveProfile = (t: string, m: Member, name: string, photo: string) =>
   save(updateDoc(tdoc(t, 'members', m.id), {
     joined: true, name: name.slice(0, 60) || m.name, photo: photo.startsWith('https://') ? photo.slice(0, 500) : '',
-  }), 'Your profile');
+  }), 'Your profile', 'Name and picture', 'people');
 
 export const setRsvp = (t: string, m: Member, rsvp: Rsvp) =>
   save(logged(t, { kind: 'rsvp', action: 'edit', target: m.id, label: m.name, before: { rsvp: m.rsvp }, after: { rsvp } },
-    (b) => b.update(tdoc(t, 'members', m.id), { rsvp })), 'Your answer');
+    (b) => b.update(tdoc(t, 'members', m.id), { rsvp })), m.id === actor ? 'Your answer' : `${m.name}’s answer`, `${RSVP[m.rsvp]} → ${RSVP[rsvp]}`, 'ticket');
 
 export const savePlanningNotes = (t: string, text: string, before: string, action: Action = 'edit') =>
   save(logged(t, { kind: 'planning', action, target: '', label: '', before: { text: before }, after: { text } },
-    (b) => b.set(tdoc(t, 'planning', 'notes'), { text })), 'Planning notes');
+    (b) => b.set(tdoc(t, 'planning', 'notes'), { text })), 'Planning notes', excerpt(text.trim()) || 'Cleared', 'pen');
 
 /* Calendar */
 
@@ -151,7 +211,8 @@ export function saveAvailability(t: string, memberId: string, patch: Availabilit
   const was: Values = pick(before, Object.keys(travel));
   if (days) was.days = pick(before.days, Object.keys(days));
   return save(logged(t, { kind: 'calendar', action, target: memberId, label: '', before: was, after: patch as Values },
-    (b) => b.set(tdoc(t, 'availability', memberId), data, { merge: true })), 'Your calendar');
+    (b) => b.set(tdoc(t, 'availability', memberId), data, { merge: true })),
+    memberId === actor ? 'Your calendar' : 'Someone’s calendar', [days && daysSaid(days), travelSaid(travel)].filter(Boolean).join('; '), 'calendar');
 }
 
 /* Notes: visible to everyone on the trip, writable by their author */
@@ -165,7 +226,7 @@ export function saveNote(t: string, memberId: string, target: string, text: stri
   return save(logged(t, {
     kind: 'note', action: action ?? (!before ? 'add' : next ? 'edit' : 'remove'), target, label: '',
     before: before ? { text: before } : null, after: next ? { text: next } : null,
-  }, (b) => (next ? b.set(ref, { memberId, target, text: next }) : b.delete(ref))), 'Your note');
+  }, (b) => (next ? b.set(ref, { memberId, target, text: next }) : b.delete(ref))), 'Your note', excerpt(next) || 'Removed', 'pen');
 }
 
 /* Voting */
@@ -177,10 +238,10 @@ const answered = (t: string, ideaId: string, title: string, action: Action, writ
 export const castVote = (t: string, idea: Idea, memberId: string, c: Choice) =>
   save(answered(t, idea.id, idea.title, 'edit', (b) => b.set(tdoc(t, 'ballots', memberId),
     { votes: { [idea.id]: { c, v: idea.version, t: serverTimestamp() } }, last: idea.id },
-    { merge: true })), `Your vote on ${idea.title}`);
+    { merge: true })), `Your vote on ${idea.title}`, VOTE[c], 'star');
 
 export const clearVote = (t: string, memberId: string, idea: Idea) =>
-  save(answered(t, idea.id, idea.title, 'remove', (b) => b.set(tdoc(t, 'ballots', memberId), { votes: { [idea.id]: deleteField() }, last: idea.id }, { merge: true })), 'The undo');
+  save(answered(t, idea.id, idea.title, 'remove', (b) => b.set(tdoc(t, 'ballots', memberId), { votes: { [idea.id]: deleteField() }, last: idea.id }, { merge: true })), 'The undo', idea.title, 'undo');
 
 /* Ideas */
 
@@ -206,13 +267,13 @@ export function saveIdeas(t: string, memberId: string, list: { draft: IdeaConten
     before: one?.existing ? { ...content(one.existing) } : null,
     after: one ? { ...content(one.draft) } : { titles: list.map((x) => x.draft.title) },
   });
-  return { ids, done: save(batch.commit(), list.length > 1 ? 'The ideas' : 'The idea') };
+  return { ids, done: save(batch.commit(), list.length > 1 ? 'The ideas' : 'The idea', one ? one.draft.title.trim() : `${list.length} ideas`, 'cards') };
 }
 
 export const archiveIdea = (t: string, memberId: string, idea: Idea, status: Idea['status']) =>
   save(logged(t, { kind: 'idea', action: status === 'archived' ? 'remove' : 'restore', target: idea.id, label: idea.title, before: { status: idea.status }, after: { status } },
-    (b) => b.update(tdoc(t, 'ideas', idea.id), { status, updatedBy: memberId })), 'The change');
+    (b) => b.update(tdoc(t, 'ideas', idea.id), { status, updatedBy: memberId })), status === 'archived' ? 'Removing an idea' : 'Restoring an idea', idea.title, 'cards');
 
 export const decide = (t: string, idea: { id: string; title: string }, by: string, decision: Decision | null, before: Decision | null, action: Action = 'edit') =>
   save(logged(t, { kind: 'decision', action, target: idea.id, label: idea.title, before: { decision: before }, after: { decision } },
-    (b) => (decision ? b.set(tdoc(t, 'decisions', idea.id), { decision, by }) : b.delete(tdoc(t, 'decisions', idea.id)))), 'The decision');
+    (b) => (decision ? b.set(tdoc(t, 'decisions', idea.id), { decision, by }) : b.delete(tdoc(t, 'decisions', idea.id)))), 'The decision', idea.title, 'check');

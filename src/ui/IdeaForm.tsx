@@ -2,6 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { archiveIdea, saveIdeas } from '../data/actions.ts';
+import { ask } from '../data/ask.ts';
+import { notify } from '../data/sync.ts';
 import { emptyContent, findDuplicates, LIMITS, validate } from '../domain/ideas.ts';
 import { CATEGORIES, categoryLabel, FACT_CHOICES, type Facts, type IdeaContent } from '../domain/types.ts';
 import { Art, FactBlocks, Icon, Modal } from './bits.tsx';
@@ -158,7 +160,7 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
   const [at, setAt] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   // A stray tap outside the sheet should not throw away what was typed.
-  const discard = () => { if (JSON.stringify(c) === initial || confirm('Discard your changes?')) onClose(); };
+  const discard = async () => { if (JSON.stringify(c) === initial || await ask({ title: 'Discard your changes?', yes: 'Discard', no: 'Keep editing', danger: true })) onClose(); };
   const dupes = !existing && c.title.length > 3 ? findDuplicates(c, ideas) : [];
   const step = STEPS[at];
   const last = at === STEPS.length - 1;
@@ -206,10 +208,11 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
         {step.id === 'what' && dupes.length > 0 && <p className="notice">Already on the list? {dupes.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link to={`/t/${trip.id}/idea/${d.id}`} replace>{d.title}</Link></span>)}</p>}
         {errors.map((x) => <p key={x} className="notice bad" role="alert">{x}</p>)}
         {existing && at === 0 && (
-          <button type="button" className="btn danger" onClick={() => {
+          <button type="button" className="btn danger" onClick={async () => {
             const removing = existing.status === 'published';
-            if (removing && !confirm(`Remove “${existing.title}” from everyone’s list? You can restore it under Organize or History.`)) return;
+            if (removing && !await ask({ title: `Remove “${existing.title}”?`, text: 'It leaves everyone’s list. You can restore it under Organize or History.', yes: 'Remove', danger: true })) return;
             archiveIdea(trip.id, me.id, existing, removing ? 'archived' : 'published');
+            notify(removing ? 'Removed from the list' : 'Back on the list');
             onClose();
           }}>{existing.status === 'published' ? 'Remove from the list' : 'Restore to the list'}</button>
         )}
