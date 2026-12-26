@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, type Location } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, clearStorage, misconfigured, signOut } from '../data/firebase.ts';
+import { auth, clearStorage, followPending, misconfigured, rememberSignIn, signOut, wasSignedIn } from '../data/firebase.ts';
 import { TripProvider, useIsAdmin, useMyTrips, useTrip } from '../data/trip.tsx';
 import { memberIdFor, saveProfile, setActor, updateTrip } from '../data/actions.ts';
 import { clearError, useSync } from '../data/sync.ts';
@@ -23,7 +23,7 @@ import { Skeleton } from './Skeleton.tsx';
 import { BarSlot } from './PageHead.tsx';
 import { touch, useInstall, useScrolled } from './native.ts';
 import { useKeepOffline } from '../data/offline.ts';
-import { Offline } from './Offline.tsx';
+import { NetStatus } from './NetStatus.tsx';
 import { NewTrip } from './NewTrip.tsx';
 import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
@@ -32,14 +32,20 @@ import { Install } from './Install.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(() => onAuthStateChanged(auth, (u) => {
+    // Without a connection a lost sign-in is not taken as signing out.
+    if (u || navigator.onLine) rememberSignIn(!!u);
+    if (u) followPending();
+    setUser(u);
+  }), []);
+  const { online } = useSync();
   useEffect(() => { if (user !== undefined || misconfigured) void dismissSplash(); }, [user]);
   // Anyone may read how to install, so it does not wait to know who is there.
   if (location.pathname.replace(/\/$/, '') === '/install') return <><Install /><UpdateNotice /></>;
   if (misconfigured) return <main className="page empty"><h1>Not set up yet</h1><p>This build has no Firebase project configured. See the README.</p></main>;
   // On a phone this waits behind the splash.
   if (user === undefined) return <Loading />;
-  if (!user?.email) return <><Landing /><Offline /><UpdateNotice /></>;
+  if (!user?.email) return <>{!online && wasSignedIn() ? <NoConnection /> : <Landing />}<UpdateNotice /></>;
   const email = user.email.toLowerCase();
   return (
     <BrowserRouter>
@@ -49,7 +55,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toast />
-      <Offline />
       <UpdateNotice />
       <KeepOffline email={email} />
     </BrowserRouter>
@@ -57,6 +62,16 @@ export function App() {
 }
 
 const Loading = () => <Skeleton />;
+
+/** Offline and unable to tell who this is: say that, rather than asking for a sign-in that cannot work. */
+function NoConnection() {
+  useEffect(() => {
+    const again = () => location.reload();
+    addEventListener('online', again);
+    return () => removeEventListener('online', again);
+  }, []);
+  return <main className="page empty"><h1>You’re offline</h1><p>Your trips will be back with the connection.</p><button className="btn" onClick={() => location.reload()}>Try again</button></main>;
+}
 
 function KeepOffline({ email }: { email: string }) {
   useKeepOffline(email);
@@ -106,7 +121,7 @@ function Trips({ email, user }: { email: string; user: User }) {
   const shown = tab === 'deleted' ? deleted : tab === 'past' ? live.filter((t) => ended(t.trip)).reverse() : live.filter((t) => !ended(t.trip));
   return (
     <main className="page stack">
-      <div className={`page-head stick ${scrolled ? 'scrolled' : ''}`}><h1>Your trips</h1><UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} /></div>
+      <div className={`page-head stick ${scrolled ? 'scrolled' : ''}`}><h1>Your trips</h1><div className="head-end"><NetStatus /><UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} /></div></div>
       <div className="segment" role="group" aria-label="Which trips">
         {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => choose(id)}>{label}</button>)}
       </div>
@@ -119,6 +134,7 @@ function Trips({ email, user }: { email: string; user: User }) {
         )))}
         {!shown.length && <div className="panel empty">{trips.length
           ? <h2>No {tab} trips</h2>
+          : !navigator.onLine ? <><h2>Not on this device yet</h2><p>Your trips will show once you are online.</p></>
           : <><h2>No trips yet</h2><p>{email} is not on any trip’s guest list. Ask the organizer to invite this exact address, or sign in with another account.</p></>}</div>}
       </div>
       {tab === 'upcoming' && <>
@@ -243,7 +259,7 @@ function Shell({ email, user }: { email: string; user: User }) {
             <button type="button" className="top-title" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}>{trip.name}</button>
           </>
         ) : <div className="bar-slot" key={screen} ref={setSlot} />}
-        <div className="row" style={{ flexWrap: 'nowrap' }}>{userMenu('right')}</div>
+        <div className="head-end"><NetStatus />{userMenu('right')}</div>
       </header>
       <BarSlot.Provider value={slot}>
         <main className={`page ${shown.current.from}`} key={screen}>
@@ -276,7 +292,7 @@ function Shell({ email, user }: { email: string; user: User }) {
             ))}
           </Popover>
         )}
-        <div className="side-only side-foot">{userMenu('up')}</div>
+        <div className="side-only side-foot"><NetStatus className="up" />{userMenu('up')}</div>
       </nav>
     </div>
   );
