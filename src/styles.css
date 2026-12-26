@@ -773,11 +773,13 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 .gantt .track { position: relative; height: 100%; min-height: inherit; margin-inline: 10px; }
 .gantt .guide { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); }
 .gantt b { --tone: var(--pine); position: absolute; top: calc(50% - 3px); height: 6px; border-radius: 3px; background: var(--tone); }
-.gantt b.maybe { --tone: #c98a12; background: repeating-linear-gradient(90deg, var(--tone) 0 6px, transparent 6px 11px); }
+.gantt b.maybe { --tone: #c98a12; top: calc(50% - 2px); height: 4px; background: repeating-linear-gradient(90deg, var(--tone) 0 5px, transparent 5px 10px); }
+.gantt b.yes { z-index: 1; }
+.gantt b.joined-start em:first-child, .gantt b.joined-end em:last-child { display: none; }
 .gantt em { position: absolute; top: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--tone); border: 3px solid var(--card); box-sizing: border-box; }
 .gantt em:first-child { left: -7px; }
 .gantt em:last-child { right: -7px; }
-.gantt b.maybe em { top: -7px; width: 20px; height: 20px; display: grid; place-items: center; background: var(--card); border: 1.5px solid var(--tone); color: var(--tone); font: 800 0.75rem var(--display); }
+.gantt b.maybe em { top: -8px; width: 20px; height: 20px; display: grid; place-items: center; background: var(--card); border: 1.5px solid var(--tone); color: var(--tone); font: 800 0.75rem var(--display); }
 .gantt b.maybe em:first-child { left: -10px; }
 .gantt b.maybe em:last-child { right: -10px; }
 .gantt b.maybe em::after { content: '?'; }
@@ -812,17 +814,21 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 
 /* The timeline answers to the pointer: one day across everyone, and a tap opens it. */
 .gantt .track { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.gantt .cursor { position: absolute; top: 2px; bottom: 2px; width: 14px; margin-left: -7px; border-radius: 7px; background: #232a5c1f; pointer-events: none; transition: left var(--quick) var(--ease); }
+.gantt-body { position: relative; }
+.gantt-body > ul, .gantt-body > .axis { position: relative; z-index: 1; }
+.gantt-body > .gantt-lines { position: absolute; inset: 42px 0 0; z-index: 0; align-items: stretch; min-height: 0; pointer-events: none; }
+.gantt .gantt-lines .track { min-height: 0; }
+/* The element itself paints nothing; its colours are what the day window starts from. */
+.gantt .cursor { position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -5px; padding: 0 5px; background: var(--paper) content-box; color: var(--ink); transition: left var(--quick) var(--ease); }
+.gantt .cursor::before { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 1px; background: var(--ink); opacity: 0.55; }
 .gantt .cursor.off { visibility: hidden; }
 .gantt .noted { position: absolute; bottom: 0; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
-.gantt li.gantt-row { border-radius: var(--r-control); transition: background-color var(--quick); }
-.gantt li.gantt-row:hover { background: #fbe9e199; }
-
 .gantt-axis { position: relative; margin-inline: 10px; padding-top: 46px; }
 .gantt-axis .track { height: 30px; min-height: 30px; margin: 0; font-size: 0.7rem; font-weight: 700; color: var(--soft); }
-.gantt-axis .track > span { position: absolute; top: 2px; translate: -50% 0; white-space: nowrap; }
+.gantt-axis .track > span { position: absolute; top: 2px; translate: -50% 0; white-space: nowrap; padding: 0 4px; background: var(--card); }
 .gantt-read { position: absolute; top: 0; display: flex; align-items: center; gap: 0.35rem; height: 40px; padding: 0 0.8rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--card); font-size: 0.85rem; white-space: nowrap; transition: left var(--quick) var(--ease), translate var(--quick) var(--ease); }
 .gantt-read > svg { rotate: -90deg; }
+.gantt-read::after { content: ''; position: absolute; top: 100%; left: var(--point); translate: -50% -1px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
 /* Phones: the name sits above its line, which gets the full width to slide along. */
 @media (max-width: 599px) {
   .gantt-row { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
