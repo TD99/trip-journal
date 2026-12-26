@@ -874,7 +874,6 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 }
 
 /* ===== Installed-app behaviour ===== */
-.top-title { display: none; }
 .app.on-home .cover p { text-wrap: balance; }
 /* The search stays reachable while the list runs under it. */
 /* Whatever else sticks does so under the bar. */
@@ -903,10 +902,6 @@ body:has(> .brushes) .app .update { bottom: calc(160px + env(safe-area-inset-bot
   /* App bar: stays put, sets itself apart once content runs under it, and then names the screen. */
   .top { position: sticky; top: 0; z-index: 15; max-width: none; min-height: calc(56px + env(safe-area-inset-top)); padding-inline: max(1rem, calc((100% - 640px) / 2)); transition: background-color var(--move), box-shadow var(--move), color var(--move); }
   .top.scrolled { background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 1px 0 #232a5c1a; }
-  .top .switcher { transition: opacity var(--move), translate var(--move) var(--ease), visibility var(--move); }
-  .top-title { display: block; position: absolute; left: max(1rem, calc((100% - 640px) / 2)); right: 4.5rem; bottom: 6px; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font: 800 1.15rem var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; visibility: hidden; translate: 0 8px; transition: opacity var(--move), translate var(--move) var(--ease), visibility var(--move); }
-  .top.scrolled .switcher { opacity: 0; visibility: hidden; translate: 0 -8px; }
-  .top.scrolled .top-title { opacity: 1; visibility: visible; translate: none; }
 
   /* Tab bar: the chosen tab sits in a pill behind its icon. */
   .tabs { padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(16px) saturate(1.6); }
