@@ -12,11 +12,38 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || (na
 
 type Prompt = Event & { prompt: () => Promise<unknown> };
 let prompt: Prompt | null = null;
-let installed = false;
+/** 'pending': the person said yes, but the app is not known to be on the device yet. */
+export type Installed = 'no' | 'pending' | 'yes';
+let installed: Installed = 'no';
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e as Prompt; changed(); });
-addEventListener('appinstalled', () => { installed = true; prompt = null; changed(); });
+const become = (next: Installed) => { installed = next; changed(); };
+
+/** Asks the system whether the app is on it. Only Chromium can say; elsewhere nothing is found. */
+const onDevice = async () => {
+  const nav = navigator as { getInstalledRelatedApps?: () => Promise<unknown[]> };
+  try { return !!(await nav.getInstalledRelatedApps?.())?.length; } catch { return false; }
+};
+
+let watching = 0;
+/** Keeps asking while the device is still adding the app. */
+function watch() {
+  if (watching) return;
+  watching = window.setInterval(async () => {
+    if (installed === 'pending' && await onDevice()) become('yes');
+    if (installed !== 'pending') { clearInterval(watching); watching = 0; }
+  }, 1500);
+}
+
+void onDevice().then((found) => { if (found) become('yes'); });
+// The browser only offers to install what is not installed, so an offer also means it was removed.
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e as Prompt; become('no'); });
+addEventListener('appinstalled', () => {
+  prompt = null;
+  // Android says this as soon as the person agrees, well before the app is there. A computer says it when done.
+  if (installed === 'yes' || !/android/i.test(ua)) become('yes');
+  else { become('pending'); watch(); }
+});
 
 /**
  * How this device can install the app: with the browser's own prompt, by hand
@@ -25,14 +52,16 @@ addEventListener('appinstalled', () => { installed = true; prompt = null; change
 export function useInstall(): { how: 'prompt' | 'share' | null; install: () => Promise<boolean> } {
   const how = useSyncExternalStore(
     (l) => { listeners.add(l); return () => listeners.delete(l); },
-    () => (installed || standalone() ? null : prompt ? 'prompt' as const : ios ? 'share' as const : null),
+    () => (installed !== 'no' || standalone() ? null : prompt ? 'prompt' as const : ios ? 'share' as const : null),
   );
   // Resolves to whether the person said yes.
   const install = async () => {
     const asked = prompt?.prompt() as Promise<{ outcome?: string }> | undefined;
     prompt = null;
     changed();
-    return (await asked)?.outcome === 'accepted';
+    const yes = (await asked)?.outcome === 'accepted';
+    if (yes && installed === 'no') { become('pending'); watch(); }
+    return yes;
   };
   return { how, install };
 }
@@ -49,7 +78,7 @@ export const device = {
   get standalone() { return standalone(); },
 };
 
-/** True once the browser says the app has been installed. */
+/** Whether the app is on this device, as far as the browser can tell. */
 export const useInstalled = () => useSyncExternalStore(
   (l) => { listeners.add(l); return () => listeners.delete(l); },
   () => installed,
