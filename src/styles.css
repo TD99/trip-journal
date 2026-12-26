@@ -10,7 +10,8 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; background: var(--paper); }
-body { margin: 0; color: var(--ink); font: 1rem/1.5 var(--body); overflow-x: hidden; }
+/* Clipped, not hidden: hidden makes the body scroll on its own once a sheet locks the page, and the sticky bar is lost. */
+body { margin: 0; color: var(--ink); font: 1rem/1.5 var(--body); overflow-x: clip; }
 h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; text-wrap: balance; }
 h1 { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.01em; }
@@ -81,6 +82,14 @@ textarea { min-height: 96px; resize: vertical; }
 .tab { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 56px; align-content: center; border-radius: 14px; text-decoration: none; color: var(--soft); font-size: 0.75rem; font-weight: 700; }
 .tab.active { color: var(--ink); background: var(--paper); }
 .side-only { display: none; }
+.more-tab { flex: 1; display: grid; }
+.more-tab .pop-button { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; border-radius: 14px; color: var(--soft); font-size: 0.75rem; font-weight: 700; }
+.more-tab.on .pop-button { color: var(--ink); background: var(--paper); }
+.pop-panel .pop-item.go > svg { margin-left: 0; color: inherit; }
+@media (max-width: 899px) {
+  .tabs > .tab.spilled { display: none; }
+  .tabs:has(> .spilled.active)::before { display: none; }
+}
 @media (min-width: 900px) {
   .app { padding: 0 0 0 232px; }
   .top { display: none; }
@@ -88,6 +97,7 @@ textarea { min-height: 96px; resize: vertical; }
   .tabs { inset: 0 auto 0 0; width: 232px; flex-direction: column; border: 0; border-right: 1px solid var(--line); padding: 1rem 0.75rem; gap: 4px; }
   .tab { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: 0.75rem; padding: 0 0.9rem; min-height: 48px; font-size: 0.95rem; }
   .side-only { display: block; }
+  .more-tab { display: none; }
   .tabs > .side-only:first-child { padding: 0 0.4rem 0.75rem; }
   .side-foot { margin-top: auto; display: grid; gap: 0.25rem; }
 }
@@ -251,8 +261,16 @@ section.cover + * { position: relative; margin-top: -2rem; }
 .note-editor textarea { min-height: 76px; }
 
 /* Discover */
-.deck-head { display: flex; align-items: center; gap: 0.75rem; }
-.deck-head .meter { height: 6px; margin-top: 4px; }
+.deck-head { display: grid; gap: 0.35rem; }
+.deck-head p { margin: 0; display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.875rem; color: var(--soft); }
+.deck-head strong { display: inline-block; font: 800 1.35rem/1 var(--display); color: var(--ink); animation: count-up 0.35s var(--ease); }
+.deck-head p > span { margin-left: auto; font-weight: 700; }
+.deck-head .track { height: 8px; border-radius: 9px; background: #f0d6cc; }
+.deck-head .track i { position: relative; display: block; min-width: 8px; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--pine), #35a07c); transition: width 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); animation: fill-in 0.7s var(--ease); }
+/* A blossom rides the front of the bar. */
+.deck-head .track i::after { content: ''; position: absolute; right: -7px; top: 50%; translate: 0 -50%; width: 14px; height: 14px; border-radius: 50%; background: #ef95b0; border: 3px solid var(--card); box-shadow: 0 1px 4px #232a5c40; }
+@keyframes count-up { from { translate: 0 60%; opacity: 0; } }
+@keyframes fill-in { from { width: 0; } }
 .deck { position: relative; height: clamp(300px, calc(100dvh - 482px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 600px); }
 @media (min-width: 900px) { .deck { height: clamp(420px, calc(100dvh - 300px), 640px); } }
 .swipe { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-sheet); background: var(--card); box-shadow: 0 10px 28px #232a5c2b; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -263,7 +281,10 @@ section.cover + * { position: relative; margin-top: -2rem; }
 .swipe .art { flex: 1; min-height: 110px; }
 .swipe .info { padding: 0.75rem 1rem 0.5rem; display: grid; gap: 0.45rem; grid-template-columns: minmax(0, 1fr); }
 .swipe.expanded .info { overflow-y: auto; max-height: 75%; touch-action: pan-y; }
-.art-tags { position: absolute; left: 0.75rem; right: 0.75rem; top: 0.75rem; display: flex; gap: 0.3rem; flex-wrap: wrap; }
+.art-tags { position: absolute; left: 0.75rem; right: 0.75rem; top: 0.75rem; display: flex; gap: 0.3rem; }
+.art-tags .tag { flex: none; white-space: nowrap; }
+.art-tags > .sizes { position: absolute; top: 0; left: 0; display: flex; gap: 0.3rem; visibility: hidden; pointer-events: none; width: 0; overflow: hidden; }
+.more-tags .pop-button { min-height: 0; }
 .art-tags > .source { margin-left: auto; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .swipe .stamp { position: absolute; top: 2rem; left: 50%; translate: -50% 0; z-index: 3; pointer-events: none; }
@@ -841,7 +862,9 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 .top-title { display: none; }
 .app.on-home .cover p { text-wrap: balance; }
 /* The search stays reachable while the list runs under it. */
-@media (max-width: 899px) { .discover input[type='search'] { position: sticky; top: calc(60px + env(safe-area-inset-top)); z-index: 7; box-shadow: 0 6px 16px -8px #232a5c40; } }
+/* Whatever else sticks does so under the bar. */
+@media (max-width: 899px) { .brushes { top: calc(64px + env(safe-area-inset-top)); } }
+@media (max-width: 899px) { .discover input[type='search'] { position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 7; box-shadow: 0 6px 16px -8px #232a5c40; } }
 .clipped { max-height: 11rem; overflow: hidden; mask-image: linear-gradient(#000 55%, #0000); }
 .install { display: flex; align-items: center; gap: 0.75rem; }
 .install > div { flex: 1; min-width: 0; }
@@ -852,7 +875,7 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
   .top { position: sticky; top: 0; z-index: 15; max-width: none; min-height: calc(56px + env(safe-area-inset-top)); padding-inline: max(1rem, calc((100% - 640px) / 2)); transition: background-color var(--move), box-shadow var(--move), color var(--move); }
   .top.scrolled { background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 1px 0 #232a5c1a; }
   .top .switcher { transition: opacity var(--move), translate var(--move) var(--ease), visibility var(--move); }
-  .top-title { display: block; position: absolute; left: 4.5rem; right: 4.5rem; bottom: 6px; min-height: 44px; border: 0; background: none; font: 800 1.15rem var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; visibility: hidden; translate: 0 8px; transition: opacity var(--move), translate var(--move) var(--ease), visibility var(--move); }
+  .top-title { display: block; position: absolute; left: max(1rem, calc((100% - 640px) / 2)); right: 4.5rem; bottom: 6px; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font: 800 1.15rem var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; visibility: hidden; translate: 0 8px; transition: opacity var(--move), translate var(--move) var(--ease), visibility var(--move); }
   .top.scrolled .switcher { opacity: 0; visibility: hidden; translate: 0 -8px; }
   .top.scrolled .top-title { opacity: 1; visibility: visible; translate: none; }
 
@@ -862,6 +885,9 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
   .tab svg { box-sizing: content-box; padding: 4px 18px; border-radius: 999px; transition: background-color var(--move), scale var(--move) var(--ease); }
   .tab.active { background: none; }
   .tab.active svg { background: #f6d5ca; }
+  .more-tab .pop-button > svg { box-sizing: content-box; padding: 4px 18px; border-radius: 999px; }
+  .more-tab.on .pop-button { background: none; }
+  .more-tab.on .pop-button > svg { background: #f6d5ca; }
   .tabs::before { display: none; }
   .tab:active { scale: 1; }
   .tab:active svg { scale: 0.9; }
@@ -910,14 +936,17 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 }
 @media (pointer: coarse) and (max-width: 899px) {
   /* Marking tools under the thumb, just above the tabs. */
-  .brushes { position: fixed; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); left: 0.75rem; right: 0.75rem; max-width: 640px; margin-inline: auto; z-index: 18; box-shadow: 0 8px 28px -6px #232a5c59; }
-  .page:has(.brushes) { padding-bottom: 6rem; }
-  .app:has(.brushes) .toast { bottom: calc(160px + env(safe-area-inset-bottom)); }
+  .brushes { position: fixed; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); left: 0.75rem; right: 0.75rem; max-width: 640px; margin-inline: auto; z-index: 18; box-shadow: 0 8px 28px -6px #232a5c59; animation: rise 0.2s var(--ease); }
+  body > .brushes:has(:disabled) { opacity: 0.5; }
+  body:has(> .brushes) .page { padding-bottom: 6rem; }
+  body:has(> .brushes) .app .toast { bottom: calc(160px + env(safe-area-inset-bottom)); }
 }
 
 /* Phones: menus are sheets from the bottom edge, with rows made for thumbs. */
 .pop-box { display: contents; }
 .pop-panel.as-sheet { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: 100%; height: 100%; min-width: 0; max-width: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: #151a3da8; box-shadow: none; color: var(--ink); text-align: left; touch-action: none; animation: dim-in var(--move); }
+/* A sheet covers the screen, whichever way its menu would otherwise open. */
+.pop .pop-panel.as-sheet { inset: 0; }
 .pop-panel.as-sheet::backdrop { background: transparent; }
 .pop-panel.as-sheet > .pop-box { position: relative; display: grid; align-content: start; gap: 2px; width: 100%; max-width: 560px; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; padding: 22px 10px calc(10px + env(safe-area-inset-bottom)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--card); box-shadow: 0 -12px 40px #0b0e2b40; animation: sheet-up var(--move) var(--ease); }
 .pop-panel.as-sheet > .pop-box::before { content: ''; position: absolute; top: 9px; left: 50%; translate: -50% 0; width: 40px; height: 5px; border-radius: 3px; background: #b9a39b; }
@@ -965,7 +994,8 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 @media (max-width: 599px) { .try::before { z-index: -1; } }
 /* While typing, the keyboard takes the bottom of the screen: the bars there step aside. */
 @media (pointer: coarse) and (max-width: 899px) {
-  .app:has(main :is(input:not([type='checkbox'], [type='color'], [type='date']), textarea, [contenteditable='true']):focus) :is(.tabs, .brushes) { display: none; }
+  .app:has(main :is(input:not([type='checkbox'], [type='color'], [type='date']), textarea, [contenteditable='true']):focus) .tabs,
+  body:has(main :is(input:not([type='checkbox'], [type='color'], [type='date']), textarea, [contenteditable='true']):focus) > :is(.brushes, .fab) { display: none; }
 }
 /* One line for the title beside its button, on the narrowest phones too. */
 .install h3 { font-size: 1rem; white-space: nowrap; }
@@ -978,7 +1008,7 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 .net-pill b { font-weight: 600; opacity: 0.8; padding-left: 0.5rem; border-left: 1px solid #fff5; }
 .net-pill.back { background: #1d735d; }
 @keyframes toast-up { from { opacity: 0; transform: translateY(10px); } }
-.app:has(.brushes) ~ .net { bottom: calc(160px + env(safe-area-inset-bottom)); }
+body:has(> .brushes) .app ~ .net { bottom: calc(160px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .net { bottom: 1.5rem; } }
 
 /* The toast lives in the top layer: undo what browsers give a popover. */
@@ -995,9 +1025,41 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 .btn.danger { border-color: var(--red); color: var(--red); }
 /* On a phone the bottom of a trip is all controls, so the word goes up beside the account button. */
 @media (max-width: 599px) {
-  .app ~ .net, .app:has(.brushes) ~ .net { top: calc(env(safe-area-inset-top) + 13px); bottom: auto; justify-content: flex-end; padding-right: 3.9rem; }
+  .app ~ .net, body:has(> .brushes) .app ~ .net { top: calc(env(safe-area-inset-top) + 13px); bottom: auto; justify-content: flex-end; padding-right: 3.9rem; }
   .app ~ .net .net-pill { padding: 0.3rem 0.65rem; font-size: 0.75rem; box-shadow: none; }
 }
 .flight span { position: absolute; z-index: 1; color: #fff; }
 /* A page a cover has landed on is already there: it does not make an entrance of its own. */
 [data-landed], .page[data-landed] > * { animation: none; }
+
+/* The Drive folder fills what is left of the screen. */
+.files iframe { display: block; width: 100%; height: max(360px, calc(100dvh - 210px)); border: 1px solid var(--line); border-radius: var(--r-card); background: #fff; }
+.folder-list { list-style: none; margin: 0; padding-block: 0.25rem; }
+.folder-list li + li { border-top: 1px solid var(--line); }
+.folder-list a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.85rem; min-height: 60px; color: inherit; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.folder-list a > svg:last-child { color: var(--soft); }
+
+/* The trips list has no bar of its own: its title row does the same job. */
+@media (max-width: 899px) {
+  .page-head.stick { position: sticky; top: 0; z-index: 15; margin-inline: -1rem; padding: env(safe-area-inset-top) 1rem 0; min-height: calc(56px + env(safe-area-inset-top)); transition: background-color var(--move), box-shadow var(--move); }
+  .page-head.stick h1 { transition: font-size var(--move) var(--ease); }
+  .page-head.stick.scrolled { background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(16px) saturate(1.6); box-shadow: 0 1px 0 #232a5c1a; }
+  .page-head.stick.scrolled h1 { font-size: 1.15rem; }
+}
+
+/* The floating button for making something new, over the tab bar's right end. */
+.fab { position: fixed; z-index: 19; right: 1rem; bottom: calc(80px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 18px; background: var(--ink); color: var(--card); box-shadow: 0 8px 20px -6px #0b0e2b80; animation: rise 0.2s var(--ease); transition: scale var(--move) var(--ease); }
+.fab:active { scale: 0.94; }
+body:has(> .fab) .app:not(:has(.discover.fill)) .page { padding-bottom: 96px; }
+
+/* Photo credits stay on one line. */
+.cover .credit, .art .credit { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.cover .credit { max-width: calc(100% - 1.2rem); }
+.art .credit { min-width: 0; }
+
+/* When the trip is, on its cover. */
+.cover p.when { font: 700 1.15rem var(--display); }
+.when-notes { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.when-notes li { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: #ffffff2e; backdrop-filter: blur(8px); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+
+.waiting thead th { white-space: nowrap; }

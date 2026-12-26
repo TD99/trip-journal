@@ -1,13 +1,14 @@
 import { buzz } from './haptics.ts';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Fab } from './Fab.tsx';
 import { useTrip } from '../data/trip.tsx';
 import { castVote, clearVote } from '../data/actions.ts';
 import { deckOrder, openCards } from '../domain/deck.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
 import { safeUrl } from '../domain/ideas.ts';
-import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, host, Icon, Modal, Stamp, swipeChoice } from './bits.tsx';
+import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, host, Icon, Modal, Popover, Stamp, swipeChoice } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
@@ -23,6 +24,7 @@ export function Discover() {
     if (location.pathname.endsWith('/discover') && params.get('view') !== view) setParams({ view }, { replace: true });
   }, [view, params, setParams]);
   const away = useAway();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
   return (
     <div className={`stack tight discover ${view === 'swipe' && !away ? 'fill' : ''}`}>
@@ -31,7 +33,7 @@ export function Discover() {
           <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
           <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
         </div>
-        {canEdit && <Link className="icon-btn" aria-label="Add idea" title="Add idea" to={`/t/${trip.id}/idea/new`}><Icon name="plus" /></Link>}
+        {canEdit && view === 'list' && <Fab label="Add idea" onClick={() => navigate(`/t/${trip.id}/idea/new`)} />}
       </>} />
       <div className="swap" key={view}>{view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}</div>
     </div>
@@ -157,10 +159,10 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   return (
     <>
       <div className="deck-head">
-        <div style={{ flex: 1 }}>
-          <p className="small">{revisit ? <><strong>{queue.length}</strong> skipped to look at again</> : <><strong>{answered} of {inFilter.length}</strong> answered</>}</p>
-          <div className="meter" aria-hidden="true"><i style={{ width: `${(100 * answered) / (inFilter.length || 1)}%` }} /></div>
-        </div>
+        {revisit ? <p><strong key={queue.length}>{queue.length}</strong> skipped to look at again</p> : (
+          <p><strong key={answered}>{answered}</strong> of {inFilter.length} answered<span>{inFilter.length - answered} to go</span></p>
+        )}
+        <div className="track" aria-hidden="true"><i style={{ width: `${(100 * answered) / (inFilter.length || 1)}%` }} /></div>
       </div>
 
       {!item ? (
@@ -225,6 +227,44 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   );
 }
 
+/** The card's labels on one line. Any that do not fit wait behind a count; the source link always shows. */
+function CardTags({ tags, children }: { tags: string[]; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  const sizes = useRef<HTMLDivElement>(null);
+  const [fits, setFits] = useState(tags.length);
+  const key = tags.join('|');
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!row.current || !sizes.current) return;
+      const source = row.current.querySelector<HTMLElement>('.source');
+      const widths = [...sizes.current.children].map((el) => (el as HTMLElement).offsetWidth + 5);
+      let room = row.current.clientWidth - (source ? source.offsetWidth + 5 : 0);
+      if (widths.reduce((a, b) => a + b, 0) <= room) return setFits(widths.length);
+      room -= 40; // the count itself
+      let n = 0;
+      while (n < widths.length && (room -= widths[n]) >= 0) n++;
+      setFits(n);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(row.current!);
+    return () => watch.disconnect();
+  }, [key]);
+  const rest = tags.slice(fits);
+  return (
+    <div className="art-tags" ref={row}>
+      {tags.slice(0, fits).map((t) => <span key={t} className="tag">{t}</span>)}
+      {rest.length > 0 && (
+        <Popover className="more-tags" label={`${rest.length} more: ${rest.join(', ')}`} button={<span className="tag">+{rest.length}</span>}>
+          {rest.map((t) => <p key={t} className="pop-note">{t}</p>)}
+        </Popover>
+      )}
+      {children}
+      <div className="sizes" ref={sizes} aria-hidden="true">{tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+    </div>
+  );
+}
+
 function Card({ item, className, style, stamp, stampOpacity, handlers, changed, onDetails }: {
   item: Idea; className: string; style?: React.CSSProperties; stamp?: Choice | null; stampOpacity?: number; changed?: boolean;
   handlers?: React.HTMLAttributes<HTMLElement>; onDetails?: () => void;
@@ -236,8 +276,9 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed, 
     <article className={`swipe ${className}`} style={style} aria-hidden={under} inert={under} {...handlers}>
       {stamp && <Stamp choice={stamp} strength={stampOpacity} />}
       <Art idea={item}>
-        <div className="art-tags">{item.region && <span className="tag">{item.region}</span>}<span className="tag">{categoryLabel(item.category)}</span>
-          {source && <a className="tag source" href={source} target="_blank" rel="noreferrer noopener"><Icon name="out" size={13} />{host(source)}</a>}</div>
+        <CardTags tags={[item.region, categoryLabel(item.category)].filter(Boolean)}>
+          {source && <a className="tag source" href={source} target="_blank" rel="noreferrer noopener"><Icon name="out" size={13} />{host(source)}</a>}
+        </CardTags>
       </Art>
       <div className="info">
         {changed && <p className="tag warn">Changed since you answered, have another look</p>}

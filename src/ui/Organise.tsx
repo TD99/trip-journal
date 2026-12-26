@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
-import { Icon } from './bits.tsx';
+import { Icon, Modal } from './bits.tsx';
+import { Fab } from './Fab.tsx';
 import { History } from './History.tsx';
 import { reportError } from '../data/sync.ts';
 import { Person as Face } from './Person.tsx';
@@ -39,23 +40,11 @@ const Roles = () => <>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label
 function People() {
   const { trip, roster } = useTrip();
   const access = useAccessList(trip.id, true);
+  const [adding, setAdding] = useState(false);
   return (
     <>
-      <form className="panel form" onSubmit={(e) => {
-        const form = e.currentTarget;
-        const f = formData(e);
-        if (!f.name.trim() && !f.email.trim()) return reportError('Give a name or an email.');
-        addPerson(trip.id, { name: f.name, email: f.email, role: f.role as Role, rsvp: f.rsvp as Rsvp }).then((ok) => ok && form.reset());
-      }}>
-        <h2>Add a person</h2>
-        <label className="field">Name<input name="name" maxLength={60} /></label>
-        <label className="field">Google account email (optional)<input type="email" name="email" /></label>
-        <div className="grid2">
-          <label className="field">Role<select name="role" defaultValue="editor"><Roles /></select></label>
-          <label className="field">Coming?<select name="rsvp"><Answers /></select></label>
-        </div>
-        <button className="btn solid">Add to the trip</button>
-      </form>
+      <Fab label="Add person" onClick={() => setAdding(true)} />
+      {adding && <AddPerson onClose={() => setAdding(false)} />}
       <section className="panel stack">
         <h2>People ({roster.length})</h2>
         <ul className="list">
@@ -63,6 +52,27 @@ function People() {
         </ul>
       </section>
     </>
+  );
+}
+
+function AddPerson({ onClose }: { onClose: () => void }) {
+  const { trip } = useTrip();
+  return (
+    <Modal label="Add a person" onClose={onClose} footer={<button className="btn solid block" form="add-person">Add to the trip</button>}>
+      <h2>Add a person</h2>
+      <form id="add-person" className="form" onSubmit={(e) => {
+        const f = formData(e);
+        if (!f.name.trim() && !f.email.trim()) return reportError('Give a name or an email.');
+        addPerson(trip.id, { name: f.name, email: f.email, role: f.role as Role, rsvp: f.rsvp as Rsvp }).then((ok) => ok && onClose());
+      }}>
+        <label className="field">Name<input name="name" maxLength={60} /></label>
+        <label className="field">Google account email (optional)<input type="email" name="email" /></label>
+        <div className="grid2">
+          <label className="field">Role<select name="role" defaultValue="editor"><Roles /></select></label>
+          <label className="field">Coming?<select name="rsvp"><Answers /></select></label>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -216,6 +226,11 @@ function TripSettings() {
         </div>
         <button className="btn solid">Save trip</button>
       </form>
+      <section className="panel">
+        <button type="button" role="switch" aria-checked={!!trip.showFiles} className="switch" onClick={() => updateTrip(trip, { showFiles: !trip.showFiles })}>
+          <span><strong>Files</strong></span><i aria-hidden="true" />
+        </button>
+      </section>
       <button type="button" className="btn danger" onClick={remove}>Delete trip</button>
     </>
   );
