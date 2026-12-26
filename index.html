@@ -29,6 +29,8 @@
       @keyframes splash-sun { 50% { transform: translateY(-24px); } }
       @keyframes splash-land { 50% { transform: translate(-10px, 6px) scale(1.06); } }
       @media (prefers-reduced-motion: reduce) { #splash, #splash * { animation: none !important; transition: none !important; } }
+      /* A touch device's launch screen only; a computer goes straight to the page. */
+      @media not all and (pointer: coarse) { #splash { display: none; } }
     </style>
   </head>
   <body>
