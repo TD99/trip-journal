@@ -17,7 +17,7 @@ const isOn = (command: string) => (command === 'formatBlock' ? document.queryCom
  * `execCommand` is marked old, but every browser still does it and it keeps undo working.
  */
 export function RichEditor({ label, initial, max, onChange, onBlur }: {
-  label: string; initial: string; max: number; onChange: (markdown: string) => void; onBlur: () => void;
+  label: string; initial: string; max: number; onChange: (markdown: string) => void; onBlur?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const source = useRef<HTMLDivElement>(null);
