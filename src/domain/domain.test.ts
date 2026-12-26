@@ -116,7 +116,7 @@ describe('availability', () => {
 });
 
 describe('ideas', () => {
-  const base = { ...emptyContent(), title: 'Lighthouse Point', summary: 'Early-morning torii walk up the hill.', region: 'Eastvale' };
+  const base = { ...emptyContent(), title: 'Lighthouse Point', summary: 'Early walk up to the lighthouse.', region: 'Eastvale' };
   it('validates required fields, prices and links', () => {
     expect(validate(base)).toEqual([]);
     expect(validate({ ...base, facts: { priceMin: 5, priceMax: 2 } })).toHaveLength(2);
@@ -124,7 +124,7 @@ describe('ideas', () => {
   });
   it('flags duplicates without flagging related places', () => {
     const existing = [{ ...base, id: '1' }];
-    expect(findDuplicates({ ...base, title: 'Lighthouse  inari' }, existing)[0].level).toBe('exact');
+    expect(findDuplicates({ ...base, title: 'Lighthouse  point' }, existing)[0].level).toBe('exact');
     expect(findDuplicates({ ...base, title: 'Eastvale Railway Museum' }, existing)).toEqual([]);
   });
   it('strips markup and unsafe links from imports, leaving unknowns empty', () => {
