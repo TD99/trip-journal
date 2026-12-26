@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Icon, Modal, type IconName } from './bits.tsx';
+import { PageHead } from './PageHead.tsx';
 
 export interface Option { id: string; label: string; count?: number; icon?: IconName }
 
@@ -32,15 +33,12 @@ export function FilterBar({ title, tools, active, onClear, results, children }: 
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div className="page-head">
-        <h1>{title}</h1>
-        <div className="head-tools">
-          <button type="button" className="icon-btn filter-button" aria-haspopup="dialog" aria-label="Filter" title="Filter" onClick={() => setOpen(true)}>
-            <Icon name="filter" size={20} />{active.length > 0 && <span className="count">{active.length}</span>}
-          </button>
-          {tools}
-        </div>
-      </div>
+      <PageHead title={title}>
+        <button type="button" className="icon-btn filter-button" aria-haspopup="dialog" aria-label="Filter" title="Filter" onClick={() => setOpen(true)}>
+          <Icon name="filter" size={20} />{active.length > 0 && <span className="count">{active.length}</span>}
+        </button>
+        {tools}
+      </PageHead>
       {active.length > 0 && (
         <div className="filter-bar">
           {active.map((a) => (

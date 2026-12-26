@@ -8,6 +8,7 @@ import type { Folder } from '../domain/types.ts';
 import { Icon, Modal } from './bits.tsx';
 import { phone } from './native.ts';
 import { Fab } from './Fab.tsx';
+import { PageHead } from './PageHead.tsx';
 
 /**
  * Folders are named and arranged here; only the files inside one are shown by
@@ -26,13 +27,10 @@ export function Files() {
   const narrow = phone();
   return (
     <div className="stack files">
-      <div className="page-head">
-        <h1>Files</h1>
-        <span className="row tight">
-          {id && !narrow && <a className="icon-btn" href={url(id)} target="_blank" rel="noreferrer noopener" aria-label="Open in Drive" title="Open in Drive"><Icon name="out" size={18} /></a>}
-          {canEdit && <Fab label="Edit folders" icon="pen" onClick={() => setEditing(true)} />}
-        </span>
-      </div>
+      <PageHead title="Files">
+        {id && !narrow && <a className="icon-btn" href={url(id)} target="_blank" rel="noreferrer noopener" aria-label="Open in Drive" title="Open in Drive"><Icon name="out" size={18} /></a>}
+        {canEdit && <Fab label="Edit folders" icon="pen" onClick={() => setEditing(true)} />}
+      </PageHead>
       {!folders.length ? <div className="panel empty"><h2>No folders yet</h2></div>
         : narrow ? (
           <ul className="panel folder-list">

@@ -11,6 +11,7 @@ import { decisionLabel } from './Decision.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { Art, CHOICE_LABEL, download, Icon, Popover, Seats } from './bits.tsx';
+import { touch } from './native.ts';
 import { Person } from './Person.tsx';
 
 const VIEWS: { id: Bucket | 'all' | 'mine'; label: string; hint: string }[] = [
@@ -81,13 +82,13 @@ export function Results() {
 
   return (
     <div className="stack">
-      <FilterBar title="Results" active={active} results={list.length} tools={
-        <Popover className="right" button={<span className="btn quiet small">Export</span>}>
-          <button className="pop-item" onClick={() => download(`${file}.md`, 'text/markdown', toMarkdown(exportInput()))}>Readable summary (Markdown)</button>
-          <button className="pop-item" onClick={() => download(`${file}.csv`, 'text/csv', '\ufeff' + toCsv(exportInput()))}>Spreadsheet (CSV)</button>
-          <button className="pop-item" onClick={() => download(`${file}.json`, 'application/json', toJson(exportInput()))}>Data for later planning (JSON)</button>
-        </Popover>
-      } onClear={() => { setCohort('all'); setQ(''); setRegions([]); setCategories([]); }}>
+      <FilterBar title="Results" active={active} results={list.length} tools={!touch() && (
+          <Popover className="right" button={<span className="btn quiet small">Export</span>}>
+            <button className="pop-item" onClick={() => download(`${file}.md`, 'text/markdown', toMarkdown(exportInput()))}>Readable summary (Markdown)</button>
+            <button className="pop-item" onClick={() => download(`${file}.csv`, 'text/csv', '\ufeff' + toCsv(exportInput()))}>Spreadsheet (CSV)</button>
+            <button className="pop-item" onClick={() => download(`${file}.json`, 'application/json', toJson(exportInput()))}>Data for later planning (JSON)</button>
+          </Popover>
+      )} onClear={() => { setCohort('all'); setQ(''); setRegions([]); setCategories([]); }}>
         <input type="search" enterKeyHint="search" aria-label="Search results" placeholder="Search by name or place" value={q} onChange={(ev) => setQ(ev.target.value)} />
         <Tiles label="Count the answers of" selected={[cohort.id]} onToggle={setCohort}
           options={cohorts.map((c) => ({ id: c.id, label: c.label, icon: 'people' as const }))} />

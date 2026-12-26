@@ -143,7 +143,7 @@ textarea { min-height: 96px; resize: vertical; }
 .cover .credit { position: absolute; right: 0.6rem; top: 0.5rem; font-size: 0.65rem; background: #151a3d99; padding: 0 0.4rem; border-radius: 4px; }
 @media (min-width: 672px) { .cover { margin: 0; border-radius: var(--r-sheet); } }
 .trip-cover { margin: 0; border-radius: var(--r-sheet); min-height: 34vh; padding-bottom: 1.25rem; text-decoration: none; }
-.trip-cover h2 { font-size: 2rem; }
+.trip-cover h2 { font-size: 2rem; font-weight: 800; font-stretch: 90%; letter-spacing: -0.02em; }
 .trip-cover p { margin: 0; }
 /* Whatever comes first rides up over the photo. */
 section.cover + * { position: relative; margin-top: -2rem; }
@@ -307,14 +307,14 @@ section.cover + * { position: relative; margin-top: -2rem; }
 .answer .disc { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; transition: transform 0.15s, background-color 0.15s, color 0.15s; }
 .answer .no .disc { background: var(--red); color: #fff; }
 .answer .yes .disc { background: var(--pine); color: #fff; }
-.answer .must .disc { width: 66px; height: 66px; margin-top: -1.65rem; border: 4px solid var(--card); box-sizing: content-box; background: linear-gradient(160deg, #ffc857, #ee9a1f); color: #fff; box-shadow: 0 8px 18px -6px #c77c0acc; }
+.answer .must .disc { width: 66px; height: 66px; margin-top: -1.65rem; border: 4px solid var(--card); box-sizing: content-box; background: linear-gradient(160deg, #ffc857, #ee9a1f); color: #fff; }
 .answer .must svg { fill: currentColor; }
 .answer button:hover .disc { transform: translateY(-3px); }
 .answer button:active .disc { transform: scale(0.9); }
 .answer button[aria-pressed='true'] { color: var(--ink); }
 .answer:has([aria-pressed='true']) button[aria-pressed='false'] .disc { opacity: 0.4; }
 .answer button[aria-pressed='true'] .disc { outline: 3px solid var(--ink); outline-offset: 2px; }
-.answer .must[aria-pressed='true'] .disc { background: var(--plum); box-shadow: 0 8px 18px -6px #7a4f99cc; }
+.answer .must[aria-pressed='true'] .disc { background: var(--plum); }
 .try .answer { position: relative; z-index: 4; }
 .minor { margin-top: 0; display: flex; justify-content: center; gap: 1.5rem; }
 .minor button { display: flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.5rem; border: 0; background: none; color: var(--soft); font-weight: 700; font-size: 0.85rem; }
@@ -366,7 +366,7 @@ section.cover + * { position: relative; margin-top: -2rem; }
   .pile { height: 26rem; }
 }
 
-html:has(dialog[open]:not(.ghost)), html:has(.pop-panel.as-sheet:not(.ghost)) { overflow: hidden; }
+html:has(dialog[open]:not(.ghost)) { overflow: hidden; }
 .modal { overflow: clip; width: 100%; max-width: 100%; max-height: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; }
 .modal[open] { display: flex; align-items: flex-end; justify-content: center; }
 .modal::backdrop { background: #151a3da8; }
@@ -473,7 +473,7 @@ img { -webkit-user-drag: none; }
   html::-webkit-scrollbar { display: none; }
 }
 @media (max-width: 599px) {
-  .modal-grab { display: grid; place-items: center; position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 28px; touch-action: none; }
+  .modal-grab { display: grid; place-items: center; position: absolute; z-index: 4; top: 0; left: 0; right: 0; height: 28px; touch-action: none; }
   .modal-grab i { width: 40px; height: 5px; border-radius: 3px; background: #b9a39b; box-shadow: 0 0 0 1px #fff8; }
 }
 /* Whatever is new on screen fades in: a screen, a switched view, a list. */
@@ -943,18 +943,6 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 }
 
 /* Phones: menus are sheets from the bottom edge, with rows made for thumbs. */
-.pop-box { display: contents; }
-.pop-panel.as-sheet { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; width: 100%; height: 100%; min-width: 0; max-width: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: #151a3da8; box-shadow: none; color: var(--ink); text-align: left; touch-action: none; animation: dim-in var(--move); }
-/* A sheet covers the screen, whichever way its menu would otherwise open. */
-.pop .pop-panel.as-sheet { inset: 0; }
-.pop-panel.as-sheet::backdrop { background: transparent; }
-.pop-panel.as-sheet > .pop-box { position: relative; display: grid; align-content: start; gap: 2px; width: 100%; max-width: 560px; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain; padding: 22px 10px calc(10px + env(safe-area-inset-bottom)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--card); box-shadow: 0 -12px 40px #0b0e2b40; animation: sheet-up var(--move) var(--ease); }
-.pop-panel.as-sheet > .pop-box::before { content: ''; position: absolute; top: 9px; left: 50%; translate: -50% 0; width: 40px; height: 5px; border-radius: 3px; background: #b9a39b; }
-.pop-panel.as-sheet .pop-item { min-height: 54px; font-size: 1.05rem; }
-.pop-panel.as-sheet .pop-note { font-size: 0.9rem; }
-.pop-panel.as-sheet .person-card { width: 100%; }
-.pop-panel.as-sheet.ghost { animation: fade-out 0.18s ease-in forwards !important; }
-.pop-panel.as-sheet.ghost > .pop-box { animation: sheet-down 0.18s ease-in forwards !important; }
 @keyframes sheet-up { from { translate: 0 100%; } }
 /* Only the dimming fades in; the sheet itself stays solid while it rises. */
 @keyframes dim-in { from { background-color: transparent; } }
@@ -967,7 +955,7 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
   .modal-body { overscroll-behavior: none; }
   .modal[open]::backdrop { animation: screen-in var(--move); }
   /* Let go early and it glides back. */
-  .modal-box, .pop-panel.as-sheet > .pop-box { transition: translate var(--move) var(--ease); }
+  .modal-box { transition: translate var(--move) var(--ease); }
   .modal-grab { cursor: grab; }
 }
 
@@ -1016,7 +1004,7 @@ body:has(> .brushes) .app ~ .net { bottom: calc(160px + env(safe-area-inset-bott
 
 /* A trip's cover on its way between the list and the trip. */
 .flight { position: fixed; z-index: 14; pointer-events: none; background: center / cover; overflow: hidden; }
-.flight::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#151a3d00 35%, #151a3de6); }
+.flight > i { position: absolute; inset: 0; }
 
 .trip-cover { -webkit-user-select: none; user-select: none; }
 /* Drained of colour, with the way back on the card itself. */
@@ -1028,7 +1016,7 @@ body:has(> .brushes) .app ~ .net { bottom: calc(160px + env(safe-area-inset-bott
   .app ~ .net, body:has(> .brushes) .app ~ .net { top: calc(env(safe-area-inset-top) + 13px); bottom: auto; justify-content: flex-end; padding-right: 3.9rem; }
   .app ~ .net .net-pill { padding: 0.3rem 0.65rem; font-size: 0.75rem; box-shadow: none; }
 }
-.flight span { position: absolute; z-index: 1; color: #fff; }
+.flight > span { position: absolute; z-index: 1; color: #fff; transform-origin: 0 100%; }
 /* A page a cover has landed on is already there: it does not make an entrance of its own. */
 [data-landed], .page[data-landed] > * { animation: none; }
 
@@ -1059,7 +1047,44 @@ body:has(> .fab) .app:not(:has(.discover.fill)) .page { padding-bottom: 96px; }
 
 /* When the trip is, on its cover. */
 .cover p.when { font: 700 1.15rem var(--display); }
+/* The card's dates are the trip's, only smaller, so one turns into the other. */
+.trip-cover p { font: 700 1rem var(--display); }
 .when-notes { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .when-notes li { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: #ffffff2e; backdrop-filter: blur(8px); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
 
 .waiting thead th { white-space: nowrap; }
+
+/* A page's title and tools, up in the bar. */
+.bar-slot { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; animation: screen-in var(--move) ease-out; }
+.bar-slot h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-slot .head-tools { flex: none; display: flex; align-items: center; gap: 0.4rem; }
+/* The narrowest phones give up the avatar where the page's tools need its room; Home still has it. */
+@media (max-width: 359px) {
+  .bar-slot h1 { font-size: 1.15rem; }
+  .top:has(.bar-slot .segment) .user { display: none; }
+}
+
+/* Menus as sheets: the same sheet, with rows made for a thumb. */
+.menu-host { display: contents; }
+.modal { font: 400 1rem/1.5 var(--body); color: var(--ink); text-align: left; white-space: normal; }
+.menu-sheet { display: grid; gap: 2px; margin: 0 -10px; }
+.menu-sheet .pop-item { min-height: 54px; font-size: 1.05rem; }
+.menu-sheet .pop-item.go > svg { margin-left: 0; color: inherit; }
+.menu-sheet .pop-note { font-size: 0.9rem; }
+.menu-sheet .person-card { width: 100%; }
+
+/* A sheet's title stays while the rest scrolls beneath it. */
+.modal-body { display: flex; flex-direction: column; }
+.modal-body > * { flex: none; }
+.modal-body > h2 { position: sticky; z-index: 3; top: -1.25rem; margin: -1.25rem -1.25rem -0.5rem; padding: 1.25rem 4rem 0.5rem 1.25rem; background: var(--card); }
+
+/* Phones close a sheet by pulling it down, tapping beside it or going back. The button stays for keyboards and screen readers. */
+@media (max-width: 599px) {
+  .modal-close:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); box-shadow: none; }
+  /* Room above the pinned title for the handle. */
+  .modal-body > h2 { padding: 1.9rem 1.25rem 0.5rem; }
+}
+
+/* Date fields have a width of their own that would otherwise push into the next column. */
+.grid2 > * { min-width: 0; }
+input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-appearance: none; appearance: none; }

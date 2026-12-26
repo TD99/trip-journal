@@ -28,13 +28,12 @@ export function Discover() {
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
   return (
     <div className={`stack tight discover ${view === 'swipe' && !away ? 'fill' : ''}`}>
-      <Filters filter={filter} onChange={setFilter} tools={<>
-        <div className="segment compact" role="group" aria-label="Discover view">
-          <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
-          <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
-        </div>
-        {canEdit && view === 'list' && <Fab label="Add idea" onClick={() => navigate(`/t/${trip.id}/idea/new`)} />}
-      </>} />
+      <Filters filter={filter} onChange={setFilter}
+        tools={canEdit && view === 'list' && <Fab label="Add idea" onClick={() => navigate(`/t/${trip.id}/idea/new`)} />} />
+      <div className="segment" role="group" aria-label="Discover view">
+        <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
+        <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
+      </div>
       <div className="swap" key={view}>{view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}</div>
     </div>
   );
