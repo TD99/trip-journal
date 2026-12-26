@@ -8,8 +8,8 @@ const commons = (path: string, file: string) => ({
   page: `https://commons.wikimedia.org/wiki/File:${file}`,
 });
 const POSTCARDS = [
-  { title: 'Climb to the pagoda', place: 'Northport', credit: 'reggiepen, CC BY 2.0', ...commons('6/66', 'Chuurei-tou_Northport_17025277650_c59733d6ba_o.jpg') },
-  { title: 'Walk the red gates', place: 'Eastvale', credit: 'Basile Morin, CC BY-SA 4.0', ...commons('0/0e', 'Torii_path_with_lantern_at_Lighthouse_Inari_Taisha_Shrine%2C_Eastvale%2C_Alps.jpg') },
+  { title: 'Walk on a mirror', place: 'Bolivia', credit: 'Christopher Crouzet, CC BY-SA 4.0', ...commons('8/8e', 'Reflection_on_the_Salar_de_Uyuni%2C_bolivia.jpg') },
+  { title: 'Look down the fjord', place: 'Norway', credit: 'Ximonic, CC BY-SA 3.0', ...commons('2/2b', 'Geirangerfjord_from_%C3%98rnesvingen%2C_2013_June.jpg') },
   { title: 'Wake up above Machu Picchu', place: 'Peru', credit: 'Diego Delso, CC BY-SA 4.0', ...commons('7/71', 'Machu_Picchu%2C_Per%C3%BA%2C_2015-07-30%2C_DD_47.JPG') },
   { title: 'Chase the Matterhorn', place: 'Switzerland', credit: 'Liridon, CC BY-SA 4.0', ...commons('2/21', 'Matterhorn%2C_March_2019_%2801%29.jpg') },
 ];
