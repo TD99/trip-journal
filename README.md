@@ -56,8 +56,9 @@ A preview uses the production database, under the same sign-in and rules as the 
 | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Printed by the script |
 | `SITE_URL`, `VITE_CUSTOM_DOMAIN` | `production` only; the custom domain is optional |
 
-4. Previews are off until the repository variable `PREVIEWS` is `true`.
-5. For a custom domain, also add `https://<domain>/__/auth/handler` as an authorised redirect URI of the OAuth web client.
+4. So that release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents** and **Pull requests** (read and write), install it on this repository, then set the repository variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`.
+5. Previews are off until the repository variable `PREVIEWS` is `true`.
+6. For a custom domain, also add `https://<domain>/__/auth/handler` as an authorised redirect URI of the OAuth web client.
 
 ## Trip data
 
