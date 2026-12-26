@@ -276,7 +276,7 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed, 
       {stamp && <Stamp choice={stamp} strength={stampOpacity} />}
       <Art idea={item}>
         <CardTags tags={[item.region, categoryLabel(item.category)].filter(Boolean)}>
-          {source && <a className="tag source" href={source} target="_blank" rel="noreferrer noopener"><Icon name="out" size={13} />{host(source)}</a>}
+          {source && <a className="tag source" href={source} target="_blank" rel="noreferrer noopener"><Icon name="out" size={13} /><span>{host(source)}</span></a>}
         </CardTags>
       </Art>
       <div className="info">

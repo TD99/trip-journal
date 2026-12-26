@@ -1,0 +1,100 @@
+// The launch screen of a phone or tablet. It stays until the app knows who this is, and,
+// where a newer version is waiting, until that one has taken over and reloaded the page.
+
+/** Long enough to ask the server; a slow network never holds the app back. */
+const ASK = 2000;
+/** An update that has not taken over by now is left to finish in the background. */
+const INSTALL = 20_000;
+
+/** How far the files of the newer version have arrived, 0 to 1, as far as the page can see. */
+async function arriving(): Promise<() => Promise<number>> {
+  // The new worker's own list of files; what is not stored yet is what it has to fetch.
+  const script = await (await fetch('/sw.js', { cache: 'no-store' })).text();
+  const wanted = [...script.matchAll(/url:"([^"]+)",revision:(null|"[^"]*")/g)]
+    .map(([, url, revision]) => new URL(revision === 'null' ? url : `${url}?__WB_REVISION__=${revision.slice(1, -1)}`, location.origin + '/').href);
+  const missing = async () => {
+    const names = (await caches.keys()).filter((n) => n.includes('precache'));
+    const stored = new Set((await Promise.all(names.map(async (n) => (await (await caches.open(n)).keys()).map((r) => r.url)))).flat());
+    return wanted.filter((url) => !stored.has(url)).length;
+  };
+  const all = await missing();
+  return async () => (all ? 1 - (await missing()) / all : 1);
+}
+
+/** Percent per second the ring may move: a quick update is still seen to fill. */
+const PACE = 70;
+
+/** Fills the ring from nothing while the update installs, then reloads into it. Returns only if that will not happen. */
+async function install(splash: HTMLElement, { registration, old }: Update) {
+  let shown = 0, target = 0;
+  const draw = () => {
+    splash.style.setProperty('--done', shown.toFixed(2));
+    splash.classList.toggle('empty', shown < 0.5);
+  };
+  draw();
+  // The ring arrives empty before it starts to fill.
+  await wait(350);
+  const part = await arriving().catch(() => null);
+  const began = Date.now();
+  let last = began;
+  while (Date.now() < began + INSTALL) {
+    const now = Date.now();
+    // Looked up afresh each time: the registration knows which worker has got how far.
+    const next = registration.installing ?? registration.waiting;
+    const active = registration.active;
+    // Nothing on its way and the same worker still in charge: the install failed.
+    if (!next && active === old) return;
+    // Fetching is nearly all of it; taking over is the rest. A slow file never looks like a standstill.
+    const real = !next && active?.state === 'activated' ? 100
+      : next?.state === 'installing' ? 90 * (part ? await part().catch(() => 0) : 0)
+      : 94;
+    target = Math.max(target, real, Math.min(85, (now - began) / 250));
+    // Quick while far behind, easing as it closes in.
+    const seconds = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    shown = Math.min(target, shown + Math.min(PACE, (target - shown) * 5 + 8) * seconds);
+    draw();
+    if (shown >= 100) {
+      splash.classList.add('complete');
+      // Long enough to see the ring close.
+      await wait(550);
+      location.reload();
+      await wait(INSTALL);
+      return;
+    }
+    await wait(16);
+  }
+}
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+/** A newer version on its way: where it is registered, and the worker it replaces. */
+interface Update { registration: ServiceWorkerRegistration; old: ServiceWorker }
+
+/** The update waiting to be taken, if there is one. A first visit has nothing to update. */
+async function newer(): Promise<Update | null> {
+  if (!navigator.onLine || !navigator.serviceWorker?.controller) return null;
+  const old = navigator.serviceWorker.controller;
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) return null;
+  await Promise.race([registration.update(), wait(ASK)]);
+  const pending = registration.installing || registration.waiting || (registration.active && registration.active !== old);
+  return pending ? { registration, old } : null;
+}
+
+// Asked at once, so it costs no time on top of signing in.
+const found = document.getElementById('splash') ? newer().catch(() => null) : Promise.resolve(null);
+
+export async function dismissSplash() {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  // A computer shows no splash and waits for nothing.
+  const update = getComputedStyle(splash).display === 'none' ? null : await found;
+  if (update) {
+    splash.classList.add('updating');
+    splash.setAttribute('aria-label', 'Updating Trip Journal');
+    await install(splash, update);
+  }
+  splash.classList.add('out');
+  setTimeout(() => splash.remove(), 400);
+}

@@ -26,16 +26,12 @@ import { useKeepOffline } from '../data/offline.ts';
 import { Offline } from './Offline.tsx';
 import { NewTrip } from './NewTrip.tsx';
 import { useTripMorph } from './tripMorph.ts';
+import { dismissSplash } from './splash.ts';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   useEffect(() => onAuthStateChanged(auth, setUser), []);
-  useEffect(() => {
-    const splash = document.getElementById('splash');
-    if ((user === undefined && !misconfigured) || !splash) return;
-    splash.classList.add('out');
-    setTimeout(() => splash.remove(), 400);
-  }, [user]);
+  useEffect(() => { if (user !== undefined || misconfigured) void dismissSplash(); }, [user]);
   if (misconfigured) return <main className="page empty"><h1>Not set up yet</h1><p>This build has no Firebase project configured. See the README.</p></main>;
   // On a phone this waits behind the splash.
   if (user === undefined) return <Loading />;
@@ -82,6 +78,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
       <BlossomSetting />
       <button className="pop-item" onClick={clearStorage}>Clear offline data</button>
       <button className="pop-item" onClick={signOut}>Sign out</button>
+      <small className="app-version">Version {__APP_VERSION__}</small>
     </Popover>
   );
 }
