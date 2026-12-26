@@ -30,8 +30,15 @@ import { useTripMorph } from './tripMorph.ts';
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(() => {
+    const splash = document.getElementById('splash');
+    if ((user === undefined && !misconfigured) || !splash) return;
+    splash.classList.add('out');
+    setTimeout(() => splash.remove(), 400);
+  }, [user]);
   if (misconfigured) return <main className="page empty"><h1>Not set up yet</h1><p>This build has no Firebase project configured. See the README.</p></main>;
-  if (user === undefined) return <Loading />;
+  // The splash is still up while we learn who this is.
+  if (user === undefined) return null;
   if (!user?.email) return <><Landing /><Offline /></>;
   const email = user.email.toLowerCase();
   return (
