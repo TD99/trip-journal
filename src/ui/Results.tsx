@@ -31,7 +31,7 @@ const Bar = ({ value, of }: { value: number; of: number }) => <i className="bar"
 const MAIN: (typeof VIEWS)[number]['id'][] = ['top', 'must', 'split', 'mine'];
 
 export function Results() {
-  const { trip, me, members, names, availability, cards, ballots, notes, decisions, now } = useTrip();
+  const { trip, me, members, allMembers, names, availability, cards, ballots, notes, decisions, now } = useTrip();
   const [cohortId, setCohort] = useState('all');
   const [view, setView] = useState<(typeof VIEWS)[number]['id']>('top');
   const [q, setQ] = useState('');
@@ -75,7 +75,7 @@ export function Results() {
   const podium = (view === 'top' || view === 'must') && !q && !picked.length && !categories.length && list.length >= 3 ? 3 : 0;
   const open = (id: string) => `/t/${trip.id}/idea/${id}`;
   const show = (v: typeof view) => { setView(v); setShown(40); };
-  const seats = (r: ItemResult) => <Seats ids={cohort.ids} names={names} state={(id) => r.byMember[id]} label={CHOICE_LABEL} />;
+  const seats = (r: ItemResult) => <Seats ids={cohort.ids} names={names} people={allMembers} state={(id) => r.byMember[id]} label={CHOICE_LABEL} />;
   const status = (r: ItemResult) => (decisions[r.ideaId] ? decisionLabel(decisions[r.ideaId]) : null) ?? (inBucket(r, 'agreed') ? 'Agreed' : inBucket(r, 'split') ? 'Split' : r.stale > 0 ? 'Changed since answered' : !r.ready ? 'Provisional' : '');
   const counts = (r: ItemResult) => `${r.positive} of ${e} for it${r.must ? `, ${r.must} must-do` : ''}${r.no ? `, ${r.no} no` : ''}${r.skip ? `, ${r.skip} skipped` : ''}${r.unanswered ? `, ${r.unanswered} not answered` : ''}`;
   const file = `${trip.name}-results`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
