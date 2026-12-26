@@ -1,5 +1,5 @@
 // /install: how to put the app on this device. Open to anyone, signed in or not.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from './bits.tsx';
 import { device, useInstall, useInstalled, type Device } from './native.ts';
 import { dismissSplash } from './splash.ts';
@@ -80,6 +80,30 @@ export function Install() {
     return () => clearTimeout(timer);
   }, [go, how]);
 
+  // The drawing gives up size before the page asks anyone to scroll.
+  const page = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const main = page.current!;
+    const fit = () => {
+      const mock = main.querySelector<HTMLElement>('.mock')!;
+      mock.style.zoom = '';
+      const over = main.getBoundingClientRect().height - innerHeight;
+      if (over <= 0) return;
+      const full = Number(getComputedStyle(mock).zoom) || 1;
+      const tall = mock.getBoundingClientRect().height;
+      // Side by side, shrinking past the height of the steps would gain nothing.
+      const beside = matchMedia('(min-width: 860px)').matches ? main.querySelector<HTMLElement>('.ins-guide')?.offsetHeight ?? 0 : 0;
+      // Below about half size the drawing says nothing, so from there the page scrolls after all.
+      mock.style.zoom = String(Math.max(0.4, full * Math.min(tall, Math.max(tall - over, beside)) / tall));
+    };
+    // The words above and below change height with the fonts, the step and the screen.
+    const watch = new ResizeObserver(fit);
+    main.querySelectorAll('.ins-pitch, .ins-guide').forEach((el) => watch.observe(el));
+    addEventListener('resize', fit);
+    fit();
+    return () => { watch.disconnect(); removeEventListener('resize', fit); };
+  }, [on, phase]);
+
   // The picture walks through the steps by itself; a tap on one holds it there.
   const [held, setHeld] = useState(false);
   useEffect(() => {
@@ -125,7 +149,7 @@ export function Install() {
   });
 
   return (
-    <main className="ins">
+    <main className="ins" ref={page}>
       <header className="ins-hero">
         <div className="ins-wrap ins-pitch">
           <p className="ins-brand">{APP_ICON}Trip Journal</p>
