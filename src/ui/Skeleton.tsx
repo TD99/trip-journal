@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { loadWithoutSaved, withoutSaved } from '../data/firebase.ts';
 import { loading } from '../data/sync.ts';
+import { Modal } from './bits.tsx';
 
 const Box = ({ h, w, r, className = '' }: { h: number; w?: number | string; r?: number; className?: string }) =>
   <i className={`sk ${className}`} style={{ height: h, width: w, borderRadius: r }} />;
@@ -74,15 +75,18 @@ function Stuck() {
     }, PATIENCE);
     return () => { gone = true; clearTimeout(wait); };
   }, []);
-  if (!report) return null;
+  const [closed, setClosed] = useState(false);
+  if (!report || closed) return null;
   return (
-    <div className="panel stack stuck" role="alert">
-      <h2>This is taking too long</h2>
-      <p>Still waiting for {report.step}.</p>
-      <button type="button" className="btn solid block" onClick={() => location.reload()}>Try again</button>
-      {!withoutSaved && <button type="button" className="btn block" onClick={loadWithoutSaved}>Load without saved data</button>}
-      <small>Version {__APP_VERSION__} · server {report.server}{withoutSaved ? ' · without saved data' : ''}</small>
-    </div>
+    <Modal label="This is taking too long" focus=".ask-yes" onClose={() => setClosed(true)}>
+      <div className="ask stuck">
+        <h2>This is taking too long</h2>
+        <button type="button" className="btn ask-yes" onClick={() => location.reload()}>Try again</button>
+        {!withoutSaved && <button type="button" className="btn quiet" onClick={loadWithoutSaved}>Try without saved data</button>}
+        {/* For whoever is asked to help: a screenshot says where it hangs. */}
+        <small>{[report.step, `server ${report.server}`, __APP_VERSION__].join(' · ')}</small>
+      </div>
+    </Modal>
   );
 }
 
