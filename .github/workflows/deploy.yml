@@ -30,6 +30,12 @@ jobs:
       name: production
       url: ${{ vars.SITE_URL }}
     steps:
+      # Said up front and in words, not by whichever step trips over it.
+      - name: Check the deploy identity
+        if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || vars.GCP_SERVICE_ACCOUNT == ''
+        run: |
+          echo "::error::The production environment has no deploy identity yet. Run scripts/setup-deploy-identity.sh and add GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT (README, 'Set up hosting once'), then re-run this job."
+          exit 1
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
