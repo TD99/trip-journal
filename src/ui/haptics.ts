@@ -10,7 +10,7 @@ export function buzz(feel: Feel) {
 /** Every control answers a tap; the three votes each feel different. */
 export function listenForTaps() {
   addEventListener('click', (e) => {
-    const el = (e.target as Element).closest?.('button:not(:disabled), a.tab, a.pop-item, summary, input[type="checkbox"]');
+    const el = (e.target as Element).closest?.('button:not(:disabled), a[href], summary, input[type="checkbox"]');
     if (!el) return;
     const vote = el.closest('.answer') && (['yes', 'no', 'must'] as const).find((c) => el.classList.contains(c));
     buzz(vote || 'tap');
