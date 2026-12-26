@@ -1152,6 +1152,8 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 .ins-how { position: relative; padding-bottom: 1.5rem; }
 .ins-card { display: grid; gap: 1.5rem; }
 .ins > .ins-ground { flex: none; width: 100%; margin: auto 0 -1px; fill: var(--pine); }
+/* The hills follow the height of the screen, not only its width. */
+.ins .hills { height: clamp(28px, 7dvh, 128px); }
 .ins-guide { display: grid; gap: 1rem; align-content: center; justify-items: start; min-width: 0; }
 .ins-guide .segment, .ins-guide .install-steps { width: 100%; }
 .ins-show { position: relative; display: grid; place-items: center; min-width: 0; padding-block: 1rem; animation: ins-rise 0.7s var(--ease) backwards; }
@@ -1290,6 +1292,27 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
   .install-steps button { padding: 0.45rem 0.6rem; }
   .install-steps button:not([aria-current]) small { display: none; }
   .ins-code { display: none; }
+}
+
+/* A short screen: everything draws closer together so that nothing has to be scrolled to. */
+@media (max-height: 760px) {
+  .ins-hero { padding-top: calc(0.75rem + env(safe-area-inset-top)); }
+  .ins-hero .hills { margin-top: 0.5rem; }
+  .ins-pitch { gap: 0.5rem; }
+  .ins-pitch h1 { font-size: clamp(2rem, min(9vw, 7dvh), 3.5rem); }
+  .ins-brand img { width: 28px; height: 28px; }
+  .btn.ins-cta { min-height: 48px; }
+  .ins h2 { font-size: 1.6rem; }
+  .ins-how { padding-bottom: 0.5rem; }
+  .ins-card { padding-top: 0.5rem; }
+  .ins-guide { gap: 0.5rem; }
+  .ins-show { padding-block: 0; }
+  .install-steps button { padding-block: 0.4rem; }
+  .ins-code { padding-top: 0.5rem; }
+  .ins-code svg { width: 80px; height: 80px; }
+}
+@media (max-height: 680px) {
+  .ins-pitch > p:not(.ins-brand, .install-warn, .ins-status) { display: none; }
 }
 
 /* Narrow bars keep the icon and the count. */
