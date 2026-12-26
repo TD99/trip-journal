@@ -75,10 +75,9 @@ function Stuck() {
     }, PATIENCE);
     return () => { gone = true; clearTimeout(wait); };
   }, []);
-  const [closed, setClosed] = useState(false);
-  if (!report || closed) return null;
+  if (!report) return null;
   return (
-    <Modal label="This is taking too long" focus=".ask-yes" onClose={() => setClosed(true)}>
+    <Modal label="This is taking too long" focus=".ask-yes">
       <div className="ask stuck">
         <h2>This is taking too long</h2>
         <button type="button" className="btn ask-yes" onClick={() => location.reload()}>Try again</button>
