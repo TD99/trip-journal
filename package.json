@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "test:rules": "firebase emulators:exec --only firestore --project demo-journal \"vitest run tests\"",
+    "prepare": "git config core.hooksPath .githooks",
     "typecheck": "tsc --noEmit",
     "check:private": "node scripts/check-private.mjs",
     "check": "npm run check:private && npm run typecheck && npm test && npm run build"
