@@ -270,7 +270,8 @@ export function AnswerBar({ value, onPick }: { value?: Choice; onPick: (c: Choic
 }
 
 /** A sheet from the bottom on phones, a centred card on wide screens. */
-export function Modal({ label, onClose, footer, focus, children }: { label: string; onClose: () => void; footer?: ReactNode; focus?: string; children: ReactNode }) {
+/** Without `onClose` it cannot be put away: it goes when whoever showed it says so. */
+export function Modal({ label, onClose, footer, focus, children }: { label: string; onClose?: () => void; footer?: ReactNode; focus?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useExit(ref);
   useEffect(() => {
@@ -284,17 +285,21 @@ export function Modal({ label, onClose, footer, focus, children }: { label: stri
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
-  useEffect(() => pullToDismiss(box.current!, () => close.current()), []);
+  useEffect(() => (close.current ? pullToDismiss(box.current!, () => close.current?.()) : undefined), []);
   // A drag that starts inside, say selecting text, must not close it when it ends on the backdrop.
   const outside = useRef(false);
   return (
     <dialog ref={ref} className="modal" aria-label={label} tabIndex={-1}
       onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
-      onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onClick={(e) => { if (outside.current && e.target === e.currentTarget) onClose(); }}>
+      // Stops Escape and the phone's back gesture as well.
+      {...(onClose ? {} : { closedby: 'none' })}
+      onCancel={(e) => { e.preventDefault(); onClose?.(); }}
+      onClick={(e) => { if (outside.current && e.target === e.currentTarget) onClose?.(); }}>
       <div className="modal-box" ref={box}>
-        <div className="modal-grab" aria-hidden="true"><i /></div>
-        <button type="button" className="icon-btn modal-close" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
+        {onClose && <>
+          <div className="modal-grab" aria-hidden="true"><i /></div>
+          <button type="button" className="icon-btn modal-close" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
+        </>}
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
