@@ -217,17 +217,18 @@ function Code({ link }: { link: string }) {
 
 const APP_ICON = <img src="/icon.svg" alt="" />;
 
-/** The trip's cover: Fuji behind a red gate, with the sun coming up. */
+/** A made-up trip's cover: a boat on the water below two hills, with the sun coming up. */
 const VIEW = (
   <svg className="mock-pic" viewBox="0 0 200 180" preserveAspectRatio="xMidYMax slice">
     <defs><linearGradient id="mock-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7f9fe0" /><stop offset="1" stopColor="#f8d3c9" /></linearGradient></defs>
     <rect width="200" height="180" fill="url(#mock-sky)" />
     <circle className="mock-sun" cx="146" cy="62" r="19" fill="#f2b033" />
-    <path d="M22 152 82 68q9-9 18 0l60 84Z" fill="#3c4a86" />
-    <path d="M82 68q9-9 18 0l15 21-10-4-8 9-8-9-9 8-8-5Z" fill="#fffaf7" />
-    <path d="M0 146q50-30 104-8t96-12v54H0Z" fill="#2b6e5f" />
-    <path d="M0 164q60-22 120-4t80-6v26H0Z" fill="#1f5a4a" />
-    <path d="M28 132h46M33 141h36M39 133v38M63 133v38" stroke="#c9332f" strokeWidth="6" strokeLinecap="round" />
+    <path d="M0 140 58 82q8-8 16 0l58 58Z" fill="#2b6e5f" />
+    <path d="M70 140 128 98q7-5 14 0l58 42Z" fill="#1f5a4a" />
+    <path d="M0 138h200v42H0Z" fill="#3c4a86" />
+    <path d="M112 156h26M42 168h34M152 170h22" stroke="#fffaf766" strokeWidth="3" strokeLinecap="round" />
+    <path d="M58 118v32h-22ZM62 126v24h16Z" fill="#fffaf7" />
+    <path d="M32 152h52l-9 10H42Z" fill="#c9332f" />
   </svg>
 );
 
@@ -259,8 +260,8 @@ function Mock({ device: kind, scene, progress }: { device: Device; scene: Scene 
           )}
           <div className="mock-content">
             {VIEW}
-            <strong>Sample trip</strong>
-            <span className="mock-who"><b /><b /><b /><b />22 Aug – 19 Sept</span>
+            <strong>Summer trip</strong>
+            <span className="mock-who"><b /><b /><b /><b />12 days</span>
             <em>Swipe the ideas</em>
           </div>
           {kind === 'iphone' && (
