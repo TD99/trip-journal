@@ -53,4 +53,7 @@ export const forgetWaiting = () => set({ waiting: [] });
 export const notify = (text: string, tone: Notice['tone'] = 'good') => set({ notice: { id: ++notices, text, tone } });
 export const reportError = (message: string) => notify(message, 'bad');
 export const clearNotice = () => set({ notice: null });
+/** What the loading screen is still waiting for, to name it if that takes too long. */
+export const loading = { step: 'your sign-in' };
+
 export const useSync = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);

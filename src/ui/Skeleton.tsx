@@ -1,4 +1,7 @@
 // What a screen looks like before its data arrives: the same shapes, in the same places, so nothing jumps when it does.
+import { useEffect, useState } from 'react';
+import { loadWithoutSaved, withoutSaved } from '../data/firebase.ts';
+import { loading } from '../data/sync.ts';
 
 const Box = ({ h, w, r, className = '' }: { h: number; w?: number | string; r?: number; className?: string }) =>
   <i className={`sk ${className}`} style={{ height: h, width: w, borderRadius: r }} />;
@@ -56,17 +59,45 @@ function Results() {
 
 const SCREENS: Record<string, () => React.ReactNode> = { calendar: Calendar, discover: Discover, results: Results };
 
+const PATIENCE = 10_000;
+
+/** Waiting this long is not normal: say what for, and give a way on. */
+function Stuck() {
+  const [report, setReport] = useState<{ step: string; server: string } | null>(null);
+  useEffect(() => {
+    let gone = false;
+    const wait = setTimeout(async () => {
+      const server = !navigator.onLine ? 'offline'
+        : await fetch('https://firestore.googleapis.com/', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(5000) })
+          .then(() => 'reachable', () => 'not reachable');
+      if (!gone) setReport({ step: loading.step, server });
+    }, PATIENCE);
+    return () => { gone = true; clearTimeout(wait); };
+  }, []);
+  if (!report) return null;
+  return (
+    <div className="panel stack stuck" role="alert">
+      <h2>This is taking too long</h2>
+      <p>Still waiting for {report.step}.</p>
+      <button type="button" className="btn solid block" onClick={() => location.reload()}>Try again</button>
+      {!withoutSaved && <button type="button" className="btn block" onClick={loadWithoutSaved}>Load without saved data</button>}
+      <small>Version {__APP_VERSION__} · server {report.server}{withoutSaved ? ' · without saved data' : ''}</small>
+    </div>
+  );
+}
+
 /** Picks the shape from the address, since nothing else is known yet. */
 export function Skeleton() {
   const [, kind, , screen = ''] = location.pathname.split('/');
   const status = <p className="sr" role="status">Loading</p>;
   if (kind !== 't') {
-    return <main className="page stack sk-screen">{status}<div aria-hidden="true" className="stack">{head}<Box h={170} r={28} /><Box h={170} r={28} /></div></main>;
+    return <main className="page stack sk-screen">{status}<Stuck /><div aria-hidden="true" className="stack">{head}<Box h={170} r={28} /><Box h={170} r={28} /></div></main>;
   }
   const Screen = SCREENS[screen] ?? Home;
   return (
     <div className="app sk-screen">
       {status}
+      <Stuck />
       <header className="top" aria-hidden="true"><Box h={26} w={140} /><Box h={32} w={32} r={99} /></header>
       <main className="page" aria-hidden="true"><Screen /></main>
       <div className="tabs" aria-hidden="true">
