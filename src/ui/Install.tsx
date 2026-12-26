@@ -244,7 +244,8 @@ function Mock({ device: kind, scene, progress }: { device: Device; scene: Scene 
           {Array.from({ length: phone ? 11 : 4 }, (_, i) => <i key={i} />)}
           <span className="mock-app">
             {APP_ICON}
-            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100" /></svg>
+            {/* Follows the icon's own rounded square, starting at the top. */}
+            <svg viewBox="0 0 100 100"><path d="M50 4H69A27 27 0 0 1 96 31V69A27 27 0 0 1 69 96H31A27 27 0 0 1 4 69V31A27 27 0 0 1 31 4Z" pathLength="100" /></svg>
             <em><Icon name="check" size={12} /></em>
             <small>Trips</small>
             {scene === 'done' && <span className="mock-petals">{Array.from({ length: 8 }, (_, i) => <u key={i} style={{ '--a': `${i * 45 + 20}deg` } as CSSProperties} />)}</span>}
