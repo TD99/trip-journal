@@ -149,7 +149,6 @@ export function Install() {
                   </li>
                 ))}
               </ol>
-              {direct && <button type="button" className="btn solid block" onClick={start}><Icon name="install" size={20} />Install app</button>}
           {scan && <Code link={`${location.origin}/install`} />}
         </div>
         )}

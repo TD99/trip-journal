@@ -1155,7 +1155,6 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 .ins-guide { display: grid; gap: 1rem; align-content: center; justify-items: start; min-width: 0; }
 .ins-guide .segment, .ins-guide .install-steps { width: 100%; }
 .ins-show { position: relative; display: grid; place-items: center; min-width: 0; padding-block: 1rem; }
-.ins-show::before { content: ''; position: absolute; z-index: -1; width: min(100%, 30rem); aspect-ratio: 1; border-radius: 50%; background: var(--red); }
 .ins-code { margin: 0; width: 100%; display: flex; align-items: center; gap: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
 .ins-code svg { flex: none; width: 108px; height: 108px; fill: var(--ink); background: #fff; border-radius: 10px; }
 .ins-code figcaption { display: grid; color: var(--soft); }
@@ -1248,11 +1247,8 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 .mock.computer .mock-app small { display: none; }
 
 @media (min-width: 860px) {
-  .ins-card { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 4rem; align-items: start; }
-  .ins-guide { padding-top: 3rem; align-content: start; }
-  .ins-show { min-height: 34rem; margin-top: -4.5rem; }
+  .ins-card { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 4rem; align-items: center; padding-top: 2rem; }
   .ins-card.alone { grid-template-columns: minmax(0, 1fr); }
-  .alone .ins-show { min-height: 0; margin-top: 0; }
 }
 .mock-title span { transition: opacity 0.3s; }
 .mock:is(.at-home, .at-installing, .at-done) .mock-title span { opacity: 0; }
@@ -1264,7 +1260,7 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
   .ins-card { gap: 0.75rem; }
   .ins-guide { gap: 0.5rem; }
   .ins-guide h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .ins-show { order: -1; padding-block: 0; margin-top: -1.5rem; }
+  .ins-show { order: -1; padding-block: 0; }
   .mock:not(.computer) { zoom: 0.72; }
   .install-steps button { padding: 0.45rem 0.6rem; }
   .install-steps button:not([aria-current]) small { display: none; }
