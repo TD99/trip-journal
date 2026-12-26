@@ -16,7 +16,7 @@ const ANSWER: Record<string, string> = { coming: 'coming', maybe: 'maybe coming'
 const DAY: Record<string, string> = { yes: 'free', maybe: 'flexible', no: 'can’t' };
 const FIELD: Record<string, string> = {
   title: 'Title', summary: 'Description', category: 'Category', region: 'Area', sources: 'Links', route: 'Route', text: 'Text',
-  windowStart: 'First day', windowEnd: 'Last day', name: 'Name', description: 'Description', countries: 'Countries', timezone: 'Timezone', decisionsOpen: 'Group decisions',
+  windowStart: 'First day', windowEnd: 'Last day', name: 'Name', description: 'Description', countries: 'Countries', timezone: 'Timezone', decisionsOpen: 'Group decisions', deleted: 'Deleted',
   role: 'Role', rsvp: 'Coming', decision: 'Group decision', signInEmail: 'Sign-in email', status: 'Status', tags: 'Tags',
   'image.url': 'Photo', 'image.credit': 'Photo credit', 'cover.image': 'Cover photo', 'cover.accent': 'Cover colour',
   'facts.priceMin': 'Price from', 'facts.priceMax': 'Price to', 'facts.currency': 'Currency', 'facts.durationHours': 'Hours needed',
@@ -50,7 +50,7 @@ export function useSentence() {
     switch (e.kind) {
       case 'idea': return `${{ add: 'added', edit: 'edited', remove: 'removed', restore: 'restored' }[e.action]} ${e.label}`;
       case 'route': return restored ? 'brought back an earlier route' : 'changed the route';
-      case 'trip': return e.action === 'add' ? `started ${e.label || trip.name}` : restored ? 'brought back earlier trip details' : 'changed the trip details';
+      case 'trip': return e.after && 'deleted' in e.after ? (e.after.deleted ? 'deleted the trip' : 'restored the trip') : e.action === 'add' ? `started ${e.label || trip.name}` : restored ? 'brought back earlier trip details' : 'changed the trip details';
       case 'planning': return restored ? 'brought back earlier planning notes' : 'edited the planning notes';
       case 'decision': {
         const next = DECISIONS.find((d) => d.id === (e.after?.decision ?? null))!;

@@ -20,10 +20,18 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallbackDenylist: [/^\/__/],
+        // Photos are fetched with CORS: an opaque copy would be counted as megabytes each against the storage quota.
         runtimeCaching: [{
-          urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org',
+          urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org',
           handler: 'CacheFirst',
-          options: { cacheName: 'trip-photos', expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 60 }, cacheableResponse: { statuses: [0, 200] } },
+          options: {
+            cacheName: 'photos', fetchOptions: { mode: 'cors', credentials: 'omit' },
+            expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 90, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] },
+          },
+        }, {
+          urlPattern: ({ request }) => request.destination === 'image',
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'other-images', expiration: { maxEntries: 30, purgeOnQuotaError: true } },
         }],
       },
     }),
