@@ -1426,6 +1426,7 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 .folks li.waiting { --answer: #b9b6bd; }
 .folks li.waiting .face { filter: grayscale(1); opacity: 0.6; }
 
-.stuck { position: fixed; z-index: 30; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); width: min(calc(100vw - 1.5rem), 420px); border: 1px solid var(--line); box-shadow: 0 12px 32px -12px #232a5c59; animation: toast-in var(--move) var(--ease); }
-.stuck h2, .stuck p { margin: 0; }
-.stuck small { color: var(--soft); }
+.stuck { gap: 0.6rem; padding-top: 0.5rem; }
+.stuck h2 { margin: 0.6rem 0 0.9rem; }
+.stuck .btn { min-height: 52px; }
+.stuck small { margin-top: 0.5rem; font-size: 0.72rem; color: var(--soft); opacity: 0.8; text-wrap: balance; }
