@@ -37,7 +37,7 @@ const Unfold = ({ open, children }: { open: boolean; children: ReactNode }) => (
 );
 
 const STEPS = [
-  { icon: 'people', label: 'Signed in' },
+  { icon: 'people', label: 'Joined' },
   { icon: 'ticket', label: 'Coming?' },
   { icon: 'calendar', label: 'Days' },
   { icon: 'cards', label: 'Swiped' },
@@ -52,7 +52,7 @@ function PlanningNotes() {
   return (
     <section className="panel stack">
       <div className="row between">
-        <h2>Planning notes</h2>
+        <h2>Notes</h2>
         {canEdit && <button className="btn quiet small" onClick={() => setEditing(true)}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
       </div>
       {planningNotes && (long && !all
@@ -60,9 +60,9 @@ function PlanningNotes() {
         : <Markdown text={planningNotes} />)}
       {long && <button type="button" className="link small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all'}</button>}
       {editing && (
-        <Modal label="Planning notes" focus="textarea" onClose={() => setEditing(false)}
+        <Modal label="Notes" focus="textarea" onClose={() => setEditing(false)}
           footer={<button type="button" className="btn solid block" onClick={() => setEditing(false)}>Done</button>}>
-          <h2>Planning notes</h2>
+          <h2>Notes</h2>
           <PlanningEditor />
         </Modal>
       )}
@@ -84,7 +84,7 @@ function PlanningEditor() {
           <button type="button" className="btn quiet small" onClick={() => { saved.current = planningNotes; setText(planningNotes); setLoaded((n) => n + 1); }}>Load theirs</button>
         </div>
       )}
-      <RichEditor key={loaded} label="Planning notes" initial={text} max={4000} onChange={setText} onBlur={flush} />
+      <RichEditor key={loaded} label="Notes" initial={text} max={4000} onChange={setText} onBlur={flush} />
     </div>
   );
 }
@@ -111,7 +111,7 @@ function Route() {
   return (
     <section className="panel stack">
       <div className="row between">
-        <h2>The route so far</h2>
+        <h2>Route</h2>
         {canEdit && <button className="btn quiet small" onClick={open}><Icon name="pen" size={18} />Edit</button>}
       </div>
       <ol className="rail">
@@ -203,7 +203,13 @@ export function Home() {
         {trip.cover.credit && <a className="credit" href={trip.cover.creditUrl || undefined} target="_blank" rel="noreferrer">{trip.cover.credit}</a>}
         <div>
           <h1>{trip.name}</h1>
-          <p>{fmtRange(start, end)} {end.slice(0, 4)}{trip.confirmedStart ? '' : ' (tentative)'}{daysToGo > 0 ? `, ${daysToGo} days to go` : ''}</p>
+          <p className="when">{fmtRange(start, end)} {end.slice(0, 4)}</p>
+          {(daysToGo > 0 || !trip.confirmedStart) && (
+            <ul className="when-notes">
+              {daysToGo > 0 && <li><Icon name="calendar" size={14} />{daysToGo} days to go</li>}
+              {!trip.confirmedStart && <li>Tentative</li>}
+            </ul>
+          )}
         </div>
       </section>
 

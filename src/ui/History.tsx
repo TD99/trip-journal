@@ -10,13 +10,13 @@ import { targetLabel } from './Notes.tsx';
 import { DECISIONS } from './Decision.tsx';
 
 const ICONS: Record<Entry['kind'], IconName> = {
-  idea: 'cards', route: 'pin', trip: 'gear', planning: 'pen', decision: 'check', person: 'people', rsvp: 'ticket', calendar: 'calendar', note: 'pen', vote: 'star',
+  idea: 'cards', route: 'pin', files: 'folder', trip: 'gear', planning: 'pen', decision: 'check', person: 'people', rsvp: 'ticket', calendar: 'calendar', note: 'pen', vote: 'star',
 };
 const ANSWER: Record<string, string> = { coming: 'coming', maybe: 'maybe coming', no: 'not coming', none: 'no answer' };
 const DAY: Record<string, string> = { yes: 'free', maybe: 'flexible', no: 'can’t' };
 const FIELD: Record<string, string> = {
   title: 'Title', summary: 'Description', category: 'Category', region: 'Area', sources: 'Links', route: 'Route', text: 'Text',
-  windowStart: 'First day', windowEnd: 'Last day', name: 'Name', description: 'Description', countries: 'Countries', timezone: 'Timezone', decisionsOpen: 'Group decisions', deleted: 'Deleted',
+  windowStart: 'First day', windowEnd: 'Last day', name: 'Name', description: 'Description', countries: 'Countries', timezone: 'Timezone', decisionsOpen: 'Group decisions', deleted: 'Deleted', folders: 'Folders', showFiles: 'Files page',
   role: 'Role', rsvp: 'Coming', decision: 'Group decision', signInEmail: 'Sign-in email', status: 'Status', tags: 'Tags',
   'image.url': 'Photo', 'image.credit': 'Photo credit', 'cover.image': 'Cover photo', 'cover.accent': 'Cover colour',
   'facts.priceMin': 'Price from', 'facts.priceMax': 'Price to', 'facts.currency': 'Currency', 'facts.durationHours': 'Hours needed',
@@ -31,6 +31,7 @@ function show(key: string, v: unknown): string {
   if (key.startsWith('days.')) return DAY[v as string] ?? String(v);
   if (key === 'rsvp') return ANSWER[String(v)] ?? String(v);
   if (key === 'route') return (v as RouteBlock[]).map((b) => `${b.name} (${fmtRange(b.start, b.end)})`).join(', ') || 'no stops';
+  if (key === 'folders') return (v as Trip['folders'])!.map((f) => f.name).join(', ');
   if (key === 'decision') return DECISIONS.find((d) => d.id === v)?.label ?? String(v);
   if (key === 'category') return categoryLabel(String(v));
   return Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v);
@@ -50,6 +51,7 @@ export function useSentence() {
     switch (e.kind) {
       case 'idea': return `${{ add: 'added', edit: 'edited', remove: 'removed', restore: 'restored' }[e.action]} ${e.label}`;
       case 'route': return restored ? 'brought back an earlier route' : 'changed the route';
+      case 'files': return restored ? 'brought back earlier folders' : 'changed the folders';
       case 'trip': return e.after && 'deleted' in e.after ? (e.after.deleted ? 'deleted the trip' : 'restored the trip') : e.action === 'add' ? `started ${e.label || trip.name}` : restored ? 'brought back earlier trip details' : 'changed the trip details';
       case 'planning': return restored ? 'brought back earlier planning notes' : 'edited the planning notes';
       case 'decision': {
@@ -82,6 +84,7 @@ function useRestore() {
     const idea = ideas.find((i) => i.id === e.target);
     switch (e.kind) {
       case 'route': return canEdit && was && differs(was, trip) ? () => updateTrip(trip, was as Partial<Trip>, 'restore') : null;
+      case 'files': return canEdit && was && differs(was, trip) ? () => updateTrip(trip, was as Partial<Trip>, 'restore') : null;
       case 'trip': return isOrganizer && was && differs(was, trip) ? () => updateTrip(trip, was as Partial<Trip>, 'restore') : null;
       case 'planning': return canEdit && was && was.text !== planningNotes ? () => savePlanningNotes(trip.id, String(was.text), planningNotes, 'restore') : null;
       case 'decision': {

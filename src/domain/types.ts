@@ -17,6 +17,8 @@ export interface RouteBlock { id: string; name: string; start: Day; end: Day; co
 const STOP_COLORS = ['#d9472f', '#8fbf26', '#27b96b', '#2b87d1', '#8a3fd1', '#d12f6b', '#d98a1f', '#1f9e9e'];
 export const stopColor = (b: RouteBlock, i: number) => b.color ?? STOP_COLORS[i % STOP_COLORS.length];
 
+export interface Folder { id: string; name: string; link: string }
+
 export interface Trip {
   id: string;
   name: string;
@@ -34,6 +36,10 @@ export interface Trip {
   decisionsOpen?: boolean;
   /** Nothing is removed: the trip moves to Deleted, where organizers can bring it back. */
   deleted?: boolean | null;
+  /** Google Drive folders, named and arranged for the Files page. */
+  folders?: Folder[] | null;
+  /** Whether the Files page is shown. Off until an organizer turns it on. */
+  showFiles?: boolean | null;
   createdBy: string;
 }
 

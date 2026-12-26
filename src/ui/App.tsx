@@ -13,6 +13,7 @@ import { Landing } from './Landing.tsx';
 import { Calendar } from './Calendar.tsx';
 import { Discover } from './Discover.tsx';
 import { Results } from './Results.tsx';
+import { Files } from './Files.tsx';
 import { Organise } from './Organise.tsx';
 import { IdeaPage } from './Idea.tsx';
 import { IdeaEdit } from './IdeaForm.tsx';
@@ -83,6 +84,7 @@ function Trips({ email, user }: { email: string; user: User }) {
   const [creating, setCreating] = useState(false);
   const name = user.displayName ?? email.split('@')[0];
   const [chosen, setChosen] = useState(lastTab);
+  const scrolled = useScrolled(8);
   if (!trips) return <Loading />;
   const choose = (id: TripTab) => { lastTab = id; setChosen(id); };
   const ended = (t: Trip) => (t.confirmedEnd ?? t.windowEnd) < today(t.timezone, Date.now());
@@ -94,7 +96,7 @@ function Trips({ email, user }: { email: string; user: User }) {
   const shown = tab === 'deleted' ? deleted : tab === 'past' ? live.filter((t) => ended(t.trip)).reverse() : live.filter((t) => !ended(t.trip));
   return (
     <main className="page stack">
-      <div className="page-head"><h1>Your trips</h1><UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} /></div>
+      <div className={`page-head stick ${scrolled ? 'scrolled' : ''}`}><h1>Your trips</h1><UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} /></div>
       <div className="segment" role="group" aria-label="Which trips">
         {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => choose(id)}>{label}</button>)}
       </div>
@@ -173,6 +175,7 @@ function Shell({ email, user }: { email: string; user: User }) {
   }, [trip.id, me.joined, me.photo, photo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.title = trip.name; document.documentElement.style.setProperty('--accent', trip.cover.accent); }, [trip.name, trip.cover.accent]);
   const tabs = [['', 'Home', 'home'], ['calendar', 'Calendar', 'calendar'], ['discover', 'Discover', 'cards'], ['results', 'Results', 'results'],
+    ...(trip.showFiles && (canEdit || trip.folders?.length) ? [['files', 'Files', 'folder'] as const] : []),
     ...(canEdit ? [['organise', 'Organize', 'gear'] as const] : [])] as const;
   const exportMine = () => download('my-trip-data.json', 'application/json', JSON.stringify({
     trip: trip.name, me: { name: me.name, email, rsvp: me.rsvp },
@@ -193,6 +196,8 @@ function Shell({ email, user }: { email: string; user: User }) {
   // Step back to it where there is history, so Back does not land on the same page twice.
   const close = () => (history.state?.idx > 0 ? navigate(-1) : navigate(page.current, { replace: true }));
   const screen = page.current.pathname ?? base;
+  // The phone's bar holds five. With more, the last ones move behind More; the sidebar lists them all.
+  const spilled = tabs.length > 5 ? tabs.slice(4) : [];
   const at = Math.max(0, tabs.findIndex(([path]) => screen === (path ? `${base}/${path}` : base)));
   // Each tab keeps its own place, as in an app.
   const places = useRef<Record<string, number>>({});
@@ -231,6 +236,7 @@ function Shell({ email, user }: { email: string; user: User }) {
           <Route path="calendar" element={<Calendar />} />
           <Route path="discover" element={<Discover />} />
           <Route path="results" element={<Results />} />
+          <Route path="files" element={trip.showFiles ? <Files /> : <Navigate to={base} replace />} />
           <Route path="organise" element={canEdit ? <Organise /> : <Navigate to={base} replace />} />
           <Route path="*" element={<Navigate to={base} replace />} />
         </Routes>
@@ -244,8 +250,15 @@ function Shell({ email, user }: { email: string; user: User }) {
       )}
       <nav className="tabs" aria-label="Trip">
         <div className="side-only"><TripSwitcher email={email} /></div>
-        {tabs.map(([path, label, icon]) => <NavLink key={label} className="tab" to={path ? `${base}/${path}` : base} end={!path}
+        {tabs.map(([path, label, icon]) => <NavLink key={label} className={`tab ${spilled.some(([p]) => p === path) ? 'spilled' : ''}`} to={path ? `${base}/${path}` : base} end={!path}
           onClick={(e) => goTab(e, path ? `${base}/${path}` : base)}><Icon name={icon} /><span>{label}</span></NavLink>)}
+        {spilled.length > 0 && (
+          <Popover className={`more-tab up right ${spilled.some(([p]) => screen === `${base}/${p}`) ? 'on' : ''}`} button={<><Icon name="more" /><span>More</span></>}>
+            {spilled.map(([path, label, icon]) => (
+              <NavLink key={label} className="pop-item go" to={`${base}/${path}`} onClick={(e) => goTab(e, `${base}/${path}`)}><Icon name={icon} />{label}</NavLink>
+            ))}
+          </Popover>
+        )}
         <div className="side-only side-foot">{userMenu('up')}</div>
       </nav>
     </div>

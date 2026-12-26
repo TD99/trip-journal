@@ -67,7 +67,7 @@ export function createTrip(data: Omit<Trip, 'id'>, me: { email: string; name: st
 export const updateTrip = (before: Trip, patch: Partial<Omit<Trip, 'id' | 'createdBy'>>, action: Action = 'edit') => {
   const t = before.id;
   return save(logged(t, {
-    kind: 'route' in patch ? 'route' : 'trip', action, target: '', label: '',
+    kind: 'route' in patch ? 'route' : 'folders' in patch ? 'files' : 'trip', action, target: '', label: '',
     before: pick(before, Object.keys(patch)), after: patch,
   }, (b) => b.update(tdoc(t), patch)), 'route' in patch ? 'The route' : 'Trip settings');
 };

@@ -131,6 +131,21 @@ describe('roles', () => {
     await assertFails(set(ANA, 'yes'));
     await assertFails(deleteDoc(doc(as(ANA), 'trips/alps')));
   });
+  it('lets only organizers switch Files on', async () => {
+    const set = (who: string, showFiles: unknown) => withLog(as(who), who, 'trip', (b) => b.update(doc(as(who), 'trips/alps'), { showFiles }));
+    await assertFails(set(BEN, true));
+    await assertSucceeds(set(ANA, true));
+    await assertFails(set(ANA, 'yes'));
+  });
+  it('lets editors arrange folders, and viewers not', async () => {
+    const set = (who: string, kind: string, folders: unknown) => withLog(as(who), who, kind, (b) => b.update(doc(as(who), 'trips/alps'), { folders }));
+    const list = [{ id: 'a', name: 'Bookings', link: 'https://drive.google.com/drive/folders/abc' }];
+    await assertSucceeds(set(BEN, 'files', list));
+    await assertSucceeds(set(BEN, 'files', null));
+    await assertFails(set(VERA, 'files', list));
+    await assertFails(set(BEN, 'files', 'not a list'));
+    await assertFails(set(BEN, 'files', Array(21).fill(list[0])));
+  });
   it('lets an organizer set answers, but not days or votes, for someone else', async () => {
     await assertSucceeds(withLog(as(ANA), ANA, 'person', (b) => b.update(doc(as(ANA), 'trips/alps/members', id(BEN)), { rsvp: 'coming' })));
     await assertFails(withLog(as(ANA), ANA, 'person', (b) => b.update(doc(as(ANA), 'trips/alps/members', id(BEN)), { joined: true })));

@@ -8,6 +8,7 @@ import { addDays, fmt, range, today, weekday } from '../domain/dates.ts';
 import { stopColor, type Day, type DayStatus, type Note, type RouteBlock } from '../domain/types.ts';
 import { Avatar, Icon } from './bits.tsx';
 import { Person } from './Person.tsx';
+import { Afloat } from './Afloat.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
 import { Morph } from './Morph.tsx';
 import { buzz } from './haptics.ts';
@@ -127,9 +128,14 @@ function Mine() {
       {away && <AwayNotice />}
       <fieldset className="locked stack" disabled={away}>
       <div className="stack">
-      <div className="brushes" role="group" aria-label="What to mark">
-        {BRUSHES.map((b) => <button key={b} className={`brush ${b}`} aria-pressed={brush === b} onClick={() => setBrush(b)}><span className="key" aria-hidden="true">{b === 'erase' ? <Icon name="undo" size={18} /> : STATUS[b].mark}</span>{b === 'erase' ? 'Clear' : STATUS[b].label}</button>)}
-      </div>
+      {/* The same query as the styles that pin it to the bottom. */}
+      <Afloat when="(pointer: coarse) and (max-width: 899px)">
+        {() => (
+          <div className="brushes" role="group" aria-label="What to mark">
+            {BRUSHES.map((b) => <button key={b} className={`brush ${b}`} aria-pressed={brush === b} disabled={away} onClick={() => setBrush(b)}><span className="key" aria-hidden="true">{b === 'erase' ? <Icon name="undo" size={18} /> : STATUS[b].mark}</span>{b === 'erase' ? 'Clear' : STATUS[b].label}</button>)}
+          </div>
+        )}
+      </Afloat>
 
       <div className="stack paint"
         onPointerDown={(e) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-day]')?.dataset.day; if (d && e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); track({ from: d, to: d }); } }}

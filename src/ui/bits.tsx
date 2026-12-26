@@ -29,6 +29,8 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   gear: 'M4 7h10M18 7h2M14 4.5v5M4 17h2M10 17h10M10 14.5v5',
   down: 'm6 9 6 6 6-6',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  folder: 'M3 6h6l2 2.5h10V19H3z',
   back: 'M20 12H5M11 6l-6 6 6 6',
   out: 'M9 15 19 5M11 5h8v8M17 14v6H4V7h6',
   offline: 'M3 3l18 18M8.5 6.5A6 6 0 0 1 17.700 10.500 4 4 0 0 1 20.500 16.500M15 18H7a4.500 4.500 0 0 1-1-8.900',
@@ -83,17 +85,9 @@ function PopPanel({ fit, close, children }: { fit: (el: HTMLDivElement | null) =
   );
 }
 
-export function Popover({ button, label, className = '', hover, children }: { button: ReactNode; label?: string; className?: string; /** Also opens under a resting mouse. */ hover?: boolean; children: ReactNode }) {
+export function Popover({ button, label, className = '', children }: { button: ReactNode; label?: string; className?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shut = useRef(() => setOpen(false)).current;
-  // A moment's grace, to cross the gap between the button and its panel.
-  const rest = (e: React.PointerEvent, on: boolean) => {
-    if (!hover || e.pointerType !== 'mouse') return;
-    clearTimeout(leaving.current);
-    leaving.current = setTimeout(() => setOpen(on), on ? 80 : 180);
-  };
-  useEffect(() => () => clearTimeout(leaving.current), []);
   const ref = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   // Nudge the panel back inside the screen when its button sits near an edge.
@@ -114,8 +108,8 @@ export function Popover({ button, label, className = '', hover, children }: { bu
     return () => { removeEventListener('pointerdown', press); removeEventListener('keydown', key); };
   }, [open]);
   return (
-    <div className={`pop ${className}`} ref={ref} onPointerEnter={(e) => rest(e, true)} onPointerLeave={(e) => rest(e, false)}>
-      <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => { clearTimeout(leaving.current); setOpen(hover && matchMedia('(hover: hover)').matches ? true : !open); }}>{button}</button>
+    <div className={`pop ${className}`} ref={ref}>
+      <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>{button}</button>
       {open && <PopPanel fit={fit} close={shut}>{children}</PopPanel>}
     </div>
   );
