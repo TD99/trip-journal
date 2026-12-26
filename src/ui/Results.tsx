@@ -11,7 +11,7 @@ import { decisionLabel } from './Decision.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { Art, CHOICE_LABEL, download, Icon, Popover, Seats } from './bits.tsx';
-import { touch } from './native.ts';
+import { useSwipeTabs, touch } from './native.ts';
 import { Person } from './Person.tsx';
 
 const VIEWS: { id: Bucket | 'all' | 'mine'; label: string; hint: string }[] = [
@@ -38,6 +38,7 @@ export function Results() {
   const [categories, setCategories] = useState<string[]>([]);
   const [picked, setRegions] = useState<string[]>([]);
   const [shown, setShown] = useState(40);
+  const swipe = useSwipeTabs(MAIN, view, (v) => { setView(v); setShown(40); });
 
   // Cohorts change the denominator only; nobody's vote is weighted.
   const everyone = members.filter((m) => m.rsvp !== 'none').map((m) => m.id);
@@ -81,7 +82,7 @@ export function Results() {
   const file = `${trip.name}-results`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   return (
-    <div className="stack">
+    <div className="stack" ref={swipe}>
       <FilterBar title="Results" tabs={
         <div className="segment" role="group" aria-label="Result view">
           {MAIN.map((id) => <button key={id} aria-pressed={view === id} onClick={() => show(id)}>{VIEWS.find((v) => v.id === id)!.label}</button>)}
@@ -102,64 +103,66 @@ export function Results() {
         <Tiles label="Where" selected={picked} onToggle={(g) => setRegions(toggled(picked, g))} options={regions.map((g) => ({ id: g, label: g }))} />
         <Tiles label="What" selected={categories} onToggle={(c) => setCategories(toggled(categories, c))} options={CATEGORIES.map((c) => ({ id: c.id, label: c.label, icon: CATEGORY_ICON[c.id] }))} />
       </FilterBar>
-      {cohort.id !== 'all' && <p className="small soft">Counting {cohort.label.toLowerCase()} ({e}). {cohort.note}</p>}
+      <div className="swap" key={view}>
+        {cohort.id !== 'all' && <p className="small soft">Counting {cohort.label.toLowerCase()} ({e}). {cohort.note}</p>}
 
-      {podium > 0 && (
-        <ol key={`podium-${view}`} className="podium">
-          {list.slice(0, podium).map((r, i) => (
+        {podium > 0 && (
+          <ol key={`podium-${view}`} className="podium">
+            {list.slice(0, podium).map((r, i) => (
+              <li key={r.ideaId}>
+                <Link to={open(r.ideaId)}>
+                  <Art idea={r.item} credit={false}>
+                    <span className="place" aria-label={`Number ${i + 1}`}>{i + 1}</span>
+                    <span className="over">
+                      <strong>{r.item.title}</strong>
+                      <span title={counts(r)}>{r.positive} of {e} for it{status(r) && `, ${status(r).toLowerCase()}`}</span>{seats(r)}
+                    </span>
+                  </Art>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+        <ol key={`results-${view}`} className="results" start={podium + 1}>
+          {list.slice(podium, shown).map((r, i) => (
             <li key={r.ideaId}>
               <Link to={open(r.ideaId)}>
-                <Art idea={r.item} credit={false}>
-                  <span className="place" aria-label={`Number ${i + 1}`}>{i + 1}</span>
-                  <span className="over">
-                    <strong>{r.item.title}</strong>
-                    <span title={counts(r)}>{r.positive} of {e} for it{status(r) && `, ${status(r).toLowerCase()}`}</span>{seats(r)}
-                  </span>
-                </Art>
+                <span className="nr">{podium + i + 1}</span>
+                <Art idea={r.item} credit={false} />
+                <span className="body">
+                  <strong>{r.item.title}</strong>
+                  <span className="small soft">{r.item.region || categoryLabel(r.item.category)}{status(r) && `, ${status(r).toLowerCase()}`}</span>
+                  {seats(r)}
+                </span>
+                <span className="score" title={counts(r)}><b aria-hidden="true">{r.positive}/{e}</b><span className="sr">{counts(r)}</span></span>
               </Link>
             </li>
           ))}
         </ol>
-      )}
-      <ol key={`results-${view}`} className="results" start={podium + 1}>
-        {list.slice(podium, shown).map((r, i) => (
-          <li key={r.ideaId}>
-            <Link to={open(r.ideaId)}>
-              <span className="nr">{podium + i + 1}</span>
-              <Art idea={r.item} credit={false} />
-              <span className="body">
-                <strong>{r.item.title}</strong>
-                <span className="small soft">{r.item.region || categoryLabel(r.item.category)}{status(r) && `, ${status(r).toLowerCase()}`}</span>
-                {seats(r)}
-              </span>
-              <span className="score" title={counts(r)}><b aria-hidden="true">{r.positive}/{e}</b><span className="sr">{counts(r)}</span></span>
-            </Link>
-          </li>
-        ))}
-      </ol>
-      {!list.length && <p className="soft">Nothing here yet.</p>}
-      {list.length > shown && <button className="btn quiet" onClick={() => setShown(shown + 40)}>Show more ({list.length - shown})</button>}
+        {!list.length && <p className="soft">Nothing here yet.</p>}
+        {list.length > shown && <button className="btn quiet" onClick={() => setShown(shown + 40)}>Show more ({list.length - shown})</button>}
 
-      <details className="panel ready">
-        <summary>
-          <span><strong>Ready to discuss</strong><small>{ready} of {results.length} ideas have enough answers</small></span>
-          <Icon name="down" size={20} />
-          <Bar value={ready} of={results.length} />
-        </summary>
-        <ul>
-          {cohort.ids.map((id) => {
-            const p = progress(cards, ballots, id);
-            return (
-              <li key={id}>
-                <Person id={id} size={28} />
-                <span><strong>{names[id]}</strong><Bar value={p.answered} of={p.total} /></span>
-                <span className="small soft">{p.answered}/{p.total}{p.reconsider ? `, ${p.reconsider} changed` : ''}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="small soft">Ready means at least {needed(MIN_RESPONSE, e)} of {e} answered and {needed(MIN_DECISIVE, e)} said yes, must-do or no.</p>
-      </details>
+        <details className="panel ready">
+          <summary>
+            <span><strong>Ready to discuss</strong><small>{ready} of {results.length} ideas have enough answers</small></span>
+            <Icon name="down" size={20} />
+            <Bar value={ready} of={results.length} />
+          </summary>
+          <ul>
+            {cohort.ids.map((id) => {
+              const p = progress(cards, ballots, id);
+              return (
+                <li key={id}>
+                  <Person id={id} size={28} />
+                  <span><strong>{names[id]}</strong><Bar value={p.answered} of={p.total} /></span>
+                  <span className="small soft">{p.answered}/{p.total}{p.reconsider ? `, ${p.reconsider} changed` : ''}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="small soft">Ready means at least {needed(MIN_RESPONSE, e)} of {e} answered and {needed(MIN_DECISIVE, e)} said yes, must-do or no.</p>
+        </details>
+      </div>
     </div>
   );
 }

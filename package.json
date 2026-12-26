@@ -7,6 +7,7 @@
     "dev": "vite",
     "emulators": "firebase emulators:start --project demo-journal --import .emulator-data --export-on-exit .emulator-data",
     "emulators:fresh": "firebase emulators:start --project demo-journal",
+    "emulators:demo": "firebase emulators:exec --ui --project demo-journal \"node scripts/dev-emulators.mjs\"",
     "seed": "tsx scripts/seed.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
