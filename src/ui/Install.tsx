@@ -79,8 +79,8 @@ export function Install() {
   const steps = direct ? DIRECT : (device.kind === 'computer' && on === 'computer' && COMPUTER[device.browser]) || STEPS[on];
   // Someone at a computer who wants it on their phone needs to get the page there.
   const scan = device.kind === 'computer' && on !== 'computer';
-  // A phone that can install by itself has nothing to choose.
-  const choose = !(how === 'prompt' && device.kind !== 'computer');
+  // Whoever holds a phone needs no choice of devices: only its own steps.
+  const choose = device.kind === 'computer';
   const scene: Scene | 'installing' | 'done' = device.standalone ? 'done' : phase === 'guide' ? steps[step].scene : phase;
   const how_to = useRef<HTMLElement>(null);
   const start = () => void install().then((ok) => {
