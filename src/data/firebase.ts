@@ -5,7 +5,7 @@ import {
 } from 'firebase/auth';
 import {
   clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore,
-  persistentLocalCache, persistentMultipleTabManager, terminate, waitForPendingWrites, disableNetwork, enableNetwork,
+  memoryLocalCache, persistentLocalCache, persistentMultipleTabManager, terminate, waitForPendingWrites, disableNetwork, enableNetwork,
 } from 'firebase/firestore';
 import { followLeftOver, forgetWaiting } from './sync.ts';
 import { ask } from './ask.ts';
@@ -38,7 +38,16 @@ export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
   ...(wasSignedIn() ? {} : { popupRedirectResolver: browserPopupRedirectResolver }),
 });
-export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+/** The way out when the copy on this device will not open. It is left alone, and used again next time. */
+const WITHOUT_SAVED = 'without-saved-data';
+export const withoutSaved = !!sessionStorage.getItem(WITHOUT_SAVED);
+export function loadWithoutSaved() {
+  sessionStorage.setItem(WITHOUT_SAVED, '1');
+  location.reload();
+}
+export const db = initializeFirestore(app, {
+  localCache: withoutSaved ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+});
 
 if (emulated) {
   connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });

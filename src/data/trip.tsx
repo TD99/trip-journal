@@ -6,7 +6,7 @@ import {
 import { db } from './firebase.ts';
 import { setActor } from './actions.ts';
 import type { Entry } from '../domain/history.ts';
-import { reportError } from './sync.ts';
+import { loading, reportError } from './sync.ts';
 import {
   emptyAvailability, type Access, type Availability, type Ballots, type Decision, type Idea, type Member, type Note, type Role, type Trip,
 } from '../domain/types.ts';
@@ -60,6 +60,7 @@ export function useMyTrips(email: string) {
       () => setTrips((t) => ({ ...t, [a.tripId]: null }))));
     return () => offs.forEach((off) => off());
   }, [access]);
+  loading.step = admin === null ? 'your account' : !own ? 'your invitations' : !all ? 'the list of all trips' : 'your trips';
   if (!access || access.some((a) => trips[a.tripId] === undefined)) return known?.email === email ? known.trips : null;
   const list = access.flatMap((a) => (trips[a.tripId] ? [{ trip: trips[a.tripId]!, role: admin ? 'organizer' as const : a.role, memberId: (a as Partial<Access>).memberId }] : []))
     .sort((a, b) => a.trip.windowStart.localeCompare(b.trip.windowStart));
@@ -105,6 +106,10 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
 
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+
+  const missingParts = Object.entries({ account: admin !== null, invitation: access !== undefined, trip, members, availability: availabilityDocs, ideas: ideaDocs, votes: ballotDocs, notes: noteDocs, planning, decisions: decisionDocs })
+    .filter(([, there]) => !there).map(([name]) => name);
+  if (missingParts.length) loading.step = `this trip’s ${missingParts.join(', ')}`;
 
   return useMemo(() => {
     if (admin === null || access === undefined || !trip || !members || !availabilityDocs || !ideaDocs || !ballotDocs || !noteDocs || !planning || !decisionDocs) return null;
