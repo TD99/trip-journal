@@ -1,5 +1,6 @@
 // The launch screen of a phone or tablet. It stays until the app knows who this is, and,
 // where a newer version is waiting, until that one has taken over and reloaded the page.
+import { takeOver } from './update.ts';
 
 /** Long enough to ask the server; a slow network never holds the app back. */
 const ASK = 2000;
@@ -44,6 +45,8 @@ async function install(splash: HTMLElement, { registration, old }: Update) {
     const active = registration.active;
     // Nothing on its way and the same worker still in charge: the install failed.
     if (!next && active === old) return;
+    // It waits to be told; at launch there is nothing to interrupt.
+    if (next?.state === 'installed') takeOver(next);
     // Fetching is nearly all of it; taking over is the rest. A slow file never looks like a standstill.
     const real = !next && active?.state === 'activated' ? 100
       : next?.state === 'installing' ? 90 * (part ? await part().catch(() => 0) : 0)

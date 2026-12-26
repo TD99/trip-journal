@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { savePlanningNotes, setRsvp, updateTrip } from '../data/actions.ts';
@@ -8,7 +8,7 @@ import { openCards } from '../domain/deck.ts';
 import { progress } from '../domain/results.ts';
 import { reportError } from '../data/sync.ts';
 import { stopColor, type Member, type RouteBlock, type Rsvp } from '../domain/types.ts';
-import { Icon, Modal } from './bits.tsx';
+import { Clip, Icon, Modal, Unfold } from './bits.tsx';
 import { Person } from './Person.tsx';
 import { Markdown } from './Markdown.tsx';
 import { useAutosave } from './useAutosave.ts';
@@ -31,11 +31,6 @@ function RsvpControl() {
   );
 }
 
-/** Grows into place and folds away again, so a to-do never jumps. */
-const Unfold = ({ open, children }: { open: boolean; children: ReactNode }) => (
-  <div className={`unfold ${open ? 'open' : ''}`} inert={!open}><div>{children}</div></div>
-);
-
 const STEPS = [
   { icon: 'people', label: 'Joined' },
   { icon: 'ticket', label: 'Coming?' },
@@ -55,8 +50,8 @@ function PlanningNotes() {
         <h2>Notes</h2>
         {canEdit && <button className="btn quiet small" onClick={() => setEditing(true)}><Icon name="pen" size={18} />{planningNotes ? 'Edit' : 'Write'}</button>}
       </div>
-      {planningNotes && (long && !all
-        ? <div className="clipped"><Markdown text={planningNotes} /></div>
+      {planningNotes && (long
+        ? <Clip open={all}><Markdown text={planningNotes} /></Clip>
         : <Markdown text={planningNotes} />)}
       {long && <button type="button" className="link small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all'}</button>}
       {editing && (
