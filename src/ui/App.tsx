@@ -37,8 +37,8 @@ export function App() {
     setTimeout(() => splash.remove(), 400);
   }, [user]);
   if (misconfigured) return <main className="page empty"><h1>Not set up yet</h1><p>This build has no Firebase project configured. See the README.</p></main>;
-  // The splash is still up while we learn who this is.
-  if (user === undefined) return null;
+  // On a phone this waits behind the splash.
+  if (user === undefined) return <Loading />;
   if (!user?.email) return <><Landing /><Offline /></>;
   const email = user.email.toLowerCase();
   return (
