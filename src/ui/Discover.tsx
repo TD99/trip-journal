@@ -77,7 +77,9 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const seed = `${trip.id}:${me.id}`;
   const [noting, setNoting] = useState(false);
   const [drag, setDrag] = useState({ x: 0, y: 0, on: false });
-  const [leaving, setLeaving] = useState<{ id: string; choice: Choice } | null>(null);
+  const [leaving, setLeaving] = useState<{ id: string; choice: Choice; remote?: boolean } | null>(null);
+  /** The card on top at the last look, to notice when it is answered somewhere else. */
+  const [seen, setSeen] = useState<string>();
   const [returning, setReturning] = useState<{ id: string; choice: Choice } | null>(null);
   const [history, setHistory] = useState<{ id: string; choice: Choice; previous?: Choice }[]>([]);
   /** Set while going through skipped cards again; holds the ones already looked at. */
@@ -99,6 +101,11 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const back = returning && cards[returning.id] ? returning.id : undefined;
   const id = leaving?.id ?? back ?? queue[0];
   const nextId = queue.find((x) => x !== id);
+  // Answered on another device: send it off the way it would have gone here. Decided while
+  // rendering, so the card never leaves the page before it has flown.
+  if (seen && !leaving && !revisit && seen !== id && ballot?.[seen] && cards[seen] && !open.includes(seen) && matches(seen)) {
+    setLeaving({ id: seen, choice: ballot[seen].c, remote: true });
+  } else if (!leaving && seen !== id) setSeen(id);
   const item = id ? cards[id] : undefined;
   const total = Object.keys(cards).length;
   const inFilter = Object.keys(cards).filter(matches);
@@ -107,6 +114,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const vote = (choice: Choice) => {
     if (!item || leaving) return;
     setLeaving({ id: item.id, choice });
+    setSeen(undefined);
     setReturning(null);
     setNoting(false);
     setDrag({ x: 0, y: 0, on: false });
@@ -116,6 +124,12 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => setLeaving(null), still ? 0 : 300);
   };
+  useEffect(() => {
+    if (!leaving?.remote) return;
+    buzz('tick');
+    const t = setTimeout(() => { setSeen(undefined); setLeaving(null); }, 320);
+    return () => clearTimeout(t);
+  }, [leaving]);
   const undo = () => {
     const last = history.at(-1);
     if (!last || leaving || !cards[last.id]) return;

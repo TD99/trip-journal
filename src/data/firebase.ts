@@ -94,3 +94,17 @@ export async function retrySend() {
   await disableNetwork(db);
   await enableNetwork(db);
 }
+
+// The emulator forgets everyone when it restarts, but this browser does not. Without this,
+// changes queue up under a sign-in that no longer exists and are never sent.
+if (emulated && env.DEV) {
+  void auth.authStateReady().then(() => auth.currentUser?.getIdToken(true)).catch(async (e: { code?: string }) => {
+    if (e.code === 'auth/network-request-failed') return;
+    rememberSignIn(false);
+    forgetWaiting();
+    await authSignOut(auth);
+    await terminate(db);
+    await clearIndexedDbPersistence(db).catch(() => {});
+    location.reload();
+  });
+}

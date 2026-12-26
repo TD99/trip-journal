@@ -7,6 +7,14 @@ globalThis.caches?.open('update-asks').catch(() => {});
 
 export const takeOver = (worker: ServiceWorker) => worker.postMessage({ type: 'SKIP_WAITING' });
 
+/** Asks the server right now, for someone who does not want to wait to be told. */
+export async function checkForUpdate(): Promise<'new' | 'latest' | 'failed'> {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  if (!registration) return 'latest';
+  try { await registration.update(); } catch { return 'failed'; }
+  return registration.installing || registration.waiting ? 'new' : 'latest';
+}
+
 export function applyUpdate(worker: ServiceWorker) {
   navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
   takeOver(worker);

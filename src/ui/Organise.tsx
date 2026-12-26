@@ -5,6 +5,7 @@ import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, 
 import { Icon, Modal } from './bits.tsx';
 import { Fab } from './Fab.tsx';
 import { PageHead } from './PageHead.tsx';
+import { useSwipeTabs } from './native.ts';
 import { History } from './History.tsx';
 import { notify, reportError } from '../data/sync.ts';
 import { ask } from '../data/ask.ts';
@@ -18,8 +19,9 @@ export function Organise() {
   const tabs = isOrganizer ? [['trip', 'Trip'], ['people', 'People'], ['ideas', 'Ideas'], ['history', 'History']] : [['ideas', 'Ideas']];
   const [chosen, setTab] = useState('trip');
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0][0];
+  const swipe = useSwipeTabs(tabs.map(([id]) => id), tab, setTab);
   return (
-    <div className="stack">
+    <div className="stack" ref={swipe}>
       <PageHead title="Organize" />
       {tabs.length > 1 && (
         <div className="segment" role="group" aria-label="Organizer section">
