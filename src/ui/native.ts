@@ -22,13 +22,38 @@ addEventListener('appinstalled', () => { installed = true; prompt = null; change
  * How this device can install the app: with the browser's own prompt, by hand
  * from the Share menu (Apple), or not at all (already installed, or unsupported).
  */
-export function useInstall(): { how: 'prompt' | 'share' | null; install: () => void } {
+export function useInstall(): { how: 'prompt' | 'share' | null; install: () => Promise<boolean> } {
   const how = useSyncExternalStore(
     (l) => { listeners.add(l); return () => listeners.delete(l); },
     () => (installed || standalone() ? null : prompt ? 'prompt' as const : ios ? 'share' as const : null),
   );
-  return { how, install: () => { void prompt?.prompt(); prompt = null; changed(); } };
+  // Resolves to whether the person said yes.
+  const install = async () => {
+    const asked = prompt?.prompt() as Promise<{ outcome?: string }> | undefined;
+    prompt = null;
+    changed();
+    return (await asked)?.outcome === 'accepted';
+  };
+  return { how, install };
 }
+
+export type Device = 'iphone' | 'android' | 'computer';
+
+/** What is being held, for instructions that differ by it. */
+export const device = {
+  kind: (ios ? 'iphone' : /android/i.test(ua) ? 'android' : 'computer') as Device,
+  /** A browser inside another app, which cannot install anything. */
+  embedded: /FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)/i.test(ua),
+  /** Matters on a computer, where each family installs in its own way or not at all. */
+  browser: (/firefox|fxios/i.test(ua) ? 'firefox' : /chrome|chromium|crios|edg\//i.test(ua) ? 'chromium' : /safari/i.test(ua) ? 'safari' : 'chromium') as 'chromium' | 'safari' | 'firefox',
+  get standalone() { return standalone(); },
+};
+
+/** True once the browser says the app has been installed. */
+export const useInstalled = () => useSyncExternalStore(
+  (l) => { listeners.add(l); return () => listeners.delete(l); },
+  () => installed,
+);
 
 /** Whether the page has moved away from its top, so the bar above it can set itself apart. */
 export function useScrolled(past = 8) {
