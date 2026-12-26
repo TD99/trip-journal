@@ -30,8 +30,20 @@ run('git push');
 run(`npx --no-install firebase deploy --project ${PROJECT}`);
 
 const bundle = /assets\/index-[\w-]+\.js/.exec(readFileSync('dist/index.html', 'utf8'))?.[0];
+// A new release takes a moment to reach the edge, so look a few times before giving up.
+const serves = async (site) => {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const page = await fetch(site, { cache: 'no-store' }).then((r) => r.text()).catch(() => '');
+    if (bundle && page.includes(bundle)) return true;
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  return false;
+};
 for (const site of SITES) {
-  const served = await fetch(site, { cache: 'no-store' }).then((r) => r.text()).catch(() => '');
-  if (!bundle || !served.includes(bundle)) fail(`${site} is not serving the new build yet.`);
-  console.log(`Live: ${site}`);
+  if (await serves(site)) console.log(`Live: ${site}`);
+  else {
+    console.error(`${site} is not serving the new build yet.`);
+    // Not process.exit: on Windows that can crash Node while a request is still closing.
+    process.exitCode = 1;
+  }
 }
