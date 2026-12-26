@@ -42,7 +42,7 @@ export function useScrolled(past = 8) {
   return scrolled;
 }
 
-const OVERLAY = 'dialog[open]:not(.ghost), .pop-panel.as-sheet:not(.ghost)';
+const OVERLAY = 'dialog[open]:not(.ghost)';
 
 /** Whether something between the finger and the sheet can still scroll the way the finger is going. */
 function scrollsWithin(from: Element | null, overlay: Element, dx: number, dy: number) {
@@ -85,7 +85,8 @@ export function pullToDismiss(box: HTMLElement, dismiss: () => void, mouseAnywhe
     pulling = false;
     if (!phone() || target.closest('input, textarea, select, [contenteditable]')) return;
     const s = scroller();
-    if (!target.closest('.modal-grab') && s.contains(target) && s.scrollTop > 0) return;
+    // The pinned title is a handle too.
+    if (!target.closest('.modal-grab, .modal-body > h2') && s.contains(target) && s.scrollTop > 0) return;
     from = { x, y, t };
   };
   /** True while the sheet has the gesture. */
