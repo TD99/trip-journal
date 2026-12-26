@@ -409,7 +409,7 @@ export function blossom(root: HTMLElement): () => void {
   /** Rebuild only when the window or the page type changes. */
   const layout = () => {
     // Room for a tree only where there is an empty margin beside the content.
-    const room = innerWidth >= (document.querySelector('.landing') ? 1600 : 1280);
+    const room = innerWidth >= (document.querySelector('.landing, .ins') ? 1600 : 1280);
     const key = `${innerWidth}x${innerHeight}@${devicePixelRatio}:${room}`;
     if (key === built) return refresh();
     built = key;

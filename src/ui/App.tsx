@@ -28,11 +28,14 @@ import { NewTrip } from './NewTrip.tsx';
 import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
 import { UpdateNotice } from './UpdateNotice.tsx';
+import { Install } from './Install.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   useEffect(() => onAuthStateChanged(auth, setUser), []);
   useEffect(() => { if (user !== undefined || misconfigured) void dismissSplash(); }, [user]);
+  // Anyone may read how to install, so it does not wait to know who is there.
+  if (location.pathname.replace(/\/$/, '') === '/install') return <><Install /><UpdateNotice /></>;
   if (misconfigured) return <main className="page empty"><h1>Not set up yet</h1><p>This build has no Firebase project configured. See the README.</p></main>;
   // On a phone this waits behind the splash.
   if (user === undefined) return <Loading />;

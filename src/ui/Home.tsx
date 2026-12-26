@@ -195,7 +195,7 @@ export function Home() {
   return (
     <div className="stack">
       <section ref={cover} data-image={trip.cover.image} data-color={trip.cover.accent} className="cover" style={{ backgroundImage: trip.cover.image ? `url("${trip.cover.image}")` : undefined, backgroundColor: trip.cover.accent }}>
-        {trip.cover.credit && <a className="credit" href={trip.cover.creditUrl || undefined} target="_blank" rel="noreferrer">{trip.cover.credit}</a>}
+        {trip.cover.credit && <a className="credit" href={trip.cover.creditUrl || undefined} target="_blank" rel="noreferrer">{trip.cover.creditUrl ? <><span className="credit-long">{trip.cover.credit}</span><span className="credit-short">Source</span></> : trip.cover.credit}</a>}
         <div>
           <h1>{trip.name}</h1>
           <div className="when-row">
