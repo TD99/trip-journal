@@ -135,6 +135,9 @@ textarea { min-height: 96px; resize: vertical; }
 .seat.no { background: var(--red); border: 2px solid var(--red); color: #fff; }
 .seat.maybe { background: var(--gold); border: 2px solid var(--gold); color: var(--ink); }
 .seat.skip { background: #eadcf3; border: 2px solid var(--plum); color: var(--ink); }
+.seat .avatar { width: 100% !important; height: 100% !important; }
+/* A dashed, faded picture is someone who has not answered. */
+.seat:not(.yes, .must, .no, .maybe, .skip) .avatar { opacity: 0.45; }
 
 /* Home */
 .cover { position: relative; margin: 0 -1rem; min-height: 46vh; display: flex; align-items: flex-end; padding: 1.25rem 1.25rem 3.25rem; background: var(--accent) center / cover; color: #fff; isolation: isolate; }
@@ -1049,8 +1052,8 @@ body:has(> .fab) .app:not(:has(.discover.fill)) .page { padding-bottom: 96px; }
 .cover p.when { font: 700 1.15rem var(--display); }
 /* The card's dates are the trip's, only smaller, so one turns into the other. */
 .trip-cover p { font: 700 1rem var(--display); }
-.when-notes { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.when-notes li { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: #ffffff2e; backdrop-filter: blur(8px); font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+.when-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.75rem; }
+.to-go { font-size: 0.9375rem; font-weight: 600; opacity: 0.85; white-space: nowrap; }
 
 .waiting thead th { white-space: nowrap; }
 

@@ -12,7 +12,7 @@ import { NoteEditor, NoteList } from './Notes.tsx';
 /** `answers` shows how the group answered: from Results, never while discovering. */
 export function IdeaPage({ onClose, answers }: { onClose: () => void; answers: boolean }) {
   const { ideaId } = useParams();
-  const { trip, me, members, ideas, ballots, names, notes, decisions, canEdit } = useTrip();
+  const { trip, me, members, allMembers, ideas, ballots, names, notes, decisions, canEdit } = useTrip();
   const away = useAway();
   const idea = ideas.find((i) => i.id === ideaId);
   if (!idea) return missing(onClose);
@@ -50,7 +50,7 @@ export function IdeaPage({ onClose, answers }: { onClose: () => void; answers: b
 
       {!archived && answers && (
         <section className="stack tight">
-          <Seats ids={ids} names={names} state={(m) => ballots[m]?.[idea.id]?.c ?? null} label={CHOICE_LABEL}
+          <Seats ids={ids} names={names} people={allMembers} state={(m) => ballots[m]?.[idea.id]?.c ?? null} label={CHOICE_LABEL}
             wrap={(id, face, text) => {
               const c = ballots[id]?.[idea.id]?.c;
               return <Person id={id} label={text} face={face} fact={{ label: 'This idea', value: c ? CHOICE_LABEL[c] : 'No answer yet', tone: c === 'yes' ? 'coming' : c === 'must' ? 'maybe' : c === 'no' ? 'no' : 'none' }} />;
