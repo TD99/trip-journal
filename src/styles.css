@@ -1214,8 +1214,8 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 .mock:is(.at-home, .at-installing, .at-done) .mock-app { scale: 1; opacity: 1; }
 .mock.at-installing .mock-app img { opacity: 0.55; }
 .mock.at-installing .mock-app svg { opacity: 1; }
-.mock.at-installing .mock-app circle { animation: mock-fill 1.6s cubic-bezier(0.4, 0, 0.3, 1) forwards; }
-@keyframes mock-fill { to { stroke-dashoffset: 0; } }
+.mock.at-installing .mock-app circle { animation: mock-fill 1.6s cubic-bezier(0.4, 0, 0.3, 1) infinite; }
+@keyframes mock-fill { 70%, 100% { stroke-dashoffset: 0; } }
 .mock.at-done .mock-app em { scale: 1; }
 
 /* A computer: a browser window, its install dialog under the icon, and at the end the dock. */
@@ -1251,6 +1251,8 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
   .ins-card { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); gap: 4rem; align-items: start; }
   .ins-guide { padding-top: 3rem; align-content: start; }
   .ins-show { min-height: 34rem; margin-top: -4.5rem; }
+  .ins-card.alone { grid-template-columns: minmax(0, 1fr); }
+  .alone .ins-show { min-height: 0; margin-top: 0; }
 }
 .mock-title span { transition: opacity 0.3s; }
 .mock:is(.at-home, .at-installing, .at-done) .mock-title span { opacity: 0; }
@@ -1258,7 +1260,7 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 /* On a phone: the drawing, then three short lines, and only the current one explains itself. */
 @media (max-width: 599px) {
   .ins-pitch { gap: 0.75rem; }
-  .ins-pitch > p:not(.ins-brand, .install-warn) { display: none; }
+  .ins-pitch > p:not(.ins-brand, .install-warn, .ins-status) { display: none; }
   .ins-card { gap: 0.75rem; }
   .ins-guide { gap: 0.5rem; }
   .ins-guide h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
