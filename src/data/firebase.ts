@@ -5,9 +5,10 @@ import {
 } from 'firebase/auth';
 import {
   clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore,
-  persistentLocalCache, persistentMultipleTabManager, terminate, waitForPendingWrites,
+  persistentLocalCache, persistentMultipleTabManager, terminate, waitForPendingWrites, disableNetwork, enableNetwork,
 } from 'firebase/firestore';
 import { followLeftOver, forgetWaiting } from './sync.ts';
+import { ask } from './ask.ts';
 
 const env = import.meta.env;
 /** Without a real project configured, development runs entirely against the local emulators. */
@@ -61,13 +62,13 @@ export async function clearStorage() {
     waitForPendingWrites(db).then(() => true),
     new Promise<boolean>((r) => setTimeout(() => r(false), 2500)),
   ]);
-  const ask = !sent ? 'Some changes have not reached the server yet and will be lost. Clear anyway?'
-    : !navigator.onLine ? 'You are offline: trips will not open again until you are back online. Clear anyway?'
-      : 'Clear the trips and photos saved on this device? They are fetched again.';
-  if (!confirm(ask)) return;
+  const warning = !sent ? 'Some changes have not reached the server yet and will be lost.'
+    : !navigator.onLine ? 'You are offline: trips will not open again until you are back online.'
+      : 'The trips and photos saved on this device are removed, then fetched again.';
+  if (!await ask({ title: 'Clear offline data?', text: warning, yes: 'Clear', danger: true })) return;
   forgetWaiting();
   await terminate(db);
-  await clearIndexedDbPersistence(db).catch(() => alert('The app is open in another tab, so the saved trips stay. Close it there and try again.'));
+  await clearIndexedDbPersistence(db).catch(() => ask({ title: 'Open in another tab', text: 'The saved trips stay for now. Close the app there and try again.', yes: 'OK', no: null }));
   await Promise.all(['photos', 'other-images'].map((name) => caches.delete(name)));
   location.reload();
 }
@@ -78,7 +79,7 @@ export async function signOut() {
     waitForPendingWrites(db).then(() => true),
     new Promise<boolean>((r) => setTimeout(() => r(false), 2500)),
   ]);
-  if (!sent && !confirm('Some changes have not reached the server yet. Signing out will discard them. Sign out anyway?')) return;
+  if (!sent && !await ask({ title: 'Sign out and lose changes?', text: 'Some changes have not reached the server yet. Signing out discards them.', yes: 'Sign out', danger: true })) return;
   rememberSignIn(false);
   forgetWaiting();
   await authSignOut(auth);
@@ -86,4 +87,10 @@ export async function signOut() {
   await terminate(db);
   await clearIndexedDbPersistence(db).catch(() => {});
   location.assign('/');
+}
+
+/** Drops the connection and makes a new one, so what is waiting goes now rather than after the next back-off. */
+export async function retrySend() {
+  await disableNetwork(db);
+  await enableNetwork(db);
 }
