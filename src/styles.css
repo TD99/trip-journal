@@ -1052,8 +1052,7 @@ body:has(> .fab) .app:not(:has(.discover.fill)) .page { padding-bottom: 96px; }
 .cover p.when { font: 700 1.15rem var(--display); }
 /* The card's dates are the trip's, only smaller, so one turns into the other. */
 .trip-cover p { font: 700 1rem var(--display); }
-.when-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.75rem; }
-.to-go { font-size: 0.9375rem; font-weight: 600; opacity: 0.85; white-space: nowrap; }
+.to-go { display: block; margin-top: 0.2rem; font-size: 0.9375rem; font-weight: 600; opacity: 0.85; }
 
 .waiting thead th { white-space: nowrap; }
 
