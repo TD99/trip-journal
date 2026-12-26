@@ -23,16 +23,27 @@ gcloud iam workload-identity-pools providers describe "$PROVIDER" --workload-ide
     --attribute-mapping="google.subject=assertion.sub,attribute.repo_env=assertion.repository+'/'+assertion.environment" \
     --attribute-condition="assertion.repository=='$REPO'"
 
+# A new service account takes a while to be known everywhere, and binding it too soon fails.
+retry() {
+  local attempt
+  for attempt in 1 2 3 4 5 6; do
+    "$@" >/dev/null && return
+    echo "Not ready yet, trying again in 10 seconds..." >&2
+    sleep 10
+  done
+  "$@" >/dev/null
+}
+
 account() { # name, environment, roles...
   local name="$1" environment="$2"; shift 2
   local email="$name@$PROJECT.iam.gserviceaccount.com"
   gcloud iam service-accounts describe "$email" --project "$PROJECT" >/dev/null 2>&1 ||
     gcloud iam service-accounts create "$name" --display-name="GitHub $environment deploy" --project "$PROJECT"
   for role in "$@"; do
-    gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$email" --role="$role" --condition=None >/dev/null
+    retry gcloud projects add-iam-policy-binding "$PROJECT" --member="serviceAccount:$email" --role="$role" --condition=None
   done
-  gcloud iam service-accounts add-iam-policy-binding "$email" --project "$PROJECT" --role=roles/iam.workloadIdentityUser \
-    --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repo_env/$REPO/$environment" >/dev/null
+  retry gcloud iam service-accounts add-iam-policy-binding "$email" --project "$PROJECT" --role=roles/iam.workloadIdentityUser \
+    --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repo_env/$REPO/$environment"
 }
 
 account github-production production roles/firebasehosting.admin roles/firebaserules.admin roles/datastore.indexAdmin roles/serviceusage.serviceUsageConsumer roles/serviceusage.apiKeysViewer
