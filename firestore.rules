@@ -49,9 +49,11 @@ service cloud.firestore {
     match /trips/{t} {
       function validTrip(d) {
         return d.keys().hasOnly(['name', 'description', 'countries', 'timezone', 'cover', 'windowStart', 'windowEnd',
-                                 'confirmedStart', 'confirmedEnd', 'route', 'decisionsOpen', 'deleted', 'createdBy'])
+                                 'confirmedStart', 'confirmedEnd', 'route', 'decisionsOpen', 'deleted', 'folders', 'showFiles', 'createdBy'])
           && d.get('decisionsOpen', false) is bool
           && d.get('deleted', false) in [true, false, null]
+          && d.get('showFiles', false) in [true, false, null]
+          && (d.get('folders', null) == null || (d.folders is list && d.folders.size() <= 20))
           && text(d.name, 80) && d.name.size() > 0 && text(d.description, 600) && text(d.timezone, 60)
           && d.countries is list && d.countries.size() <= 20
           && d.route is list && d.route.size() <= 40
@@ -62,9 +64,9 @@ service cloud.firestore {
       allow get: if isMember(t);
       allow list: if isAdmin();
       allow create: if isAdmin() && request.resource.data.createdBy == request.auth.uid && validTrip(request.resource.data);
-      // Organizers change anything. Editors can change the route and the dates it sets.
+      // Organizers change anything. Editors can change the route, the dates it sets, and the folders.
       allow update: if (isOrganizer(t) || (canEdit(t)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['route', 'windowStart', 'windowEnd'])))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['route', 'windowStart', 'windowEnd', 'folders'])))
         && validTrip(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
         && logged(t);
@@ -73,7 +75,7 @@ service cloud.firestore {
         // What a kind of entry may claim follows who may make that change.
         function mayClaim(d) {
           return d.kind in ['rsvp', 'calendar', 'note', 'vote']
-            || (d.kind in ['route', 'planning', 'idea', 'decision'] && canEdit(t))
+            || (d.kind in ['route', 'files', 'planning', 'idea', 'decision'] && canEdit(t))
             || (d.kind in ['trip', 'person'] && isOrganizer(t));
         }
         allow read: if isMember(t);

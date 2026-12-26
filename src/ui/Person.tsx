@@ -14,7 +14,7 @@ export function Person({ id, size = 32, fact, label, face, className = '' }: { i
   const m = allMembers[id];
   const name = m?.name ?? 'Website admin';
   return (
-    <Popover hover className={`person-pop ${className}`} label={label ?? name} button={face ?? <Avatar name={name} photo={m?.photo} size={size} />}>
+    <Popover className={`person-pop ${className}`} label={label ?? name} button={face ?? <Avatar name={name} photo={m?.photo} size={size} />}>
       <div className="person-card">
         <Avatar name={name} photo={m?.photo} size={56} />
         <div className="person-name">
