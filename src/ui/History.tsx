@@ -4,7 +4,7 @@ import { archiveIdea, decide, saveAvailability, saveIdeas, saveNote, savePlannin
 import { diff, GROUPS, type Entry, type Values } from '../domain/history.ts';
 import { fmt, fmtRange } from '../domain/dates.ts';
 import { categoryLabel, type Availability, type Day, type DayStatus, type Decision, type IdeaContent, type RouteBlock, type Rsvp, type Trip } from '../domain/types.ts';
-import { Icon, type IconName } from './bits.tsx';
+import { Icon, Unfold, type IconName } from './bits.tsx';
 import { Person } from './Person.tsx';
 import { targetLabel } from './Notes.tsx';
 import { DECISIONS } from './Decision.tsx';
@@ -174,13 +174,13 @@ export function Timeline({ entries }: { entries: Entry[] }) {
                     {expandable
                       ? <button type="button" className="log-head" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>{line}</button>
                       : <div className="log-head">{line}</div>}
-                    {open === e.id && (
-                      <div className="log-diff">
+                    {expandable && (
+                      <Unfold open={open === e.id}><div className="log-diff">
                         <dl>
                           {rows.map((r) => <Delta key={r.key} name={r.key === 'text' ? '' : r.name} from={show(r.key, r.from)} to={show(r.key, r.to)} />)}
                         </dl>
                         {back && <button type="button" className="btn quiet small" onClick={() => { if (confirm('Put this back to how it was before the change? Anything newer in the same place is replaced.')) { back(); setOpen(null); } }}><Icon name="undo" size={16} />Restore</button>}
-                      </div>
+                      </div></Unfold>
                     )}
                   </div>
                 </li>
