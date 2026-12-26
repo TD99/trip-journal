@@ -121,6 +121,16 @@ describe('roles', () => {
     await assertSucceeds(withLog(as(BEN), BEN, 'route', (b) => b.update(doc(as(BEN), 'trips/alps'), { route: [{ id: 'a', name: 'Northport', start: '2027-08-22', end: '2027-08-30' }] })));
     await assertFails(withLog(as(BEN), BEN, 'trip', (b) => b.update(doc(as(BEN), 'trips/alps'), { createdBy: 'someone-else' })));
   });
+  it('lets only organizers delete and restore a trip', async () => {
+    const set = (who: string, deleted: unknown) => withLog(as(who), who, 'trip', (b) => b.update(doc(as(who), 'trips/alps'), { deleted }));
+    for (const who of [BEN, VERA, EVE]) await assertFails(set(who, true));
+    await assertSucceeds(set(ANA, true));
+    await assertFails(set(BEN, false));
+    await assertSucceeds(set(ANA, false));
+    await assertSucceeds(set(ANA, null));
+    await assertFails(set(ANA, 'yes'));
+    await assertFails(deleteDoc(doc(as(ANA), 'trips/alps')));
+  });
   it('lets an organizer set answers, but not days or votes, for someone else', async () => {
     await assertSucceeds(withLog(as(ANA), ANA, 'person', (b) => b.update(doc(as(ANA), 'trips/alps/members', id(BEN)), { rsvp: 'coming' })));
     await assertFails(withLog(as(ANA), ANA, 'person', (b) => b.update(doc(as(ANA), 'trips/alps/members', id(BEN)), { joined: true })));

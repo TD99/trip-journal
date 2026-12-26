@@ -15,18 +15,21 @@ export function Morph({ from, label, head, onClose, children }: {
   const tile = getComputedStyle(from);
   const colours = useRef({ '--tile': tile.backgroundColor, '--on-tile': tile.color } as CSSProperties).current;
 
-  /** The box squeezed onto the tile. */
+  /** The box cut down to the tile and moved onto it: nothing in it is ever stretched. */
   const onTile = () => {
     const a = from.getBoundingClientRect(), b = box.current!.getBoundingClientRect();
-    return { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})` };
+    const x = a.left + a.width / 2 - b.left - b.width / 2, y = a.top + a.height / 2 - b.top - b.height / 2;
+    const side = Math.max(0, (b.width - a.width) / 2), end = Math.max(0, (b.height - a.height) / 2);
+    return { translate: `${x}px ${y}px`, clipPath: `inset(${end}px ${side}px round ${tile.borderRadius})` };
   };
   const play = (back: boolean) => {
     const el = box.current!;
     const order = <T,>(x: T, y: T) => (back ? [y, x] : [x, y]);
     const options = { ...timing, fill: back ? 'forwards' as const : 'none' as const };
-    for (const child of el.children) child.animate(order({ opacity: 0 }, { opacity: 1 }), { ...options, duration: back ? 160 : 420 });
+    // The shape opens first, so no text is ever seen cut in half.
+    for (const child of el.children) child.animate(back ? { opacity: [1, 0] } : { opacity: [0, 0, 1], offset: [0, 0.55, 1] }, { ...options, easing: 'linear', duration: back ? 100 : 420 });
     dialog.current!.animate(order({ backgroundColor: 'transparent' }, { backgroundColor: '#151a3da8' }), options);
-    return el.animate(order({ ...onTile(), backgroundColor: (colours as Record<string, string>)['--tile'] }, { transform: 'none', backgroundColor: '#fffaf7' }), options);
+    return el.animate(order({ ...onTile(), backgroundColor: (colours as Record<string, string>)['--tile'] }, { translate: '0px 0px', clipPath: `inset(0px 0px round ${getComputedStyle(el).borderRadius})`, backgroundColor: '#fffaf7' }), options);
   };
 
   useLayoutEffect(() => {

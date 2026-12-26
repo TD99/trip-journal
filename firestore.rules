@@ -49,8 +49,9 @@ service cloud.firestore {
     match /trips/{t} {
       function validTrip(d) {
         return d.keys().hasOnly(['name', 'description', 'countries', 'timezone', 'cover', 'windowStart', 'windowEnd',
-                                 'confirmedStart', 'confirmedEnd', 'route', 'decisionsOpen', 'createdBy'])
+                                 'confirmedStart', 'confirmedEnd', 'route', 'decisionsOpen', 'deleted', 'createdBy'])
           && d.get('decisionsOpen', false) is bool
+          && d.get('deleted', false) in [true, false, null]
           && text(d.name, 80) && d.name.size() > 0 && text(d.description, 600) && text(d.timezone, 60)
           && d.countries is list && d.countries.size() <= 20
           && d.route is list && d.route.size() <= 40

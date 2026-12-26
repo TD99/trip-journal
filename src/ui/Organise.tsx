@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon } from './bits.tsx';
@@ -183,6 +183,12 @@ const Timezone = ({ value }: { value: string }) => (
 
 function TripSettings() {
   const { trip } = useTrip();
+  const navigate = useNavigate();
+  const remove = () => {
+    if (!confirm(`Delete “${trip.name}”? Organizers can restore it from Deleted in your trips.`)) return;
+    updateTrip(trip, { deleted: true }, 'remove');
+    navigate('/');
+  };
   const dates = <p className="small soft">Trip dates come from <Link className="link" to={`/t/${trip.id}`}>the route on Home</Link>.</p>;
   return (
     <>
@@ -210,6 +216,7 @@ function TripSettings() {
         </div>
         <button className="btn solid">Save trip</button>
       </form>
+      <button type="button" className="btn danger" onClick={remove}>Delete trip</button>
     </>
   );
 }

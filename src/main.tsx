@@ -10,6 +10,8 @@ import { listenForTaps } from './ui/haptics.ts';
 import { setUpNative } from './ui/native.ts';
 
 registerSW({ immediate: true });
+// Ask the browser not to clear the offline copy when storage runs low.
+navigator.storage?.persist?.().catch(() => {});
 listenForTaps();
 setUpNative();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /><Petals /></StrictMode>);
