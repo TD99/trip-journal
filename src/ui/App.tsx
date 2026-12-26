@@ -179,11 +179,11 @@ function Trips({ email, user }: { email: string; user: User }) {
           ? <h2>No {tab} trips</h2>
           : !navigator.onLine ? <><h2>Not on this device yet</h2><p>Your trips will show once you are online.</p></>
           : <><h2>No trips yet</h2><p>{email} is not on any trip’s guest list. Ask the organizer to invite this exact address, or sign in with another account.</p></>}</div>}
+        {tab === 'upcoming' && <>
+          <button className="btn" disabled={!canCreate} onClick={() => setCreating(true)}><Icon name="plus" />Start a new trip</button>
+          {!canCreate && <p className="small soft center">Only website admins can start a trip.</p>}
+        </>}
       </div>
-      {tab === 'upcoming' && <>
-        <button className="btn" disabled={!canCreate} onClick={() => setCreating(true)}><Icon name="plus" />Start a new trip</button>
-        {!canCreate && <p className="small soft center">Only website admins can start a trip.</p>}
-      </>}
       {creating && <NewTrip email={email} name={name} onClose={() => setCreating(false)} />}
     </main>
   );
@@ -295,13 +295,8 @@ function Shell({ email, user }: { email: string; user: User }) {
   return (
     <div className={`app ${screen === base ? 'on-home' : ''}`}>
       <header className={`top ${scrolled ? 'scrolled' : ''}`}>
-        {screen === base ? (
-          <>
-            <TripSwitcher email={email} />
-            {/* Once the cover has scrolled away, the bar names the trip; a tap goes back to the top. */}
-            <button type="button" className="top-title" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}>{trip.name}</button>
-          </>
-        ) : <div className="bar-slot" key={screen} ref={setSlot} />}
+        {screen === base ? <TripSwitcher email={email} />
+          : <div className="bar-slot" key={screen} ref={setSlot} />}
         <div className="head-end"><NetStatus />{userMenu('right')}</div>
       </header>
       <BarSlot.Provider value={slot}>
