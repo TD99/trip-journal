@@ -1,9 +1,13 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential, signInWithPopup, signOut as authSignOut } from 'firebase/auth';
+import {
+  browserLocalPersistence, browserPopupRedirectResolver, browserSessionPersistence, connectAuthEmulator, GoogleAuthProvider,
+  indexedDBLocalPersistence, initializeAuth, signInWithCredential, signInWithPopup, signOut as authSignOut,
+} from 'firebase/auth';
 import {
   clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore,
   persistentLocalCache, persistentMultipleTabManager, terminate, waitForPendingWrites,
 } from 'firebase/firestore';
+import { followLeftOver, forgetWaiting } from './sync.ts';
 
 const env = import.meta.env;
 /** Without a real project configured, development runs entirely against the local emulators. */
@@ -20,7 +24,19 @@ const app = initializeApp(emulated
     appId: env.VITE_FIREBASE_APP_ID,
   });
 
-export const auth = getAuth(app);
+/** Set while someone is signed in on this device. */
+const SIGNED_IN = 'signed-in';
+export const wasSignedIn = () => !!localStorage.getItem(SIGNED_IN);
+export const rememberSignIn = (yes: boolean) => (yes ? localStorage.setItem(SIGNED_IN, '1') : localStorage.removeItem(SIGNED_IN));
+
+/**
+ * The sign-in window's helper loads a page from the network before anyone is let in. Someone
+ * already signed in does not need it, so opening the app never waits on a connection for it.
+ */
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+  ...(wasSignedIn() ? {} : { popupRedirectResolver: browserPopupRedirectResolver }),
+});
 export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 if (emulated) {
@@ -28,7 +44,7 @@ if (emulated) {
   connectFirestoreEmulator(db, location.hostname, 8080);
 }
 
-export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
+export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
 
 /** Emulator only: the Auth emulator accepts an unsigned Google token, so no popup is needed. */
 export function signInAsTestUser(email: string, name: string) {
@@ -36,6 +52,8 @@ export function signInAsTestUser(email: string, name: string) {
   const token = JSON.stringify({ sub: email, email, email_verified: true, name });
   return signInWithCredential(auth, GoogleAuthProvider.credential(token));
 }
+
+export const followPending = () => followLeftOver(waitForPendingWrites(db));
 
 /** Throws away the copies of trips and photos on this device and fetches them again. You stay signed in. */
 export async function clearStorage() {
@@ -47,6 +65,7 @@ export async function clearStorage() {
     : !navigator.onLine ? 'You are offline: trips will not open again until you are back online. Clear anyway?'
       : 'Clear the trips and photos saved on this device? They are fetched again.';
   if (!confirm(ask)) return;
+  forgetWaiting();
   await terminate(db);
   await clearIndexedDbPersistence(db).catch(() => alert('The app is open in another tab, so the saved trips stay. Close it there and try again.'));
   await Promise.all(['photos', 'other-images'].map((name) => caches.delete(name)));
@@ -60,6 +79,8 @@ export async function signOut() {
     new Promise<boolean>((r) => setTimeout(() => r(false), 2500)),
   ]);
   if (!sent && !confirm('Some changes have not reached the server yet. Signing out will discard them. Sign out anyway?')) return;
+  rememberSignIn(false);
+  forgetWaiting();
   await authSignOut(auth);
   // Private notes must not stay readable on a shared device.
   await terminate(db);
