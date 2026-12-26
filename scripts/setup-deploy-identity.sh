@@ -16,7 +16,7 @@ gcloud services enable iamcredentials.googleapis.com sts.googleapis.com firebase
 gcloud iam workload-identity-pools describe "$POOL" --location=global --project "$PROJECT" >/dev/null 2>&1 ||
   gcloud iam workload-identity-pools create "$POOL" --location=global --display-name="GitHub" --project "$PROJECT"
 
-# Only this repository may use the pool, and each account only from its own environment.
+# Only this repository may use the pool, and only from its production environment.
 gcloud iam workload-identity-pools providers describe "$PROVIDER" --workload-identity-pool="$POOL" --location=global --project "$PROJECT" >/dev/null 2>&1 ||
   gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" --workload-identity-pool="$POOL" --location=global --project "$PROJECT" \
     --issuer-uri="https://token.actions.githubusercontent.com" \
@@ -47,10 +47,7 @@ account() { # name, environment, roles...
 }
 
 account github-production production roles/firebasehosting.admin roles/firebaserules.admin roles/datastore.indexAdmin roles/serviceusage.serviceUsageConsumer roles/serviceusage.apiKeysViewer
-# Previews publish a site and add its address to sign-in; they cannot touch the database or its rules.
-account github-preview preview roles/firebasehosting.admin roles/firebaseauth.admin roles/serviceusage.serviceUsageConsumer roles/serviceusage.apiKeysViewer
 
 echo
 echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/providers/$PROVIDER"
-echo "production: GCP_SERVICE_ACCOUNT=github-production@$PROJECT.iam.gserviceaccount.com"
-echo "preview:    GCP_SERVICE_ACCOUNT=github-preview@$PROJECT.iam.gserviceaccount.com"
+echo "GCP_SERVICE_ACCOUNT=github-production@$PROJECT.iam.gserviceaccount.com"

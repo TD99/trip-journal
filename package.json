@@ -6,12 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "emulators": "firebase emulators:start --project demo-journal --import .emulator-data --export-on-exit .emulator-data",
-    "emulators:fresh": "firebase emulators:start --project demo-journal",
     "emulators:demo": "firebase emulators:exec --ui --project demo-journal \"node scripts/dev-emulators.mjs\"",
     "seed": "tsx scripts/seed.ts",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
     "test": "vitest run src",
     "test:rules": "firebase emulators:exec --only firestore --project demo-journal \"vitest run tests\"",
     "prepare": "git config core.hooksPath .githooks",
