@@ -60,7 +60,7 @@ function Results() {
 
 const SCREENS: Record<string, () => React.ReactNode> = { calendar: Calendar, discover: Discover, results: Results };
 
-const PATIENCE = 10_000;
+const PATIENCE = 8_000;
 
 /** Waiting this long is not normal: say what for, and give a way on. */
 function Stuck() {
@@ -71,7 +71,10 @@ function Stuck() {
       const server = !navigator.onLine ? 'offline'
         : await fetch('https://firestore.googleapis.com/', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(5000) })
           .then(() => 'reachable', () => 'not reachable');
-      if (!gone) setReport({ step: loading.step, server });
+      if (gone) return;
+      // With the server there to ask, it is the copy on this device that hangs: go past it.
+      if (server === 'reachable' && !withoutSaved && loading.step !== 'your sign-in') return loadWithoutSaved();
+      setReport({ step: loading.step, server });
     }, PATIENCE);
     return () => { gone = true; clearTimeout(wait); };
   }, []);

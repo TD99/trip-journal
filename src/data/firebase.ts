@@ -1,11 +1,11 @@
 import { initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence, browserPopupRedirectResolver, browserSessionPersistence, connectAuthEmulator, GoogleAuthProvider,
-  indexedDBLocalPersistence, initializeAuth, signInWithCredential, signInWithPopup, signOut as authSignOut,
+  getRedirectResult, indexedDBLocalPersistence, initializeAuth, signInWithCredential, signInWithPopup, signInWithRedirect, signOut as authSignOut,
 } from 'firebase/auth';
 import {
   clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore,
-  memoryLocalCache, persistentLocalCache, persistentMultipleTabManager, terminate, waitForPendingWrites, disableNetwork, enableNetwork,
+  memoryLocalCache, persistentLocalCache, persistentMultipleTabManager, persistentSingleTabManager, terminate, waitForPendingWrites, disableNetwork, enableNetwork,
 } from 'firebase/firestore';
 import { followLeftOver, forgetWaiting } from './sync.ts';
 import { ask } from './ask.ts';
@@ -38,23 +38,49 @@ export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
   ...(wasSignedIn() ? {} : { popupRedirectResolver: browserPopupRedirectResolver }),
 });
-/** The way out when the copy on this device will not open. It is left alone, and used again next time. */
+const phone = matchMedia('(pointer: coarse)').matches;
+
+/** The way out when the copy on this device will not open. */
 const WITHOUT_SAVED = 'without-saved-data';
 export const withoutSaved = !!sessionStorage.getItem(WITHOUT_SAVED);
 export function loadWithoutSaved() {
   sessionStorage.setItem(WITHOUT_SAVED, '1');
   location.reload();
 }
+// The copy that would not open is thrown away, so the next start builds a fresh one. Not while
+// it may still hold changes that never reached the server.
+if (withoutSaved && (localStorage.getItem('waiting') ?? '[]') === '[]') indexedDB.deleteDatabase(`firestore/[DEFAULT]/${app.options.projectId}/main`);
+
+// Shared between tabs, one of them talks to the server for all, and the rest wait on it. A phone
+// freezes what is out of sight, so there the newest window takes the copy over instead.
 export const db = initializeFirestore(app, {
-  localCache: withoutSaved ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: withoutSaved ? memoryLocalCache() : persistentLocalCache({
+    tabManager: phone ? persistentSingleTabManager({ forceOwnership: true }) : persistentMultipleTabManager(),
+  }),
 });
+if (phone && !withoutSaved) {
+  // The window left behind starts afresh when it is looked at again.
+  const windows = new BroadcastChannel('saved-data');
+  let replaced = false;
+  windows.onmessage = () => { replaced = true; };
+  windows.postMessage('taken');
+  document.addEventListener('visibilitychange', () => { if (replaced && document.visibilityState === 'visible') location.reload(); });
+}
 
 if (emulated) {
   connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
   connectFirestoreEmulator(db, location.hostname, 8080);
 }
 
-export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+/**
+ * A phone's sign-in window often loses its way back to the page, so there the page itself goes
+ * to Google and returns. That needs the sign-in helper on the same address as the app.
+ */
+export const signInWithGoogle = () => (phone && location.hostname === app.options.authDomain ? signInWithRedirect : signInWithPopup)(
+  auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+
+/** Rejects if the trip to Google and back did not work. */
+export const signInReturn = () => getRedirectResult(auth, browserPopupRedirectResolver);
 
 /** Emulator only: the Auth emulator accepts an unsigned Google token, so no popup is needed. */
 export function signInAsTestUser(email: string, name: string) {
