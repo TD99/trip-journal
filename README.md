@@ -44,6 +44,7 @@ npx firebase use --add
 ```powershell
 npm run deploy
 ```
+After the first time, `npm run deploy -- "What changed"` tests, builds, commits, pushes, deploys and checks the live sites in one go. Its project and site addresses are at the top of `scripts/deploy.mjs`.
 5. Import the Alps data once, from your own machine. Set `GOOGLE_APPLICATION_CREDENTIALS` to a service account key kept **outside** this folder.
 ```powershell
 npm run seed -- --organizer you@gmail.com --project your-project
