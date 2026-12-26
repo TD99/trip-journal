@@ -6,6 +6,8 @@
 
 Titles and commits are [Conventional Commits](https://www.conventionalcommits.org):
 
+`npm ci` installs a git hook that rejects any other message.
+
 | Prefix | Use for | Version |
 |---|---|---|
 | `fix:` | Something broken now works | patch |
