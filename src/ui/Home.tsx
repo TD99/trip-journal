@@ -6,12 +6,12 @@ import { answeredShare, blockPresence } from '../domain/availability.ts';
 import { diffDays, fmt, fmtRange, today } from '../domain/dates.ts';
 import { openCards } from '../domain/deck.ts';
 import { progress } from '../domain/results.ts';
-import { reportError } from '../data/sync.ts';
+import { notify, reportError } from '../data/sync.ts';
+import { ask } from '../data/ask.ts';
 import { stopColor, type Member, type RouteBlock, type Rsvp } from '../domain/types.ts';
-import { Clip, Icon, Modal, Unfold } from './bits.tsx';
+import { Clip, Icon, Modal, Unfold, type IconName } from './bits.tsx';
 import { Person } from './Person.tsx';
 import { Markdown } from './Markdown.tsx';
-import { useAutosave } from './useAutosave.ts';
 import { RichEditor } from './RichEditor.tsx';
 import { phone, useInstall } from './native.ts';
 import { routeDates, Stops } from './Stops.tsx';
@@ -25,18 +25,68 @@ function RsvpControl() {
   return (
     <div className="segment" role="group" aria-label="Are you coming?">
       {(['coming', 'maybe', 'no'] as const).map((r) => (
-        <button key={r} aria-pressed={me.rsvp === r} onClick={() => setRsvp(trip.id, me, me.rsvp === r ? 'none' : r)}>{RSVP_LABEL[r]}</button>
+        <button key={r} aria-pressed={me.rsvp === r} onClick={() => setRsvp(trip.id, me, me.rsvp === r ? 'none' : r)}>{r === 'no' ? 'No' : RSVP_LABEL[r]}</button>
       ))}
     </div>
   );
 }
 
-const STEPS = [
-  { icon: 'people', label: 'Joined' },
-  { icon: 'ticket', label: 'Coming?' },
-  { icon: 'calendar', label: 'Days' },
-  { icon: 'cards', label: 'Swiped' },
-] as const;
+const ANSWER_MARK: Record<Rsvp, IconName> = { coming: 'check', maybe: 'help', no: 'x', none: 'clock' };
+
+/**
+ * How far someone has got: a pill that fills up, with the count written on it.
+ * Your own unfinished ones also lead to where you finish them.
+ */
+function Stat({ kind, done, total, word, to }: { kind: 'days' | 'swipes'; done: number; total: number; word: string; to?: string }) {
+  const full = total > 0 && done >= total;
+  const body = (
+    <>
+      {full && <Icon name="check" size={13} />}
+      <span><b>{done}</b>/{total} {word}</span>
+    </>
+  );
+  const name = `stat ${kind} ${full ? 'full' : ''}`;
+  const style = { '--p': `${total ? (100 * done) / total : 0}%` } as React.CSSProperties;
+  return to && !full ? <Link className={name} style={style} to={to}>{body}</Link> : <div className={name} style={style}>{body}</div>;
+}
+
+/** Who is coming, as a card each, with how far they have got. */
+function People() {
+  const { trip, roster, availability, cards, ballots, me } = useTrip();
+  return (
+    <section className="panel stack">
+      <h2>People</h2>
+      <ul className="folks">
+        {roster.map((m: Member) => {
+          const days = answeredShare(availability[m.id], trip.windowStart, trip.windowEnd);
+          const swipes = progress(cards, ballots, m.id);
+          return (
+            <li key={m.id} className={m.joined ? m.rsvp : `${m.rsvp} waiting`}>
+              <header>
+                <div className="face">
+                  <Person id={m.id} size={48} />
+                  {!m.joined && <span className="sr">Hasn’t signed in yet</span>}
+                  <i aria-hidden="true"><Icon name={ANSWER_MARK[m.rsvp]} size={13} /></i>
+                </div>
+                <strong>{m.name}{m.id === me.id && <small> (you)</small>}</strong>
+                <span className="sr">{m.rsvp === 'none' ? 'Not said yet' : RSVP_LABEL[m.rsvp]}</span>
+              </header>
+              <footer>
+                {/* Their days and swipes are hidden while they are not coming. */}
+                {m.rsvp === 'no' ? <p>Sitting this one out</p>
+                  : !m.joined && !days.answered && !swipes.answered ? <p>Hasn’t signed in yet</p>
+                  : <>
+                    <Stat kind="days" done={days.answered} total={days.total} word="days" to={m.id === me.id ? `/t/${trip.id}/calendar?view=mine` : undefined} />
+                    <Stat kind="swipes" done={swipes.answered} total={swipes.total} word="swiped" to={m.id === me.id ? `/t/${trip.id}/discover?view=swipe` : undefined} />
+                  </>}
+              </footer>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /** One note for the whole group; anyone who may edit can rewrite it. */
 function PlanningNotes() {
@@ -54,33 +104,34 @@ function PlanningNotes() {
         ? <Clip open={all}><Markdown text={planningNotes} /></Clip>
         : <Markdown text={planningNotes} />)}
       {long && <button type="button" className="link small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all'}</button>}
-      {editing && (
-        <Modal label="Notes" focus="textarea" onClose={() => setEditing(false)}
-          footer={<button type="button" className="btn solid block" onClick={() => setEditing(false)}>Done</button>}>
-          <h2>Notes</h2>
-          <PlanningEditor />
-        </Modal>
-      )}
+      {editing && <PlanningEditor onClose={() => setEditing(false)} />}
     </section>
   );
 }
 
-function PlanningEditor() {
+/** Written as a draft and saved on purpose, like the route. */
+function PlanningEditor({ onClose }: { onClose: () => void }) {
   const { trip, planningNotes } = useTrip();
-  const { text, setText, saved, flush } = useAutosave(planningNotes, (next, before) => savePlanningNotes(trip.id, next, before));
-  // Someone else saved while this was open. Ask before writing over it.
-  const theirs = planningNotes !== saved.current && planningNotes !== text.trim();
-  const [loaded, setLoaded] = useState(0);
+  const [before] = useState(planningNotes);
+  const [text, setText] = useState(planningNotes);
+  const discard = async () => {
+    if (text.trim() === before.trim() || await ask({ title: 'Discard your changes?', text: 'The notes stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true })) onClose();
+  };
+  const submit = async () => {
+    if (text.trim() === before.trim()) return onClose();
+    if (planningNotes !== before && !await ask({ title: 'Replace their notes?', text: 'Someone else changed the notes while you were editing.', yes: 'Replace with mine' })) return;
+    savePlanningNotes(trip.id, text.trim(), planningNotes);
+    onClose();
+    notify('Notes saved');
+  };
   return (
-    <div className="note-editor">
-      {theirs && (
-        <div className="notice stack tight">
-          <p>Someone else just changed these notes. Yours replace theirs if you keep typing.</p>
-          <button type="button" className="btn quiet small" onClick={() => { saved.current = planningNotes; setText(planningNotes); setLoaded((n) => n + 1); }}>Load theirs</button>
-        </div>
-      )}
-      <RichEditor key={loaded} label="Notes" initial={text} max={4000} onChange={setText} onBlur={flush} />
-    </div>
+    <Modal label="Notes" focus="textarea" onClose={discard}
+      footer={<button type="button" className="btn solid block" onClick={submit}>Save</button>}>
+      <h2>Notes</h2>
+      <div className="note-editor">
+        <RichEditor label="Notes" initial={before} max={4000} onChange={setText} />
+      </div>
+    </Modal>
   );
 }
 
@@ -90,18 +141,19 @@ function Route() {
   const [draft, setDraft] = useState<RouteBlock[] | null>(null);
   const [before, setBefore] = useState('');
   const open = () => { setBefore(JSON.stringify(trip.route)); setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) }))); };
-  const discard = () => {
+  const discard = async () => {
     const untouched = JSON.stringify(draft) === JSON.stringify((JSON.parse(before) as RouteBlock[]).map((b, i) => ({ ...b, color: stopColor(b, i) })));
-    if (untouched || confirm('Discard your changes to the route?')) setDraft(null);
+    if (untouched || await ask({ title: 'Discard your changes?', text: 'The route stays as it was.', yes: 'Discard', no: 'Keep editing', danger: true })) setDraft(null);
   };
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const next = routeDates(draft!);
     if (typeof next === 'string') return reportError(next);
     const { route, windowStart, windowEnd } = next;
-    if (JSON.stringify(trip.route) !== before && !confirm('Someone else changed the route while you were editing. Replace it with yours?')) return;
+    if (JSON.stringify(trip.route) !== before && !await ask({ title: 'Replace their route?', text: 'Someone else changed the route while you were editing.', yes: 'Replace with mine' })) return;
     updateTrip(trip, { route, ...(windowStart ? { windowStart, windowEnd } : {}) });
     setDraft(null);
+    notify('Route saved');
   };
   return (
     <section className="panel stack">
@@ -131,7 +183,7 @@ function Route() {
       </ol>
       {draft && (
         <Modal label="Edit the route" onClose={discard}
-          footer={<button className="btn solid block" form="route-form">Save route</button>}>
+          footer={<button className="btn solid block" form="route-form">Save</button>}>
           <h2>Edit the route</h2>
           <form id="route-form" className="form" onSubmit={submit}>
           <Stops draft={draft} onChange={setDraft} day={trip.windowStart} />
@@ -162,7 +214,7 @@ function InstallCard() {
 
 export function Home() {
   const cover = useRef<HTMLElement>(null);
-  const { trip, me, takesPart, roster, availability, cards, ballots, now } = useTrip();
+  const { trip, me, takesPart, availability, cards, ballots, now } = useTrip();
   const start = trip.confirmedStart ?? trip.windowStart, end = trip.confirmedEnd ?? trip.windowEnd;
   const daysToGo = diffDays(today(trip.timezone, now), start);
   const mine = answeredShare(availability[me.id], trip.windowStart, trip.windowEnd);
@@ -183,14 +235,6 @@ export function Home() {
   const away = me.rsvp === 'no';
   const unsaid = me.rsvp === 'none';
   const current = away ? -1 : todo.findIndex((t) => !t.done);
-
-  // Same order as STEPS.
-  const waiting: ((m: Member) => boolean)[] = [
-    (m) => m.joined,
-    (m) => m.rsvp !== 'none',
-    (m) => answeredShare(availability[m.id], trip.windowStart, trip.windowEnd).missing === 0,
-    (m) => { const p = progress(cards, ballots, m.id); return p.answered >= p.total; },
-  ];
 
   return (
     <div className="stack">
@@ -233,32 +277,7 @@ export function Home() {
         </ol>
       </section>}
 
-      <section className="panel stack">
-        <h2>People</h2>
-        <table className="waiting">
-          <thead>
-            <tr>
-              <th scope="col"><span className="sr">Traveller</span></th>
-              {STEPS.map((c) => <th key={c.label} scope="col"><Icon name={c.icon} size={20} /><span>{c.label}</span></th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {roster.map((m) => (
-              <tr key={m.id}>
-                <th scope="row"><div className="who-cell"><Person id={m.id} size={28} /><span>{m.name}</span></div></th>
-                {waiting.map((done, i) => {
-                  // Their days and swipes are hidden while they are not coming.
-                  if (i > 1 && m.rsvp === 'no') return <td key={STEPS[i].label}><span className="soft" aria-label="hidden">–</span></td>;
-                  const ok = done(m);
-                  // The coming column says what they answered, not just that they did.
-                  if (i === 1) return <td key={STEPS[i].label}><span className={`rsvp ${m.rsvp}`}>{m.rsvp === 'none' ? 'Not said' : RSVP_LABEL[m.rsvp]}</span></td>;
-                  return <td key={STEPS[i].label}><span className={ok ? 'tick done' : 'tick'} title={`${m.name}, ${STEPS[i].label}: ${ok ? 'done' : 'waiting'}`}>{ok && <Icon name="check" size={16} />}<span className="sr">{ok ? 'done' : 'waiting'}</span></span></td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <People />
 
       <Route />
 

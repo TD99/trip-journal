@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useHistory, useTrip } from '../data/trip.tsx';
+import { ask } from '../data/ask.ts';
+import { notify } from '../data/sync.ts';
 import { archiveIdea, decide, saveAvailability, saveIdeas, saveNote, savePlanningNotes, setRsvp, updateTrip } from '../data/actions.ts';
 import { diff, GROUPS, type Entry, type Values } from '../domain/history.ts';
 import { fmt, fmtRange } from '../domain/dates.ts';
@@ -179,7 +181,7 @@ export function Timeline({ entries }: { entries: Entry[] }) {
                         <dl>
                           {rows.map((r) => <Delta key={r.key} name={r.key === 'text' ? '' : r.name} from={show(r.key, r.from)} to={show(r.key, r.to)} />)}
                         </dl>
-                        {back && <button type="button" className="btn quiet small" onClick={() => { if (confirm('Put this back to how it was before the change? Anything newer in the same place is replaced.')) { back(); setOpen(null); } }}><Icon name="undo" size={16} />Restore</button>}
+                        {back && <button type="button" className="btn quiet small" onClick={async () => { if (await ask({ title: 'Put it back?', text: 'It returns to how it was before this change. Anything newer in the same place is replaced.', yes: 'Restore' })) { back(); setOpen(null); notify('Restored'); } }}><Icon name="undo" size={16} />Restore</button>}
                       </div></Unfold>
                     )}
                   </div>

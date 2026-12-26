@@ -6,7 +6,8 @@ import { Icon, Modal } from './bits.tsx';
 import { Fab } from './Fab.tsx';
 import { PageHead } from './PageHead.tsx';
 import { History } from './History.tsx';
-import { reportError } from '../data/sync.ts';
+import { notify, reportError } from '../data/sync.ts';
+import { ask } from '../data/ask.ts';
 import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
 import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
@@ -97,13 +98,17 @@ function Person({ m, email }: { m: Member; email: string }) {
             const f = formData(e);
             const next = f.email.trim().toLowerCase();
             if (next === email) return;
-            if (email && !confirm(next ? `Let ${m.name} sign in as ${next} instead of ${email}?` : `Remove ${m.name}’s email? They can no longer sign in.`)) return;
-            setEmail(trip.id, m, email, next);
+            void (async () => {
+              if (email && !await ask(next
+                ? { title: 'Change the sign-in email?', text: `${m.name} will sign in as ${next} instead of ${email}.`, yes: 'Change it' }
+                : { title: `Remove ${m.name}’s email?`, text: 'They can no longer sign in.', yes: 'Remove', danger: true })) return;
+              setEmail(trip.id, m, email, next);
+            })();
           }}>
             <input type="email" name="email" key={email} defaultValue={email} placeholder="Add an email" aria-label={`Email of ${m.name}`} />
             <button className="btn quiet small">Save email</button>
           </form>
-          <button type="button" className="link small danger" onClick={() => confirm(`Remove ${m.name}? They lose access now. Their past votes stay on record.`) && revoke(trip.id, email, m)}>Remove from the trip</button>
+          <button type="button" className="link small danger" onClick={async () => { if (await ask({ title: `Remove ${m.name}?`, text: 'They lose access now. Their past votes stay on record.', yes: 'Remove', danger: true })) revoke(trip.id, email, m); }}>Remove from the trip</button>
         </>
       )}
     </li>
@@ -195,9 +200,10 @@ const Timezone = ({ value }: { value: string }) => (
 function TripSettings() {
   const { trip } = useTrip();
   const navigate = useNavigate();
-  const remove = () => {
-    if (!confirm(`Delete “${trip.name}”? Organizers can restore it from Deleted in your trips.`)) return;
+  const remove = async () => {
+    if (!await ask({ title: `Delete “${trip.name}”?`, text: 'Organizers can restore it from Deleted in your trips.', yes: 'Delete trip', danger: true })) return;
     updateTrip(trip, { deleted: true }, 'remove');
+    notify('Trip deleted');
     navigate('/');
   };
   const dates = <p className="small soft">Trip dates come from <Link className="link" to={`/t/${trip.id}`}>the route on Home</Link>.</p>;

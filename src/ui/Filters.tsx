@@ -27,18 +27,19 @@ export function Tiles({ label, options, selected, onToggle }: { label: string; o
 export const toggled = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 /** The page's title row with the button that opens the filters; what is on shows below as chips to take off. */
-export function FilterBar({ title, tools, active, onClear, results, children }: {
-  title: string; tools?: ReactNode; active: { key: string; label: string; remove: () => void }[]; onClear: () => void; results: number; children: ReactNode;
+export function FilterBar({ title, tools, tabs, active, onClear, results, children }: {
+  title: string; tools?: ReactNode; tabs: ReactNode; active: { key: string; label: string; remove: () => void }[]; onClear: () => void; results: number; children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <PageHead title={title}>
+      <PageHead title={title}>{tools}</PageHead>
+      <div className="tab-row">
+        {tabs}
         <button type="button" className="icon-btn filter-button" aria-haspopup="dialog" aria-label="Filter" title="Filter" onClick={() => setOpen(true)}>
           <Icon name="filter" size={20} />{active.length > 0 && <span className="count">{active.length}</span>}
         </button>
-        {tools}
-      </PageHead>
+      </div>
       {active.length > 0 && (
         <div className="filter-bar">
           {active.map((a) => (

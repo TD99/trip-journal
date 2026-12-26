@@ -4,7 +4,7 @@ import { useTrip } from '../data/trip.tsx';
 import { saveAvailability } from '../data/actions.ts';
 import { reportError } from '../data/sync.ts';
 import { dayCounts, statusOn } from '../domain/availability.ts';
-import { addDays, fmt, range, today, weekday } from '../domain/dates.ts';
+import { addDays, diffDays, fmt, range, today, weekday } from '../domain/dates.ts';
 import { stopColor, type Day, type DayStatus, type Note, type RouteBlock } from '../domain/types.ts';
 import { Avatar, Icon } from './bits.tsx';
 import { Person } from './Person.tsx';
@@ -13,6 +13,7 @@ import { PageHead } from './PageHead.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
 import { Morph } from './Morph.tsx';
 import { buzz } from './haptics.ts';
+import { useSwipeTabs } from './native.ts';
 import { NoteEditor, NoteTimeline } from './Notes.tsx';
 
 const STATUS: Record<string, { label: string; mark: string }> = {
@@ -34,8 +35,9 @@ function useCalendarDays() {
 export function Calendar() {
   const [params, setParams] = useSearchParams();
   const view = params.get('view') ?? 'mine';
+  const swipe = useSwipeTabs(['mine', 'group'], view, (id) => setParams({ view: id }, { replace: true }));
   return (
-    <div className="stack">
+    <div className="stack" ref={swipe}>
       <PageHead title="Calendar" />
       <div className="segment" role="group" aria-label="Calendar view">
         {[['mine', 'My days'], ['group', 'Everyone']].map(([id, label]) => (
@@ -273,7 +275,9 @@ function Group() {
 function Gantt({ onDay }: { onDay: (day: Day, from: HTMLElement) => void }) {
   const { trip, members, availability, notes } = useTrip();
   const days = range(trip.windowStart, trip.windowEnd);
-  const at = (i: number) => (days.length > 1 ? (100 * i) / (days.length - 1) : 50);
+  // Each day is a slot of the same width: `edge` is where it starts, `at` its middle.
+  const edge = (i: number) => (100 * i) / days.length;
+  const at = (i: number) => edge(i + 0.5);
   const rows = members.map((m) => {
     const runs: { s: 'yes' | 'maybe'; from: number; to: number }[] = [];
     days.forEach((d, i) => {
@@ -296,7 +300,7 @@ function Gantt({ onDay }: { onDay: (day: Day, from: HTMLElement) => void }) {
   const noted = new Set(notes.flatMap(noteDays));
   const dayAt = (e: React.PointerEvent | React.MouseEvent) => {
     const box = e.currentTarget.getBoundingClientRect();
-    return Math.max(0, Math.min(days.length - 1, Math.round(((e.clientX - box.left) / box.width) * (days.length - 1))));
+    return Math.max(0, Math.min(days.length - 1, Math.floor(((e.clientX - box.left) / box.width) * days.length)));
   };
   // The day window grows out of the marker line.
   const marker = useRef<HTMLElement>(null);
@@ -334,7 +338,8 @@ function Gantt({ onDay }: { onDay: (day: Day, from: HTMLElement) => void }) {
   const over = `clamp(20px, ${at(last.current)}%, 100% - 20px)`;
   return (
     <section className="panel gantt swap">
-      <div className="gantt-body">
+      {/* The names take no more room than the longest one needs. */}
+      <div className="gantt-body" style={{ '--names': `min(9rem, calc(3rem + ${Math.max(...members.map((m) => m.name.length))}ch))` } as React.CSSProperties}>
       {/* Dates and the picked day are drawn once, behind every row, so each is a single unbroken line. */}
       <div className="gantt-row gantt-lines" aria-hidden="true">
         <span />
@@ -356,6 +361,15 @@ function Gantt({ onDay }: { onDay: (day: Day, from: HTMLElement) => void }) {
             {ticks.map((i) => <span key={i} style={{ left: `${at(i)}%` }}>{short(i)}</span>)}
             {days.map((d, i) => noted.has(d) && <b key={d} className="noted" style={{ left: `${at(i)}%` }} />)}
           </div>
+          {/* Where the group is on those dates, in the route's colours. */}
+          <div className="gantt-stops" aria-hidden="true">
+            {trip.route.map((b, i) => {
+              const from = Math.max(0, diffDays(trip.windowStart, b.start)), to = Math.min(days.length - 1, diffDays(trip.windowStart, b.end));
+              // Travel days are shared, so a stop runs from the middle of its first day to the middle of its last.
+              const left = from === 0 ? 0 : at(from), right = to === days.length - 1 ? 100 : at(to);
+              return right > left ? <i key={b.id} title={b.name} style={{ left: `${left}%`, width: `${right - left}%`, background: stopColor(b, i) }} /> : null;
+            })}
+          </div>
         </div>
       </div>
       <ul>
@@ -368,8 +382,8 @@ function Gantt({ onDay }: { onDay: (day: Day, from: HTMLElement) => void }) {
               <Person id={m.id} className="pill" face={<><Avatar name={m.name} photo={m.photo} size={24} /><span>{m.name}</span></>} />
               <div className="track" role="img" aria-label={`${m.name}: ${text}`} {...pick}>
                 {drawn(runs).map((r) => (
-                  <b key={r.from} className={`${r.s} ${r.join}`} style={{ left: `${at(r.start)}%`, width: `${at(r.end) - at(r.start)}%` }}>
-                    <em /><em />
+                  <b key={r.from} className={`${r.s} ${r.join}`} style={{ left: `${edge(r.start)}%`, width: `${edge(r.end + 1) - edge(r.start)}%` }}>
+                    <span>{r.s === 'maybe' ? '?' : `${r.to - r.from + 1} day${r.to > r.from ? 's' : ''}`}</span>
                   </b>
                 ))}
                 {!runs.length && <small>{text}</small>}

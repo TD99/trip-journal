@@ -82,7 +82,14 @@ export function Results() {
 
   return (
     <div className="stack">
-      <FilterBar title="Results" active={active} results={list.length} tools={!touch() && (
+      <FilterBar title="Results" tabs={
+        <div className="segment" role="group" aria-label="Result view">
+          {MAIN.map((id) => <button key={id} aria-pressed={view === id} onClick={() => show(id)}>{VIEWS.find((v) => v.id === id)!.label}</button>)}
+          <Popover className="right" label="More views" button={<span className={MAIN.includes(view) ? 'more' : 'more on'}>{MAIN.includes(view) ? <Icon name="dots" size={20} /> : VIEWS.find((v) => v.id === view)!.label}</span>}>
+            {VIEWS.filter((v) => !MAIN.includes(v.id)).map((v) => <button key={v.id} className="pop-item" aria-current={view === v.id || undefined} onClick={() => show(v.id)}>{v.label}{view === v.id && <Icon name="check" size={18} />}</button>)}
+          </Popover>
+        </div>
+      } active={active} results={list.length} tools={!touch() && (
           <Popover className="right" button={<span className="btn quiet small">Export</span>}>
             <button className="pop-item" onClick={() => download(`${file}.md`, 'text/markdown', toMarkdown(exportInput()))}>Readable summary (Markdown)</button>
             <button className="pop-item" onClick={() => download(`${file}.csv`, 'text/csv', '\ufeff' + toCsv(exportInput()))}>Spreadsheet (CSV)</button>
@@ -95,12 +102,6 @@ export function Results() {
         <Tiles label="Where" selected={picked} onToggle={(g) => setRegions(toggled(picked, g))} options={regions.map((g) => ({ id: g, label: g }))} />
         <Tiles label="What" selected={categories} onToggle={(c) => setCategories(toggled(categories, c))} options={CATEGORIES.map((c) => ({ id: c.id, label: c.label, icon: CATEGORY_ICON[c.id] }))} />
       </FilterBar>
-      <div className="segment" role="group" aria-label="Result view">
-        {MAIN.map((id) => <button key={id} aria-pressed={view === id} onClick={() => show(id)}>{VIEWS.find((v) => v.id === id)!.label}</button>)}
-        <Popover className="right" label="More views" button={<span className={MAIN.includes(view) ? 'more' : 'more on'}>{MAIN.includes(view) ? <Icon name="dots" size={20} /> : VIEWS.find((v) => v.id === view)!.label}</span>}>
-          {VIEWS.filter((v) => !MAIN.includes(v.id)).map((v) => <button key={v.id} className="pop-item" aria-current={view === v.id || undefined} onClick={() => show(v.id)}>{v.label}{view === v.id && <Icon name="check" size={18} />}</button>)}
-        </Popover>
-      </div>
       {cohort.id !== 'all' && <p className="small soft">Counting {cohort.label.toLowerCase()} ({e}). {cohort.note}</p>}
 
       {podium > 0 && (

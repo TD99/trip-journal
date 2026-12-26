@@ -1,15 +1,17 @@
 import { useSyncExternalStore } from 'react';
 
 /** A change on its way to the server. */
-export interface Waiting { id: string; what: string; at: number }
-interface SyncState { waiting: Waiting[]; error: string | null; online: boolean }
+export interface Waiting { id: string; what: string; at: number; /** What exactly changed. */ detail?: string; icon?: string }
+export interface Notice { id: number; text: string; tone: 'bad' | 'good' }
+interface SyncState { waiting: Waiting[]; notice: Notice | null; online: boolean }
 
 const KEY = 'waiting';
 /** The list outlives the app being closed, as the writes themselves do in the on-device database. */
 function stored(): Waiting[] {
   try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Waiting[]; } catch { return []; }
 }
-let state: SyncState = { waiting: stored(), error: null, online: navigator.onLine };
+let state: SyncState = { waiting: stored(), notice: null, online: navigator.onLine };
+let notices = 0;
 /** What was still waiting when the app was opened. */
 const leftOver = new Set(state.waiting.map((w) => w.id));
 const listeners = new Set<() => void>();
@@ -26,19 +28,17 @@ const sent = (ids: Set<string>) => state.waiting.filter((w) => !ids.has(w.id));
  * Every write goes through here so nothing fails silently. Firestore resolves a
  * write only once the server has it, so "waiting" also covers being offline.
  */
-export function save(write: Promise<unknown>, what: string): Promise<boolean> {
+export function save(write: Promise<unknown>, what: string, detail?: string, icon?: string): Promise<boolean> {
   const id = crypto.randomUUID();
-  set({ waiting: [...state.waiting, { id, what, at: Date.now() }], error: null });
+  set({ waiting: [...state.waiting, { id, what, detail, icon, at: Date.now() }], notice: state.notice?.tone === 'bad' ? null : state.notice });
   return write.then(
     () => { set({ waiting: sent(new Set([id])) }); return true; },
     (e: { code?: string }) => {
       console.error(e);
-      set({
-        waiting: sent(new Set([id])),
-        error: e.code === 'permission-denied'
-          ? `${what} was not saved. You may no longer have access, or voting has closed.`
-          : `${what} was not saved. Check your connection and try again.`,
-      });
+      set({ waiting: sent(new Set([id])) });
+      reportError(e.code === 'permission-denied'
+        ? `${what} was not saved. You may no longer have access, or voting has closed.`
+        : `${what} was not saved. Check your connection and try again.`);
       return false;
     });
 }
@@ -49,6 +49,8 @@ export function followLeftOver(flushed: Promise<void>) {
 }
 export const forgetWaiting = () => set({ waiting: [] });
 
-export const reportError = (message: string) => set({ error: message });
-export const clearError = () => set({ error: null });
+/** Something worth a word: what went wrong stays until it is read, what went right leaves by itself. */
+export const notify = (text: string, tone: Notice['tone'] = 'good') => set({ notice: { id: ++notices, text, tone } });
+export const reportError = (message: string) => notify(message, 'bad');
+export const clearNotice = () => set({ notice: null });
 export const useSync = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
