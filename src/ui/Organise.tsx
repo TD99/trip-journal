@@ -4,6 +4,7 @@ import { useAccessList, useTrip } from '../data/trip.tsx';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon, Modal } from './bits.tsx';
 import { Fab } from './Fab.tsx';
+import { PageHead } from './PageHead.tsx';
 import { History } from './History.tsx';
 import { reportError } from '../data/sync.ts';
 import { Person as Face } from './Person.tsx';
@@ -18,7 +19,7 @@ export function Organise() {
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0][0];
   return (
     <div className="stack">
-      <h1>Organize</h1>
+      <PageHead title="Organize" />
       {tabs.length > 1 && (
         <div className="segment" role="group" aria-label="Organizer section">
           {tabs.map(([id, label]) => (

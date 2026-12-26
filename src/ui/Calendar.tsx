@@ -9,6 +9,7 @@ import { stopColor, type Day, type DayStatus, type Note, type RouteBlock } from 
 import { Avatar, Icon } from './bits.tsx';
 import { Person } from './Person.tsx';
 import { Afloat } from './Afloat.tsx';
+import { PageHead } from './PageHead.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
 import { Morph } from './Morph.tsx';
 import { buzz } from './haptics.ts';
@@ -35,7 +36,7 @@ export function Calendar() {
   const view = params.get('view') ?? 'mine';
   return (
     <div className="stack">
-      <h1>Calendar</h1>
+      <PageHead title="Calendar" />
       <div className="segment" role="group" aria-label="Calendar view">
         {[['mine', 'My days'], ['group', 'Everyone']].map(([id, label]) => (
           <button key={id} aria-pressed={view === id} onClick={() => setParams({ view: id }, { replace: true })}>{label}</button>
