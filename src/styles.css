@@ -1088,3 +1088,17 @@ body:has(> .fab) .app:not(:has(.discover.fill)) .page { padding-bottom: 96px; }
 /* Date fields have a width of their own that would otherwise push into the next column. */
 .grid2 > * { min-width: 0; }
 input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-appearance: none; appearance: none; }
+
+/* Under a finger, text is not for selecting: a tap on a word would otherwise call up the browser's search. */
+@media (pointer: coarse) {
+  body, dialog :is(h1, h2, h3, label, legend, .chips) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, [contenteditable='true'], [contenteditable='true'] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+}
+
+/* The top bar is frosted from the first pixel of scrolling, so what passes under it never reads through its title. */
+@media (max-width: 899px) {
+  .app:not(.on-home) .top { background: color-mix(in srgb, var(--paper) 70%, transparent); backdrop-filter: blur(16px) saturate(1.6); }
+  /* A card being swiped rides over everything above it, the bar included. */
+  .discover.fill .deck { z-index: 16; }
+}
+@media (min-width: 672px) and (max-width: 899px) { .app.on-home .top { background: color-mix(in srgb, var(--paper) 70%, transparent); backdrop-filter: blur(16px) saturate(1.6); } }
