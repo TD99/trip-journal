@@ -9,16 +9,20 @@
  * it again adds what is missing and leaves existing documents untouched.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin/firestore';
+import { range } from '../src/domain/dates.ts';
 import { findDuplicates, validate } from '../src/domain/ideas.ts';
 import { type IdeaContent } from '../src/domain/types.ts';
 
+// Real trip data is kept out of the repository; without it the made-up sample is used.
+const PRIVATE = 'data/private/seed.json';
+
 const { values: args } = parseArgs({
   options: {
-    organizer: { type: 'string' }, name: { type: 'string' }, project: { type: 'string' }, file: { type: 'string', default: 'seed/sample-trip.json' },
+    organizer: { type: 'string' }, name: { type: 'string' }, project: { type: 'string' }, file: { type: 'string', default: existsSync(PRIVATE) ? PRIVATE : 'seed/sample.json' },
     'dry-run': { type: 'boolean' }, demo: { type: 'boolean' },
   },
 });
@@ -74,9 +78,9 @@ if (args.demo) {
   for (const [i, name] of ['Ana', 'Ben', 'Cleo'].entries()) {
     const id = await addMember(`${name.toLowerCase()}@example.com`, name, 'editor', { rsvp: (['coming', 'coming', 'maybe'] as const)[i], joined: true });
     voters.push(id);
-    const days: Record<string, string> = {};
-    for (let d = 22; d <= 31; d++) days[`2027-08-${d}`] = i === 2 && d < 27 ? 'no' : 'yes';
-    for (let d = 1; d <= 18; d++) days[`2027-09-${String(d).padStart(2, '0')}`] = i === 1 && d > 10 ? 'no' : i === 2 ? 'maybe' : 'yes';
+    const dates = range(seed.trip.windowStart, seed.trip.windowEnd);
+    const days = Object.fromEntries(dates.map((day, d) => [day,
+      (i === 2 && d < 5) || (i === 1 && d >= dates.length - 8) ? 'no' : i === 2 ? 'maybe' : 'yes']));
     await create(trip.collection('availability').doc(id), { days });
   }
   const sample: string[] = seed.sample;

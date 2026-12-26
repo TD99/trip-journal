@@ -1,0 +1,52 @@
+name: Preview
+
+# Puts each pull request on a temporary address. Hosting only: database rules never change from a preview.
+# A preview talks to the production database, under the same sign-in and rules as the live site.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # Forks and Dependabot have no access to the deploy identity.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && vars.PREVIEWS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    environment:
+      name: preview
+      url: ${{ steps.channel.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - id: channel
+        run: |
+          npx --no-install firebase hosting:channel:deploy "pr-${{ github.event.number }}" --expires 7d --json --project "${{ vars.VITE_FIREBASE_PROJECT_ID }}" > channel.json
+          echo "url=$(jq -r '[.result[].url][0]' channel.json)" >> "$GITHUB_OUTPUT"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.channel.outputs.url }}
+        run: gh pr comment ${{ github.event.number }} --repo ${{ github.repository }} --edit-last --create-if-none --body "Preview: $URL"
