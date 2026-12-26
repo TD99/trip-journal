@@ -41,6 +41,9 @@ function useTripDoc(tripId: string) {
   return trip;
 }
 
+/** The list as last seen, so going back to it is instant. */
+let known: { email: string; trips: { trip: Trip; role: Role; memberId?: string }[] } | null = null;
+
 export function useMyTrips(email: string) {
   const admin = useIsAdmin(email);
   const own = useQuery<Access>(() => query(collectionGroup(db, 'access'), where('email', '==', email)), [email]);
@@ -57,9 +60,11 @@ export function useMyTrips(email: string) {
       () => setTrips((t) => ({ ...t, [a.tripId]: null }))));
     return () => offs.forEach((off) => off());
   }, [access]);
-  if (!access || access.some((a) => trips[a.tripId] === undefined)) return null;
-  return access.flatMap((a) => (trips[a.tripId] ? [{ trip: trips[a.tripId]!, role: a.role }] : []))
+  if (!access || access.some((a) => trips[a.tripId] === undefined)) return known?.email === email ? known.trips : null;
+  const list = access.flatMap((a) => (trips[a.tripId] ? [{ trip: trips[a.tripId]!, role: admin ? 'organizer' as const : a.role, memberId: (a as Partial<Access>).memberId }] : []))
     .sort((a, b) => a.trip.windowStart.localeCompare(b.trip.windowStart));
+  known = { email, trips: list };
+  return list;
 }
 
 /** null until known. */
@@ -104,6 +109,8 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
   return useMemo(() => {
     if (admin === null || access === undefined || !trip || !members || !availabilityDocs || !ideaDocs || !ballotDocs || !noteDocs || !planning || !decisionDocs) return null;
     if (trip === 'missing' || (!admin && (!access || !listed))) return 'missing' as const;
+    // A deleted trip is only there for those who can bring it back.
+    if (trip.deleted && role !== 'organizer') return 'missing' as const;
     // A website admin who is not on the guest list runs the trip without being a traveller.
     const self: Member = (access && listed) || { id: myId, name: me.email.split('@')[0], role, rsvp: 'none', joined: true, removed: false };
     const availability: Record<string, Availability> = Object.fromEntries(members.map((m) => [m.id, emptyAvailability()]));

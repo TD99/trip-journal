@@ -91,7 +91,6 @@ textarea { min-height: 96px; resize: vertical; }
   .tabs > .side-only:first-child { padding: 0 0.4rem 0.75rem; }
   .side-foot { margin-top: auto; display: grid; gap: 0.25rem; }
 }
-.sync { font-size: 0.8125rem; font-weight: 600; color: var(--soft); white-space: nowrap; padding-inline: 0.4rem; }
 .toast { position: fixed; z-index: 40; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); width: min(92vw, 440px); display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; background: var(--red); color: #fff; padding: 0.6rem 0.6rem 0.6rem 1rem; border-radius: var(--r-card); font-weight: 600; }
 .toast button { background: #fff; color: var(--red); border: 0; border-radius: 10px; min-height: 40px; padding: 0 0.8rem; font-weight: 700; }
 
@@ -135,6 +134,7 @@ textarea { min-height: 96px; resize: vertical; }
 @media (min-width: 672px) { .cover { margin: 0; border-radius: var(--r-sheet); } }
 .trip-cover { margin: 0; border-radius: var(--r-sheet); min-height: 34vh; padding-bottom: 1.25rem; text-decoration: none; }
 .trip-cover h2 { font-size: 2rem; }
+.trip-cover p { margin: 0; }
 /* Whatever comes first rides up over the photo. */
 section.cover + * { position: relative; margin-top: -2rem; }
 .todo { background: var(--card); border-radius: var(--r-card); box-shadow: 0 10px 30px #232a5c1f; padding: 1.1rem; }
@@ -562,7 +562,7 @@ dialog.ghost .modal-box { animation: leave-sheet 0.18s ease-in forwards !importa
 .morph { overflow: hidden; width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; padding: 1rem; border: 0; background: #151a3da8; color: inherit; }
 .morph[open] { display: grid; place-items: center; }
 .morph::backdrop { background: transparent; }
-.morph-box { width: 100%; max-width: 420px; max-height: 100%; display: flex; flex-direction: column; border-radius: var(--r-sheet); overflow: hidden; background: var(--card); box-shadow: 0 24px 60px #0b0e2b66; transform-origin: 0 0; }
+.morph-box { width: 100%; max-width: 420px; max-height: 100%; display: flex; flex-direction: column; border-radius: var(--r-sheet); overflow: hidden; background: var(--card); box-shadow: 0 24px 60px #0b0e2b66; }
 .morph-head { display: flex; align-items: center; gap: 0.9rem; padding: 1rem 1.1rem; background: var(--tile); color: var(--on-tile); }
 .morph-head > div { flex: 1; min-width: 0; }
 .morph-head h2 { font-size: 1.3rem; }
@@ -965,3 +965,33 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 .install h3 { font-size: 1rem; white-space: nowrap; }
 .install img { width: 40px; height: 40px; }
 .install .icon-btn { border: 0; background: none; width: 36px; margin-inline: -0.4rem; }
+
+/* Offline: a quiet pill above the tabs, and a word when the connection is back. */
+.net { position: fixed; z-index: 35; left: 0; right: 0; bottom: calc(92px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+.net-pill { display: flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.95rem; border-radius: 999px; background: var(--ink); color: #fff; font-size: 0.875rem; font-weight: 700; box-shadow: 0 8px 24px #0b0e2b4d; animation: toast-up var(--move) var(--ease); }
+.net-pill b { font-weight: 600; opacity: 0.8; padding-left: 0.5rem; border-left: 1px solid #fff5; }
+.net-pill.back { background: #1d735d; }
+@keyframes toast-up { from { opacity: 0; transform: translateY(10px); } }
+.app:has(.brushes) ~ .net { bottom: calc(160px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .net { bottom: 1.5rem; } }
+
+/* The toast lives in the top layer: undo what browsers give a popover. */
+.toast { right: auto; top: auto; margin: 0; border: 0; }
+
+/* A trip's cover on its way between the list and the trip. */
+.flight { position: fixed; z-index: 14; pointer-events: none; background: center / cover; overflow: hidden; }
+.flight::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#151a3d00 35%, #151a3de6); }
+
+.trip-cover { -webkit-user-select: none; user-select: none; }
+/* Drained of colour, with the way back on the card itself. */
+.trip-cover.gone { background-color: #8a8582 !important; background-blend-mode: luminosity; justify-content: space-between; gap: 0.75rem; }
+.trip-cover.gone .restore { flex: none; background: var(--card); border-color: var(--card); color: var(--ink); }
+.btn.danger { border-color: var(--red); color: var(--red); }
+/* On a phone the bottom of a trip is all controls, so the word goes up beside the account button. */
+@media (max-width: 599px) {
+  .app ~ .net, .app:has(.brushes) ~ .net { top: calc(env(safe-area-inset-top) + 13px); bottom: auto; justify-content: flex-end; padding-right: 3.9rem; }
+  .app ~ .net .net-pill { padding: 0.3rem 0.65rem; font-size: 0.75rem; box-shadow: none; }
+}
+.flight span { position: absolute; z-index: 1; color: #fff; }
+/* A page a cover has landed on is already there: it does not make an entrance of its own. */
+[data-landed], .page[data-landed] > * { animation: none; }

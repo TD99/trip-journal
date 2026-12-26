@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, type Location } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, misconfigured, signOut } from '../data/firebase.ts';
+import { auth, clearStorage, misconfigured, signOut } from '../data/firebase.ts';
 import { TripProvider, useIsAdmin, useMyTrips, useTrip } from '../data/trip.tsx';
-import { createTrip, memberIdFor, saveProfile } from '../data/actions.ts';
-import { clearError, reportError, useSync } from '../data/sync.ts';
-import { fmtRange } from '../domain/dates.ts';
+import { memberIdFor, saveProfile, setActor, updateTrip } from '../data/actions.ts';
+import { clearError, useSync } from '../data/sync.ts';
+import { fmtRange, today } from '../domain/dates.ts';
+import type { Trip } from '../domain/types.ts';
 import { Avatar, download, Icon, Popover } from './bits.tsx';
 import { Home } from './Home.tsx';
 import { Landing } from './Landing.tsx';
@@ -18,14 +19,18 @@ import { IdeaEdit } from './IdeaForm.tsx';
 import { BlossomSetting } from './Petals.tsx';
 import { buzz } from './haptics.ts';
 import { Skeleton } from './Skeleton.tsx';
-import { touch, useInstall, useScrolled } from './native.ts';
+import { useInstall, useScrolled } from './native.ts';
+import { useKeepOffline } from '../data/offline.ts';
+import { Offline } from './Offline.tsx';
+import { NewTrip } from './NewTrip.tsx';
+import { useTripMorph } from './tripMorph.ts';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   useEffect(() => onAuthStateChanged(auth, setUser), []);
   if (misconfigured) return <main className="page empty"><h1>Not set up yet</h1><p>This build has no Firebase project configured. See the README.</p></main>;
   if (user === undefined) return <Loading />;
-  if (!user?.email) return <Landing />;
+  if (!user?.email) return <><Landing /><Offline /></>;
   const email = user.email.toLowerCase();
   return (
     <BrowserRouter>
@@ -35,17 +40,25 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toast />
+      <Offline />
+      <KeepOffline email={email} />
     </BrowserRouter>
   );
 }
 
 const Loading = () => <Skeleton />;
 
+function KeepOffline({ email }: { email: string }) {
+  useKeepOffline(email);
+  return null;
+}
+
 function Toast() {
   const { error } = useSync();
   useEffect(() => { if (error) buzz('error'); }, [error]);
   if (!error) return null;
-  return <div className="toast" role="alert"><span>{error}</span><button onClick={clearError}>Dismiss</button></div>;
+  // In the top layer, so a dialog does not cover it.
+  return <div className="toast" role="alert" popover="manual" ref={(el) => { if (el && !el.matches(':popover-open')) el.showPopover?.(); }}><span>{error}</span><button onClick={clearError}>Dismiss</button></div>;
 }
 
 /** Name and picture, with the account actions behind them. */
@@ -58,6 +71,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
       {how === 'share' && <p className="pop-note"><strong>Install app</strong><br />Share, then Add to Home Screen</p>}
       {children}
       <BlossomSetting />
+      <button className="pop-item" onClick={clearStorage}>Clear offline data</button>
       <button className="pop-item" onClick={signOut}>Sign out</button>
     </Popover>
   );
@@ -68,55 +82,56 @@ function Trips({ email, user }: { email: string; user: User }) {
   const canCreate = !!useIsAdmin(email);
   const [creating, setCreating] = useState(false);
   const name = user.displayName ?? email.split('@')[0];
+  const [chosen, setChosen] = useState(lastTab);
   if (!trips) return <Loading />;
+  const choose = (id: TripTab) => { lastTab = id; setChosen(id); };
+  const ended = (t: Trip) => (t.confirmedEnd ?? t.windowEnd) < today(t.timezone, Date.now());
+  const live = trips.filter((t) => !t.trip.deleted);
+  // Only those who may bring a trip back see that it was deleted.
+  const deleted = trips.filter((t) => t.trip.deleted && t.role === 'organizer');
+  const tabs: [TripTab, string][] = [['upcoming', 'Upcoming'], ['past', 'Past'], ...(deleted.length ? [['deleted', 'Deleted'] as [TripTab, string]] : [])];
+  const tab = tabs.some(([id]) => id === chosen) ? chosen : 'upcoming';
+  const shown = tab === 'deleted' ? deleted : tab === 'past' ? live.filter((t) => ended(t.trip)).reverse() : live.filter((t) => !ended(t.trip));
   return (
     <main className="page stack">
       <div className="page-head"><h1>Your trips</h1><UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} /></div>
-      {trips.map(({ trip }) => (
-        <Link key={trip.id} to={`/t/${trip.id}`} className="cover trip-cover" style={{ backgroundImage: trip.cover.image ? `url("${trip.cover.image}")` : undefined, backgroundColor: trip.cover.accent }}>
-          <span><h2>{trip.name}</h2>{fmtRange(trip.confirmedStart ?? trip.windowStart, trip.confirmedEnd ?? trip.windowEnd)} {trip.windowStart.slice(0, 4)}</span>
-        </Link>
-      ))}
-      {!trips.length && <div className="panel empty"><h2>No trips yet</h2><p>{email} is not on any trip’s guest list. Ask the organizer to invite this exact address, or sign in with another account.</p></div>}
-      {creating
-        ? <NewTrip email={email} name={name} onClose={() => setCreating(false)} />
-        : <>
-          <button className="btn" disabled={!canCreate} onClick={() => setCreating(true)}><Icon name="plus" />Start a new trip</button>
-          {!canCreate && <p className="small soft center">Only website admins can start a trip.</p>}
-        </>}
+      <div className="segment" role="group" aria-label="Which trips">
+        {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => choose(id)}>{label}</button>)}
+      </div>
+      <div className="stack swap" key={tab}>
+        {shown.map(({ trip, memberId }) => (tab !== 'deleted' ? <TripCard key={trip.id} trip={trip} /> : (
+          <div key={trip.id} className="cover trip-cover gone" style={coverStyle(trip)}>
+            <CoverText trip={trip} />
+            <button className="btn restore" aria-label={`Restore ${trip.name}`} onClick={async () => { setActor(memberId ?? await memberIdFor(email)); updateTrip(trip, { deleted: false }, 'restore'); }}><Icon name="undo" size={18} />Restore</button>
+          </div>
+        )))}
+        {!shown.length && <div className="panel empty">{trips.length
+          ? <h2>No {tab} trips</h2>
+          : <><h2>No trips yet</h2><p>{email} is not on any trip’s guest list. Ask the organizer to invite this exact address, or sign in with another account.</p></>}</div>}
+      </div>
+      {tab === 'upcoming' && <>
+        <button className="btn" disabled={!canCreate} onClick={() => setCreating(true)}><Icon name="plus" />Start a new trip</button>
+        {!canCreate && <p className="small soft center">Only website admins can start a trip.</p>}
+      </>}
+      {creating && <NewTrip email={email} name={name} onClose={() => setCreating(false)} />}
     </main>
   );
 }
 
-function NewTrip({ email, name, onClose }: { email: string; name: string; onClose: () => void }) {
-  const navigate = useNavigate();
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    if (f.windowStart > f.windowEnd) return reportError('The last possible day is before the first.');
-    const { id, done } = createTrip({
-      name: f.name.trim(), description: f.description.trim(), countries: f.countries.split(',').map((c) => c.trim()).filter(Boolean),
-      timezone: f.timezone, cover: { image: '', credit: '', creditUrl: '', accent: f.accent },
-      windowStart: f.windowStart, windowEnd: f.windowEnd, confirmedStart: null, confirmedEnd: null, route: [], createdBy: auth.currentUser!.uid,
-    }, { email, name });
-    done.then((ok) => ok && navigate(`/t/${id}`));
-  };
+type TripTab = 'upcoming' | 'past' | 'deleted';
+/** Coming back to the list shows the tab you left from. */
+let lastTab: TripTab = 'upcoming';
+
+const coverStyle = (trip: Trip) => ({ backgroundImage: trip.cover.image ? `url("${trip.cover.image}")` : undefined, backgroundColor: trip.cover.accent });
+const CoverText = ({ trip }: { trip: Trip }) => <span><h2>{trip.name}</h2><p>{fmtRange(trip.confirmedStart ?? trip.windowStart, trip.confirmedEnd ?? trip.windowEnd)} {trip.windowStart.slice(0, 4)}</p></span>;
+
+function TripCard({ trip }: { trip: Trip }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  useTripMorph(ref, trip.id, (path) => path === `/t/${trip.id}`);
   return (
-    <form className="panel form" onSubmit={submit}>
-      <h2>New trip</h2>
-      <label className="field">Trip name<input name="name" required maxLength={80} autoFocus={!touch()} /></label>
-      <label className="field">What is it about?<textarea name="description" maxLength={600} /></label>
-      <label className="field">Countries or destinations, separated by commas<input name="countries" /></label>
-      <label className="field">Timezone at the destination
-        <select name="timezone" defaultValue={Intl.DateTimeFormat().resolvedOptions().timeZone}>{Intl.supportedValuesOf('timeZone').map((z) => <option key={z}>{z}</option>)}</select>
-      </label>
-      <div className="grid2">
-        <label className="field">Earliest possible day<input type="date" name="windowStart" required /></label>
-        <label className="field">Latest possible day<input type="date" name="windowEnd" required /></label>
-      </div>
-      <label className="field">Cover colour<input type="color" name="accent" defaultValue="#1d735d" /></label>
-      <div className="row"><button className="btn solid">Create trip</button><button type="button" className="btn quiet" onClick={onClose}>Cancel</button></div>
-    </form>
+    <Link ref={ref} to={`/t/${trip.id}`} className="cover trip-cover" data-image={trip.cover.image} data-color={trip.cover.accent} style={coverStyle(trip)}>
+      <CoverText trip={trip} />
+    </Link>
   );
 }
 
@@ -124,19 +139,14 @@ function TripRoute({ email, user }: { email: string; user: User }) {
   const { tripId } = useParams();
   const [memberId, setMemberId] = useState('');
   useEffect(() => { memberIdFor(email).then(setMemberId); }, [email]);
+  const { online } = useSync();
   if (!memberId) return <Loading />;
   return (
     <TripProvider key={tripId} tripId={tripId!} me={{ email, memberId }} loading={<Loading />}
-      missing={<main className="page empty"><h2>This trip is not available</h2><p>It does not exist, or {email} is not on its guest list.</p><Link className="btn" to="/">Your trips</Link></main>}>
+      missing={<main className="page empty"><h2>This trip is not available</h2><p>{online ? `It does not exist, or ${email} is not on its guest list.` : 'It is not saved on this device yet. It will open once you are online.'}</p><Link className="btn" to="/">Your trips</Link></main>}>
       <Shell email={email} user={user} />
     </TripProvider>
   );
-}
-
-/** Saving is silent; only being offline is worth saying. */
-function SyncStatus() {
-  const { pending, online } = useSync();
-  return <span className="sync" role="status">{online ? '' : pending ? `Offline, ${pending} to send` : 'Offline'}</span>;
 }
 
 function TripSwitcher({ email }: { email: string }) {
@@ -144,7 +154,7 @@ function TripSwitcher({ email }: { email: string }) {
   const trips = useMyTrips(email);
   return (
     <Popover className="switcher" button={<><span>{trip.name}</span><Icon name="down" size={20} /></>}>
-      {(trips ?? []).map((t) => (
+      {(trips ?? []).filter((t) => !t.trip.deleted || t.trip.id === trip.id).map((t) => (
         <Link key={t.trip.id} className="pop-item" to={`/t/${t.trip.id}`} aria-current={t.trip.id === trip.id || undefined}>
           <i className="dot" style={{ background: t.trip.cover.accent }} />{t.trip.name}{t.trip.id === trip.id && <Icon name="check" size={18} />}
         </Link>
@@ -213,7 +223,7 @@ function Shell({ email, user }: { email: string; user: User }) {
         <TripSwitcher email={email} />
         {/* Once the page heading has scrolled away, the bar names the screen; a tap goes back to the top. */}
         <button type="button" className="top-title" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}>{screen === base ? trip.name : tabs[at][1]}</button>
-        <div className="row" style={{ flexWrap: 'nowrap' }}><SyncStatus />{userMenu('right')}</div>
+        <div className="row" style={{ flexWrap: 'nowrap' }}>{userMenu('right')}</div>
       </header>
       <main className={`page ${shown.current.from}`} key={screen}>
         <Routes location={dialog ? page.current : location}>
@@ -236,7 +246,7 @@ function Shell({ email, user }: { email: string; user: User }) {
         <div className="side-only"><TripSwitcher email={email} /></div>
         {tabs.map(([path, label, icon]) => <NavLink key={label} className="tab" to={path ? `${base}/${path}` : base} end={!path}
           onClick={(e) => goTab(e, path ? `${base}/${path}` : base)}><Icon name={icon} /><span>{label}</span></NavLink>)}
-        <div className="side-only side-foot"><SyncStatus />{userMenu('up')}</div>
+        <div className="side-only side-foot">{userMenu('up')}</div>
       </nav>
     </div>
   );

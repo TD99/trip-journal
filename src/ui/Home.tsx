@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { savePlanningNotes, setRsvp, updateTrip } from '../data/actions.ts';
@@ -14,6 +14,8 @@ import { Markdown } from './Markdown.tsx';
 import { useAutosave } from './useAutosave.ts';
 import { RichEditor } from './RichEditor.tsx';
 import { phone, useInstall } from './native.ts';
+import { routeDates, Stops } from './Stops.tsx';
+import { useTripMorph } from './tripMorph.ts';
 
 const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer yet' };
 
@@ -92,25 +94,18 @@ function Route() {
   const { trip, members, availability, canEdit } = useTrip();
   const [draft, setDraft] = useState<RouteBlock[] | null>(null);
   const [before, setBefore] = useState('');
-  const set = (id: string, patch: Partial<RouteBlock>) => setDraft((d) => d!.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const open = () => { setBefore(JSON.stringify(trip.route)); setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) }))); };
   const discard = () => {
     const untouched = JSON.stringify(draft) === JSON.stringify((JSON.parse(before) as RouteBlock[]).map((b, i) => ({ ...b, color: stopColor(b, i) })));
     if (untouched || confirm('Discard your changes to the route?')) setDraft(null);
   };
-  const add = () => setDraft((d) => {
-    const day = d!.at(-1)?.end ?? trip.windowStart;
-    return [...d!, { id: crypto.randomUUID(), name: '', start: day, end: day, color: stopColor({} as RouteBlock, d!.length) }];
-  });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (draft!.some((b) => !b.name.trim() || !b.start || !b.end || b.start > b.end)) return reportError('Each stop needs a name and dates in order.');
-    const route = [...draft!].sort((a, b) => a.start.localeCompare(b.start));
-    // The route is what sets the trip's dates: first arrival to last departure.
-    const dates = route.length ? { windowStart: route[0].start, windowEnd: route.map((b) => b.end).sort().at(-1)! } : {};
-    if (dates.windowStart && diffDays(dates.windowStart, dates.windowEnd!) > 180) return reportError('These stops span more than six months. Check the years.');
+    const next = routeDates(draft!);
+    if (typeof next === 'string') return reportError(next);
+    const { route, windowStart, windowEnd } = next;
     if (JSON.stringify(trip.route) !== before && !confirm('Someone else changed the route while you were editing. Replace it with yours?')) return;
-    updateTrip(trip, { route, ...dates });
+    updateTrip(trip, { route, ...(windowStart ? { windowStart, windowEnd } : {}) });
     setDraft(null);
   };
   return (
@@ -144,20 +139,7 @@ function Route() {
           footer={<button className="btn solid block" form="route-form">Save route</button>}>
           <h2>Edit the route</h2>
           <form id="route-form" className="form" onSubmit={submit}>
-          {draft.map((b) => (
-            <fieldset key={b.id} className="stop">
-              <div className="stop-name">
-                <input type="color" aria-label={`${b.name || 'Stop'} colour`} title="Colour in the calendar" value={b.color} onChange={(e) => set(b.id, { color: e.target.value })} />
-                <input aria-label="Stop name" placeholder="City or area" value={b.name} maxLength={60} onChange={(e) => set(b.id, { name: e.target.value })} />
-                <button type="button" className="icon-btn" aria-label={`Remove ${b.name || 'stop'}`} title="Remove stop" onClick={() => setDraft(draft.filter((x) => x.id !== b.id))}><Icon name="x" size={18} /></button>
-              </div>
-              <div className="grid2">
-                <input type="date" aria-label={`${b.name} arrive`} value={b.start} onChange={(e) => set(b.id, { start: e.target.value })} />
-                <input type="date" aria-label={`${b.name} leave`} value={b.end} onChange={(e) => set(b.id, { end: e.target.value })} />
-              </div>
-            </fieldset>
-          ))}
-          <button type="button" className="btn quiet" onClick={add}><Icon name="plus" size={18} />Add a stop</button>
+          <Stops draft={draft} onChange={setDraft} day={trip.windowStart} />
           </form>
         </Modal>
       )}
@@ -184,12 +166,14 @@ function InstallCard() {
 }
 
 export function Home() {
+  const cover = useRef<HTMLElement>(null);
   const { trip, me, takesPart, roster, availability, cards, ballots, now } = useTrip();
   const start = trip.confirmedStart ?? trip.windowStart, end = trip.confirmedEnd ?? trip.windowEnd;
   const daysToGo = diffDays(today(trip.timezone, now), start);
   const mine = answeredShare(availability[me.id], trip.windowStart, trip.windowEnd);
   const open = openCards(cards, `${trip.id}:${me.id}`, ballots[me.id]).length;
   const base = `/t/${trip.id}`;
+  useTripMorph(cover, trip.id, (path) => path === '/', 100);
 
   // What this traveller still has to do, in the order the group needs it.
   const total = Object.keys(cards).length;
@@ -215,7 +199,7 @@ export function Home() {
 
   return (
     <div className="stack">
-      <section className="cover" style={{ backgroundImage: trip.cover.image ? `url("${trip.cover.image}")` : undefined, backgroundColor: trip.cover.accent }}>
+      <section ref={cover} data-image={trip.cover.image} data-color={trip.cover.accent} className="cover" style={{ backgroundImage: trip.cover.image ? `url("${trip.cover.image}")` : undefined, backgroundColor: trip.cover.accent }}>
         {trip.cover.credit && <a className="credit" href={trip.cover.creditUrl || undefined} target="_blank" rel="noreferrer">{trip.cover.credit}</a>}
         <div>
           <h1>{trip.name}</h1>
