@@ -27,6 +27,7 @@ import { Offline } from './Offline.tsx';
 import { NewTrip } from './NewTrip.tsx';
 import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
+import { UpdateNotice } from './UpdateNotice.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -35,7 +36,7 @@ export function App() {
   if (misconfigured) return <main className="page empty"><h1>Not set up yet</h1><p>This build has no Firebase project configured. See the README.</p></main>;
   // On a phone this waits behind the splash.
   if (user === undefined) return <Loading />;
-  if (!user?.email) return <><Landing /><Offline /></>;
+  if (!user?.email) return <><Landing /><Offline /><UpdateNotice /></>;
   const email = user.email.toLowerCase();
   return (
     <BrowserRouter>
@@ -46,6 +47,7 @@ export function App() {
       </Routes>
       <Toast />
       <Offline />
+      <UpdateNotice />
       <KeepOffline email={email} />
     </BrowserRouter>
   );

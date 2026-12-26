@@ -11,7 +11,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/', name: 'Trip Journal', short_name: 'Trips', lang: 'en', categories: ['travel'], description: 'A private journal for planning a group holiday.',
@@ -23,6 +23,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['handover.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallbackDenylist: [/^\/__/],
         // Photos are fetched with CORS: an opaque copy would be counted as megabytes each against the storage quota.

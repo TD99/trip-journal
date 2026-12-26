@@ -9,7 +9,8 @@ import { Petals } from './ui/Petals.tsx';
 import { listenForTaps } from './ui/haptics.ts';
 import { setUpNative } from './ui/native.ts';
 
-registerSW({ immediate: true });
+// Reloading is left to the launch screen and the update notice (see ui/update.ts).
+registerSW({ immediate: true, onNeedReload: () => {} });
 // Ask the browser not to clear the offline copy when storage runs low.
 navigator.storage?.persist?.().catch(() => {});
 listenForTaps();
