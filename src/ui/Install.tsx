@@ -1,0 +1,212 @@
+// /install: how to put the app on this device. Open to anyone, signed in or not.
+import { useEffect, useRef, useState } from 'react';
+import { Icon } from './bits.tsx';
+import { device, useInstall, useInstalled, type Device } from './native.ts';
+import { dismissSplash } from './splash.ts';
+import qrcode from 'qrcode-generator';
+
+const DEVICES: { id: Device; label: string }[] = [{ id: 'iphone', label: 'iPhone' }, { id: 'android', label: 'Android' }, { id: 'computer', label: 'Computer' }];
+
+/** What the phone in the picture shows while each step is read. */
+type Scene = 'page' | 'menu' | 'sheet' | 'home';
+
+const STEPS: Record<Device, { scene: Scene; title: string; text: string }[]> = {
+  iphone: [
+    { scene: 'menu', title: 'Tap Share', text: 'The square with an arrow, in Safari’s bar.' },
+    { scene: 'sheet', title: 'Add to Home Screen', text: 'Scroll down the list until you see it.' },
+    { scene: 'home', title: 'Tap Add', text: 'Trips now sits with your other apps.' },
+  ],
+  android: [
+    { scene: 'menu', title: 'Open the menu', text: 'The three dots next to the address.' },
+    { scene: 'sheet', title: 'Install app', text: 'Some browsers call it Add to Home screen.' },
+    { scene: 'home', title: 'Confirm', text: 'Trips now sits with your other apps.' },
+  ],
+  computer: [
+    { scene: 'menu', title: 'Use the address bar', text: 'Chrome and Edge show an install icon at its end.' },
+    { scene: 'sheet', title: 'Install', text: 'In Safari on a Mac: File, then Add to Dock.' },
+    { scene: 'home', title: 'Open Trips', text: 'It gets its own window and icon.' },
+  ],
+};
+
+/** Where the browser can install by itself, the steps are about its own question. */
+const DIRECT: (typeof STEPS)[Device] = [
+  { scene: 'page', title: 'Press Install app', text: 'This browser can do it straight from here.' },
+  { scene: 'sheet', title: 'Confirm', text: 'Your browser asks once.' },
+  { scene: 'home', title: 'Open Trips', text: 'It has its own icon from now on.' },
+];
+
+/** Computers that are not asked to install: Safari has its own menu for it, Firefox has none. */
+const COMPUTER: Partial<Record<typeof device.browser, (typeof STEPS)[Device]>> = {
+  safari: [
+    { scene: 'menu', title: 'Open the File menu', text: 'At the top of the screen, while this page is open.' },
+    { scene: 'sheet', title: 'Add to Dock', text: 'Then confirm with Add.' },
+    { scene: 'home', title: 'Open Trips', text: 'It sits in your Dock with its own window.' },
+  ],
+  firefox: [
+    { scene: 'page', title: 'Open this page in Chrome or Edge', text: 'Firefox cannot install it.' },
+    { scene: 'menu', title: 'Press Install app', text: 'Or the install icon in the address bar.' },
+    { scene: 'home', title: 'Open Trips', text: 'It gets its own window and icon.' },
+  ],
+};
+
+type Phase = 'guide' | 'installing' | 'done';
+
+export function Install() {
+  const { how, install } = useInstall();
+  const installed = useInstalled();
+  const [on, setOn] = useState<Device>(device.kind);
+  const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState<Phase>('guide');
+  useEffect(() => { void dismissSplash(); document.title = 'Install Trip Journal'; }, []);
+
+  // The picture walks through the steps by itself; a tap on one holds it there.
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held || phase !== 'guide' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => setStep((s) => (s + 1) % 3), 2600);
+    return () => clearInterval(timer);
+  }, [held, phase]);
+
+  // The browser says when it has finished; the ring has its say first.
+  useEffect(() => {
+    if (!installed || device.standalone) return;
+    const timer = setTimeout(() => setPhase('done'), 1600);
+    setPhase((p) => (p === 'done' ? p : 'installing'));
+    return () => clearTimeout(timer);
+  }, [installed]);
+
+  const direct = how === 'prompt' && on === device.kind;
+  const steps = direct ? DIRECT : (device.kind === 'computer' && on === 'computer' && COMPUTER[device.browser]) || STEPS[on];
+  // Someone at a computer who wants it on their phone needs to get the page there.
+  const scan = device.kind === 'computer' && on !== 'computer';
+  // A phone that can install by itself has nothing to choose.
+  const choose = !(how === 'prompt' && device.kind !== 'computer');
+  const scene: Scene | 'installing' | 'done' = device.standalone ? 'done' : phase === 'guide' ? steps[step].scene : phase;
+  const how_to = useRef<HTMLElement>(null);
+  const start = () => void install().then((ok) => {
+    if (!ok) return;
+    setPhase('installing');
+    how_to.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+
+  return (
+    <main className="ins">
+      <header className="ins-hero">
+        <div className="ins-wrap ins-pitch">
+          <p className="ins-brand">{APP_ICON}Trip Journal</p>
+          <h1>Take the trip with you</h1>
+          <p>Put Trips on your home screen. Swipe ideas on the train, mark your days, and check the plan with no signal.</p>
+          {device.embedded && <p className="install-warn">This browser inside another app cannot install. Open this page in {device.kind === 'iphone' ? 'Safari' : 'Chrome'} instead.</p>}
+          {device.standalone || phase === 'done'
+            ? <a className="btn ins-cta" href="/">Open Trips</a>
+            : how === 'prompt' && <button type="button" className="btn ins-cta" onClick={start}><Icon name="install" size={20} />Install app</button>}
+          <a className="small" href="/">Use it in the browser instead</a>
+        </div>
+        <svg className="hills" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 80 C150 20 280 20 420 65 S700 120 860 55 1100 15 1200 50 V120 H0Z" />
+        </svg>
+      </header>
+
+      <section className="ins-wrap ins-how" ref={how_to}>
+        <div className="ins-card">
+        <div className="ins-guide">
+          <h2>{phase === 'done' || device.standalone ? 'Trips is installed' : phase === 'installing' ? 'Installing Trips' : 'Install it in three steps'}</h2>
+          {phase === 'guide' && !device.standalone ? (
+            <>
+              {choose && (
+                <div className="segment" role="group" aria-label="Your device">
+                  {DEVICES.map((d) => <button key={d.id} type="button" aria-pressed={on === d.id} onClick={() => { setOn(d.id); setStep(0); setHeld(false); }}>{d.label}</button>)}
+                </div>
+              )}
+              <ol className="install-steps">
+                {steps.map((x, i) => (
+                  <li key={x.title}>
+                    <button type="button" aria-current={step === i ? 'step' : undefined} onClick={() => { setStep(i); setHeld(true); }}>
+                      <b>{i + 1}</b>
+                      <span><strong>{x.title}</strong><small>{x.text}</small></span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {direct && <button type="button" className="btn solid block" onClick={start}><Icon name="install" size={20} />Install app</button>}
+            </>
+          ) : <p className="soft">{phase === 'installing' ? 'This takes a few seconds.' : 'Open it from your home screen or app list.'}</p>}
+          {scan && phase === 'guide' && <Code link={`${location.origin}/install`} />}
+        </div>
+        <div className="ins-show"><Mock device={on} scene={scene} /></div>
+        </div>
+      </section>
+
+      <svg className="hills ins-ground" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 80 C150 20 280 20 420 65 S700 120 860 55 1100 15 1200 50 V120 H0Z" />
+      </svg>
+    </main>
+  );
+}
+
+/** This page's address for a phone camera. */
+function Code({ link }: { link: string }) {
+  const code = qrcode(0, 'M');
+  code.addData(link);
+  code.make();
+  const size = code.getModuleCount();
+  let path = '';
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (code.isDark(y, x)) path += `M${x} ${y}h1v1h-1z`;
+  return (
+    <figure className="ins-code">
+      <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} role="img" aria-label={`QR code for ${link}`} shapeRendering="crispEdges"><path d={path} /></svg>
+      <figcaption><strong>On your phone?</strong>Scan this with its camera.</figcaption>
+    </figure>
+  );
+}
+
+const APP_ICON = <img src="/icon.svg" alt="" />;
+
+/** A drawn phone, or browser window, that does what the steps say. */
+function Mock({ device: kind, scene }: { device: Device; scene: Scene | 'installing' | 'done' }) {
+  const host = new URL(location.origin).hostname;
+  const phone = kind !== 'computer';
+  return (
+    <div className={`mock ${kind} at-${scene}`} aria-hidden="true">
+      {!phone && <div className="mock-title"><i /><i /><i /><span>{APP_ICON}Trip Journal</span></div>}
+      <div className="mock-screen">
+        <div className="mock-home">
+          {Array.from({ length: phone ? 11 : 4 }, (_, i) => <i key={i} />)}
+          <span className="mock-app">
+            {APP_ICON}
+            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100" /></svg>
+            <em><Icon name="check" size={12} /></em>
+            <small>Trips</small>
+          </span>
+        </div>
+        <div className="mock-page">
+          {phone && <div className="mock-status">9:41<b /></div>}
+          {kind !== 'iphone' && (
+            <div className="mock-bar">
+              <span>{host}</span>
+              <b className="mock-menu"><Icon name={kind === 'android' ? 'more' : 'install'} size={16} /></b>
+            </div>
+          )}
+          <div className="mock-content">
+            <div className="mock-pic" />
+            <strong>Sample trip</strong>
+            <i /><i />
+            <em>Swipe the ideas</em>
+          </div>
+          {kind === 'iphone' && (
+            <div className="mock-bar">
+              <span>{host}</span>
+              <b className="mock-menu"><Icon name="share" size={16} /></b>
+            </div>
+          )}
+          <div className="mock-scrim" />
+          <div className="mock-over">
+            {kind === 'iphone' && <><p>Copy</p><p>Add Bookmark</p><p className="pick">Add to Home Screen<Icon name="install" size={14} /></p><p>Find on Page</p></>}
+            {kind === 'android' && <><p>New tab</p><p>Bookmarks</p><p className="pick"><Icon name="install" size={14} />Install app</p><p>Settings</p></>}
+            {!phone && <><div>{APP_ICON}<span><strong>Install Trips?</strong><small>{host}</small></span></div><footer><p>Cancel</p><p className="pick">Install</p></footer></>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
