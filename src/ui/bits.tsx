@@ -34,6 +34,7 @@ const PATHS = {
   folder: 'M3 6h6l2 2.5h10V19H3z',
   back: 'M20 12H5M11 6l-6 6 6 6',
   out: 'M9 15 19 5M11 5h8v8M17 14v6H4V7h6',
+  update: 'M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7',
   offline: 'M3 3l18 18M8.5 6.5A6 6 0 0 1 17.700 10.500 4 4 0 0 1 20.500 16.500M15 18H7a4.500 4.500 0 0 1-1-8.900',
   clock: 'M12 7v5l3.5 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
   price: 'M3 12V4h8l10 10-7 7zM7.5 8h.01',
@@ -294,4 +295,23 @@ export function Modal({ label, onClose, footer, focus, children }: { label: stri
       </div>
     </dialog>
   );
+}
+
+/** Grows into place and folds away again, so nothing ever jumps. */
+export const Unfold = ({ open, children }: { open: boolean; children: ReactNode }) => (
+  <div className={`unfold ${open ? 'open' : ''}`} inert={!open}><div>{children}</div></div>
+);
+
+/** A long text cut short, which grows to its full height and back. */
+export function Clip({ open, children }: { open: boolean; children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = inner.current!;
+    const measure = () => el.parentElement!.style.setProperty('--full', `${el.offsetHeight}px`);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return <div className={`clip ${open ? 'open' : ''}`}><div ref={inner}>{children}</div></div>;
 }
