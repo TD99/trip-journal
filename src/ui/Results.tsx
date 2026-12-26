@@ -40,7 +40,7 @@ export function Results() {
   const [shown, setShown] = useState(40);
 
   // Cohorts change the denominator only; nobody's vote is weighted.
-  const everyone = members.map((m) => m.id);
+  const everyone = members.filter((m) => m.rsvp !== 'none').map((m) => m.id);
   // "There for selected": whoever can be at any route stop among the places picked under Where.
   const stops = trip.route.filter((b) => picked.some((g) => b.name === g || b.name.split(/\s*[&,]\s*/).includes(g)));
   const there = [...new Set(stops.flatMap((b) => blockPresence(b, everyone, availability).present.map((f) => f.memberId)))];

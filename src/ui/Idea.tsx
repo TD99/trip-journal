@@ -18,7 +18,7 @@ export function IdeaPage({ onClose, answers }: { onClose: () => void; answers: b
   if (!idea) return missing(onClose);
 
   const mine = ballots[me.id]?.[idea.id]?.c;
-  const ids = members.map((m) => m.id);
+  const ids = members.filter((m) => m.rsvp !== 'none').map((m) => m.id);
   const about = notes.filter((n) => n.target === `idea:${idea.id}`);
   const decision = decisions[idea.id];
   const archived = idea.status === 'archived';
