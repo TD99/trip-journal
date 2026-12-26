@@ -67,13 +67,23 @@ export function Install() {
     return () => clearInterval(timer);
   }, [held, phase]);
 
-  // The browser says when it has finished; the ring has its say first.
+  // Done only when the device really has it. After an install the ring gets to finish its turn first.
   useEffect(() => {
-    if (!installed || device.standalone) return;
-    const timer = setTimeout(() => setPhase('done'), 1600);
-    setPhase((p) => (p === 'done' ? p : 'installing'));
+    if (installed === 'no') setPhase('guide');
+    else if (installed === 'pending') setPhase('installing');
+    else if (phase !== 'installing') setPhase('done');
+    else {
+      const timer = setTimeout(() => setPhase('done'), 1600);
+      return () => clearTimeout(timer);
+    }
+  }, [installed, phase]);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (phase !== 'installing') return;
+    const timer = setTimeout(() => setSlow(true), 12000);
     return () => clearTimeout(timer);
-  }, [installed]);
+  }, [phase]);
 
   const direct = how === 'prompt' && on === device.kind;
   const steps = direct ? DIRECT : (device.kind === 'computer' && on === 'computer' && COMPUTER[device.browser]) || STEPS[on];
@@ -81,11 +91,14 @@ export function Install() {
   const scan = device.kind === 'computer' && on !== 'computer';
   // Whoever holds a phone needs no choice of devices: only its own steps.
   const choose = device.kind === 'computer';
-  const scene: Scene | 'installing' | 'done' = device.standalone ? 'done' : phase === 'guide' ? steps[step].scene : phase;
+  const done = device.standalone || phase === 'done';
+  const guiding = !done && phase === 'guide';
+  const scene: Scene | 'installing' | 'done' = done ? 'done' : phase === 'guide' ? steps[step].scene : 'installing';
+  // A link cannot reach the installed app from a phone's browser; on a computer a new window can.
+  const open = device.standalone || (done && device.kind === 'computer');
   const how_to = useRef<HTMLElement>(null);
   const start = () => void install().then((ok) => {
     if (!ok) return;
-    setPhase('installing');
     how_to.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 
@@ -94,13 +107,22 @@ export function Install() {
       <header className="ins-hero">
         <div className="ins-wrap ins-pitch">
           <p className="ins-brand">{APP_ICON}Trip Journal</p>
-          <h1>Take the trip with you</h1>
-          <p>Put Trips on your home screen. Swipe ideas on the train, mark your days, and check the plan with no signal.</p>
-          {device.embedded && <p className="install-warn">This browser inside another app cannot install. Open this page in {device.kind === 'iphone' ? 'Safari' : 'Chrome'} instead.</p>}
-          {device.standalone || phase === 'done'
-            ? <a className="btn ins-cta" href="/">Open Trips</a>
-            : how === 'prompt' && <button type="button" className="btn ins-cta" onClick={start}><Icon name="install" size={20} />Install app</button>}
-          <a className="small" href="/">Use it in the browser instead</a>
+          <h1 aria-live="polite">{done ? 'Trips is installed' : phase === 'installing' ? 'Installing Trips' : 'Take the trip with you'}</h1>
+          {guiding ? (
+            <>
+              <p>Put Trips on your home screen. Swipe ideas on the train, mark your days, and check the plan with no signal.</p>
+              {device.embedded && <p className="install-warn">This browser inside another app cannot install. Open this page in {device.kind === 'iphone' ? 'Safari' : 'Chrome'} instead.</p>}
+              {how === 'prompt' && <button type="button" className="btn ins-cta" onClick={start}><Icon name="install" size={20} />Install app</button>}
+              <a className="small" href="/">Use it in the browser instead</a>
+            </>
+          ) : (
+            <p className="ins-status">
+              {!done ? (slow ? 'Still working. The icon appears with your other apps when it is ready.' : 'This takes a few seconds.')
+                : open ? (device.standalone ? 'You are all set.' : 'It has its own window and icon.') : 'Open it from your home screen or app list.'}
+            </p>
+          )}
+          {/* A new window is what hands the address to the installed app. */}
+          {open && <a className="btn ins-cta" href="/" target={device.standalone ? undefined : '_blank'}>Open Trips</a>}
         </div>
         <svg className="hills" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 80 C150 20 280 20 420 65 S700 120 860 55 1100 15 1200 50 V120 H0Z" />
@@ -108,11 +130,10 @@ export function Install() {
       </header>
 
       <section className="ins-wrap ins-how" ref={how_to}>
-        <div className="ins-card">
+        <div className={guiding ? 'ins-card' : 'ins-card alone'}>
+        {guiding && (
         <div className="ins-guide">
-          <h2>{phase === 'done' || device.standalone ? 'Trips is installed' : phase === 'installing' ? 'Installing Trips' : 'Install it in three steps'}</h2>
-          {phase === 'guide' && !device.standalone ? (
-            <>
+          <h2>Install it in three steps</h2>
               {choose && (
                 <div className="segment" role="group" aria-label="Your device">
                   {DEVICES.map((d) => <button key={d.id} type="button" aria-pressed={on === d.id} onClick={() => { setOn(d.id); setStep(0); setHeld(false); }}>{d.label}</button>)}
@@ -129,10 +150,9 @@ export function Install() {
                 ))}
               </ol>
               {direct && <button type="button" className="btn solid block" onClick={start}><Icon name="install" size={20} />Install app</button>}
-            </>
-          ) : <p className="soft">{phase === 'installing' ? 'This takes a few seconds.' : 'Open it from your home screen or app list.'}</p>}
-          {scan && phase === 'guide' && <Code link={`${location.origin}/install`} />}
+          {scan && <Code link={`${location.origin}/install`} />}
         </div>
+        )}
         <div className="ins-show"><Mock device={on} scene={scene} /></div>
         </div>
       </section>
