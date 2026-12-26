@@ -20,7 +20,8 @@ import { IdeaEdit } from './IdeaForm.tsx';
 import { BlossomSetting } from './Petals.tsx';
 import { buzz } from './haptics.ts';
 import { Skeleton } from './Skeleton.tsx';
-import { useInstall, useScrolled } from './native.ts';
+import { BarSlot } from './PageHead.tsx';
+import { touch, useInstall, useScrolled } from './native.ts';
 import { useKeepOffline } from '../data/offline.ts';
 import { Offline } from './Offline.tsx';
 import { NewTrip } from './NewTrip.tsx';
@@ -125,7 +126,7 @@ type TripTab = 'upcoming' | 'past' | 'deleted';
 let lastTab: TripTab = 'upcoming';
 
 const coverStyle = (trip: Trip) => ({ backgroundImage: trip.cover.image ? `url("${trip.cover.image}")` : undefined, backgroundColor: trip.cover.accent });
-const CoverText = ({ trip }: { trip: Trip }) => <span><h2>{trip.name}</h2><p>{fmtRange(trip.confirmedStart ?? trip.windowStart, trip.confirmedEnd ?? trip.windowEnd)} {trip.windowStart.slice(0, 4)}</p></span>;
+const CoverText = ({ trip }: { trip: Trip }) => <span><h2>{trip.name}</h2><p>{fmtRange(trip.confirmedStart ?? trip.windowStart, trip.confirmedEnd ?? trip.windowEnd)} {(trip.confirmedEnd ?? trip.windowEnd).slice(0, 4)}</p></span>;
 
 function TripCard({ trip }: { trip: Trip }) {
   const ref = useRef<HTMLAnchorElement>(null);
@@ -183,7 +184,7 @@ function Shell({ email, user }: { email: string; user: User }) {
   }, null, 2));
   const userMenu = (className: string) => (
     <UserMenu className={className} name={me.name} photo={photo} email={email}>
-      <button className="pop-item" onClick={exportMine}>Download my data</button>
+      {!touch() && <button className="pop-item" onClick={exportMine}>Download my data</button>}
     </UserMenu>
   );
   const base = `/t/${trip.id}`;
@@ -210,6 +211,7 @@ function Shell({ email, user }: { email: string; user: User }) {
     return () => removeEventListener('scroll', keep);
   }, [screen]);
   const scrolled = useScrolled(44);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   /**
    * Tabs do not pile up in the history: Back goes from any tab to Home, and from Home leaves the app.
    */
@@ -225,22 +227,28 @@ function Shell({ email, user }: { email: string; user: User }) {
   return (
     <div className={`app ${screen === base ? 'on-home' : ''}`}>
       <header className={`top ${scrolled ? 'scrolled' : ''}`}>
-        <TripSwitcher email={email} />
-        {/* Once the page heading has scrolled away, the bar names the screen; a tap goes back to the top. */}
-        <button type="button" className="top-title" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}>{screen === base ? trip.name : tabs[at][1]}</button>
+        {screen === base ? (
+          <>
+            <TripSwitcher email={email} />
+            {/* Once the cover has scrolled away, the bar names the trip; a tap goes back to the top. */}
+            <button type="button" className="top-title" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}>{trip.name}</button>
+          </>
+        ) : <div className="bar-slot" key={screen} ref={setSlot} />}
         <div className="row" style={{ flexWrap: 'nowrap' }}>{userMenu('right')}</div>
       </header>
-      <main className={`page ${shown.current.from}`} key={screen}>
-        <Routes location={dialog ? page.current : location}>
-          <Route index element={<Home />} />
-          <Route path="calendar" element={<Calendar />} />
-          <Route path="discover" element={<Discover />} />
-          <Route path="results" element={<Results />} />
-          <Route path="files" element={trip.showFiles ? <Files /> : <Navigate to={base} replace />} />
-          <Route path="organise" element={canEdit ? <Organise /> : <Navigate to={base} replace />} />
-          <Route path="*" element={<Navigate to={base} replace />} />
-        </Routes>
-      </main>
+      <BarSlot.Provider value={slot}>
+        <main className={`page ${shown.current.from}`} key={screen}>
+          <Routes location={dialog ? page.current : location}>
+            <Route index element={<Home />} />
+            <Route path="calendar" element={<Calendar />} />
+            <Route path="discover" element={<Discover />} />
+            <Route path="results" element={<Results />} />
+            <Route path="files" element={trip.showFiles ? <Files /> : <Navigate to={base} replace />} />
+            <Route path="organise" element={canEdit ? <Organise /> : <Navigate to={base} replace />} />
+            <Route path="*" element={<Navigate to={base} replace />} />
+          </Routes>
+        </main>
+      </BarSlot.Provider>
       {dialog && (
         <Routes>
           <Route path="idea/new" element={<IdeaEdit onClose={close} />} />

@@ -204,12 +204,7 @@ export function Home() {
         <div>
           <h1>{trip.name}</h1>
           <p className="when">{fmtRange(start, end)} {end.slice(0, 4)}</p>
-          {(daysToGo > 0 || !trip.confirmedStart) && (
-            <ul className="when-notes">
-              {daysToGo > 0 && <li><Icon name="calendar" size={14} />{daysToGo} days to go</li>}
-              {!trip.confirmedStart && <li>Tentative</li>}
-            </ul>
-          )}
+          {daysToGo > 0 && <ul className="when-notes"><li><Icon name="calendar" size={14} />{daysToGo} days to go</li></ul>}
         </div>
       </section>
 

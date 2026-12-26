@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useExit } from './exit.ts';
 import { phone, pullToDismiss, touch } from './native.ts';
 import { useLocation } from 'react-router-dom';
@@ -55,16 +56,6 @@ function PopPanel({ fit, close, children }: { fit: (el: HTMLDivElement | null) =
   useExit(ref);
   useLayoutEffect(() => {
     const el = ref.current!;
-    // On a phone a menu is a sheet from the bottom edge, above everything, and Back closes it.
-    if (phone() && el.showPopover) {
-      el.popover = 'manual';
-      el.classList.add('as-sheet');
-      if (!el.matches(':popover-open')) el.showPopover();
-      const watcher = 'CloseWatcher' in window ? new CloseWatcher() : null;
-      if (watcher) watcher.onclose = close;
-      const release = pullToDismiss(el.firstElementChild as HTMLElement, close, true);
-      return () => { release(); watcher?.destroy(); };
-    }
     if (!el.closest('dialog')) return fit(el);
     const button = el.parentElement!.getBoundingClientRect();
     const { offsetWidth: w, offsetHeight: h } = el;
@@ -76,12 +67,21 @@ function PopPanel({ fit, close, children }: { fit: (el: HTMLDivElement | null) =
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="pop-panel" ref={ref} onClick={(e) => {
-      // As a sheet the panel fills the screen and dims it; a tap on that dimmed part closes it.
-      const outside = e.target === e.currentTarget && e.currentTarget.classList.contains('as-sheet');
-      if (outside) e.stopPropagation();
-      if (outside || (e.target as HTMLElement).closest('a, button')) close();
-    }}><div className="pop-box">{children}</div></div>
+    <div className="pop-panel" ref={ref} onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) close(); }}>{children}</div>
+  );
+}
+
+/** On a phone a menu is a sheet like any other. */
+function MenuSheet({ label, close, children }: { label: string; close: () => void; children: ReactNode }) {
+  // Outside whatever it was opened from, so it takes nothing of that place's style, and its taps stay its own.
+  const own = (e: React.SyntheticEvent) => e.stopPropagation();
+  return createPortal(
+    <div className="menu-host" onClick={own} onPointerDown={own} onPointerUp={own} onKeyDown={own} {...{ onCancel: own }}>
+      <Modal label={label} onClose={close}>
+        <div className="menu-sheet" onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) close(); }}>{children}</div>
+      </Modal>
+    </div>,
+    document.body,
   );
 }
 
@@ -100,7 +100,8 @@ export function Popover({ button, label, className = '', children }: { button: R
   };
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    if (!open) return;
+    // A sheet closes itself, the way every sheet does.
+    if (!open || phone()) return;
     const press = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); ref.current?.querySelector('button')?.focus(); } };
     addEventListener('pointerdown', press);
@@ -110,7 +111,9 @@ export function Popover({ button, label, className = '', children }: { button: R
   return (
     <div className={`pop ${className}`} ref={ref}>
       <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>{button}</button>
-      {open && <PopPanel fit={fit} close={shut}>{children}</PopPanel>}
+      {open && (phone()
+        ? <MenuSheet label={label ?? 'Menu'} close={shut}>{children}</MenuSheet>
+        : <PopPanel fit={fit} close={shut}>{children}</PopPanel>)}
     </div>
   );
 }
