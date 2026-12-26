@@ -163,15 +163,15 @@ export function setUpNative() {
 
   holdPageStill();
 
-  // The system bar darkens with the page while a sheet or window is over it.
+  // The system bar takes the colour of whatever lies right under it: the trip's picture, the paper,
+  // or either one dimmed by a sheet or window.
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  let dimmed = false;
   new MutationObserver(() => {
-    const now = !!document.querySelector('dialog[open]:not(.ghost)');
-    if (now === dimmed || !meta) return;
-    dimmed = now;
-    meta.content = now ? '#64607a' : '#fbe9e1';
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
+    const dimmed = !!document.querySelector('dialog[open]:not(.ghost)');
+    const picture = innerWidth < 900 && !!document.querySelector('.app.on-home .top:not(.scrolled)');
+    const colour = picture ? (dimmed ? '#1b2348' : '#2b3a6b') : dimmed ? '#64607a' : '#fbe9e1';
+    if (meta && meta.content !== colour) meta.content = colour;
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class'] });
 
   // An installed app can stay open for days: look for a new version whenever it comes back to the front.
   document.addEventListener('visibilitychange', () => {
