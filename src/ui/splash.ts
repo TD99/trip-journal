@@ -1,9 +1,9 @@
 // The launch screen of a phone or tablet. It stays until the app knows who this is, and,
 // where a newer version is waiting, until that one has taken over and reloaded the page.
-import { takeOver } from './update.ts';
+import { applyUpdate, takeOver } from './update.ts';
 
 /** Long enough to ask the server; a slow network never holds the app back. */
-const ASK = 2000;
+const ASK = 3500;
 /** An update that has not taken over by now is left to finish in the background. */
 const INSTALL = 20_000;
 
@@ -83,6 +83,25 @@ async function newer(): Promise<Update | null> {
   await Promise.race([registration.update(), wait(ASK)]);
   const pending = registration.installing || registration.waiting || (registration.active && registration.active !== old);
   return pending ? { registration, old } : null;
+}
+
+const blank = document.getElementById('splash')?.cloneNode(true) as HTMLElement | undefined;
+
+/** Takes a waiting version on request: with the launch screen and its ring where there is one. */
+export async function updateNow(worker: ServiceWorker) {
+  const registration = await navigator.serviceWorker.getRegistration();
+  const old = navigator.serviceWorker.controller;
+  const splash = blank?.cloneNode(true) as HTMLElement | undefined;
+  if (splash && registration && old) {
+    document.body.append(splash);
+    if (getComputedStyle(splash).display !== 'none') {
+      splash.classList.add('updating');
+      splash.setAttribute('aria-label', 'Updating Trip Journal');
+      await install(splash, { registration, old });
+    }
+    splash.remove();
+  }
+  applyUpdate(worker);
 }
 
 // Asked at once, so it costs no time on top of signing in.
