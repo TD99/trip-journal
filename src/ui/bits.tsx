@@ -139,8 +139,8 @@ export function initials(id: string, names: Record<string, string>) {
 }
 
 /** One seat per traveller, always in the same order, so gaps are as visible as votes. */
-export function Seats({ ids, names, state, label, wrap }: {
-  ids: string[]; names: Record<string, string>; state: (id: string) => string | null; label: Record<string, string>;
+export function Seats({ ids, names, people, state, label, wrap }: {
+  ids: string[]; names: Record<string, string>; people: Record<string, { photo?: string }>; state: (id: string) => string | null; label: Record<string, string>;
   /** Makes each seat open something. Leave out inside links. */
   wrap?: (id: string, seat: ReactNode, text: string) => ReactNode;
 }) {
@@ -149,7 +149,9 @@ export function Seats({ ids, names, state, label, wrap }: {
       {ids.map((id) => {
         const s = state(id);
         const text = `${names[id]}: ${label[s ?? ''] ?? 'no answer yet'}`;
-        const face = <span aria-hidden="true">{initials(id, names)}</span>;
+        // Their picture where they have one, ringed in the colour of their answer; otherwise their initials.
+        const photo = people[id]?.photo;
+        const face = photo ? <Avatar name={names[id]} photo={photo} /> : <span aria-hidden="true">{initials(id, names)}</span>;
         return <li key={id} className={`seat ${s ?? ''}`} title={wrap ? undefined : text}>{wrap ? wrap(id, face, text) : <>{face}<span className="sr">{text}</span></>}</li>;
       })}
     </ul>
