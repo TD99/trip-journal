@@ -4,7 +4,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, clearStorage, followPending, misconfigured, rememberSignIn, signOut, wasSignedIn } from '../data/firebase.ts';
 import { TripProvider, useIsAdmin, useMyTrips, useTrip } from '../data/trip.tsx';
 import { memberIdFor, saveProfile, setActor, updateTrip } from '../data/actions.ts';
-import { clearNotice, useSync, type Notice } from '../data/sync.ts';
+import { clearNotice, useSync, type Notice, notify, reportError } from '../data/sync.ts';
 import { fmtRange, today } from '../domain/dates.ts';
 import type { Trip } from '../domain/types.ts';
 import { Avatar, download, Icon, Popover } from './bits.tsx';
@@ -21,9 +21,10 @@ import { BlossomSetting } from './Petals.tsx';
 import { buzz } from './haptics.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { BarSlot } from './PageHead.tsx';
-import { touch, useInstall, useScrolled } from './native.ts';
+import { useSwipeTabs, touch, useInstall, useScrolled } from './native.ts';
 import { useKeepOffline } from '../data/offline.ts';
 import { NetStatus } from './NetStatus.tsx';
+import { checkForUpdate } from './update.ts';
 import { Asker } from './Asker.tsx';
 import { useExit } from './exit.ts';
 import { NewTrip } from './NewTrip.tsx';
@@ -106,6 +107,25 @@ function Note({ notice }: { notice: Notice }) {
   );
 }
 
+/** The version running, with a button to look for a newer one. */
+function Version() {
+  const [busy, setBusy] = useState(false);
+  const check = async () => {
+    setBusy(true);
+    const found = await checkForUpdate();
+    setBusy(false);
+    if (found === 'new') notify('Downloading the update');
+    else if (found === 'latest') notify('You have the latest version');
+    else reportError('Couldn’t check for updates. Check your connection.');
+  };
+  return (
+    <div className="app-version">
+      <small>Version {__APP_VERSION__}</small>
+      <button type="button" className={busy ? 'busy' : ''} aria-label="Check for updates" title="Check for updates" disabled={busy} onClick={check}><Icon name="update" size={16} /></button>
+    </div>
+  );
+}
+
 /** Name and picture, with the account actions behind them. */
 function UserMenu({ name, photo, email, className = '', children }: { name: string; photo?: string; email: string; className?: string; children?: ReactNode }) {
   const { how, install } = useInstall();
@@ -118,7 +138,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
       <BlossomSetting />
       <button className="pop-item" onClick={clearStorage}>Clear offline data</button>
       <button className="pop-item" onClick={signOut}>Sign out</button>
-      <small className="app-version">Version {__APP_VERSION__}</small>
+      <Version />
     </Popover>
   );
 }
@@ -130,6 +150,9 @@ function Trips({ email, user }: { email: string; user: User }) {
   const name = user.displayName ?? email.split('@')[0];
   const [chosen, setChosen] = useState(lastTab);
   const scrolled = useScrolled(8);
+  const hasDeleted = !!trips?.some((t) => t.trip.deleted && t.role === 'organizer');
+  const ids: TripTab[] = hasDeleted ? ['upcoming', 'past', 'deleted'] : ['upcoming', 'past'];
+  const swipe = useSwipeTabs(ids, ids.includes(chosen) ? chosen : 'upcoming', (id) => { lastTab = id; setChosen(id); });
   if (!trips) return <Loading />;
   const choose = (id: TripTab) => { lastTab = id; setChosen(id); };
   const ended = (t: Trip) => (t.confirmedEnd ?? t.windowEnd) < today(t.timezone, Date.now());
@@ -140,7 +163,7 @@ function Trips({ email, user }: { email: string; user: User }) {
   const tab = tabs.some(([id]) => id === chosen) ? chosen : 'upcoming';
   const shown = tab === 'deleted' ? deleted : tab === 'past' ? live.filter((t) => ended(t.trip)).reverse() : live.filter((t) => !ended(t.trip));
   return (
-    <main className="page stack">
+    <main className="page stack" ref={swipe}>
       <div className={`page-head stick ${scrolled ? 'scrolled' : ''}`}><h1>Your trips</h1><div className="head-end"><NetStatus /><UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} /></div></div>
       <div className="segment" role="group" aria-label="Which trips">
         {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => choose(id)}>{label}</button>)}
