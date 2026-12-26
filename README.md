@@ -8,7 +8,7 @@ React, TypeScript and Vite, on Firebase (Authentication, Firestore, Hosting) wit
 
 ## Run it locally
 
-Needs Node 22+ and Java 21+ for the Firebase emulators. No Firebase account is needed.
+Needs Node 22+ and Java 25+ for the Firebase emulators. No Firebase account is needed.
 
 ```powershell
 npm ci
