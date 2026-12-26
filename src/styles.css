@@ -135,6 +135,10 @@ textarea { min-height: 96px; resize: vertical; }
 .seat.no { background: var(--red); border: 2px solid var(--red); color: #fff; }
 .seat.maybe { background: var(--gold); border: 2px solid var(--gold); color: var(--ink); }
 .seat.skip { background: #eadcf3; border: 2px solid var(--plum); color: var(--ink); }
+/* A seat stays round: its button and picture fill the circle, whatever the picture's own shape. */
+.seat { flex: none; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.seat > .pop { width: 100%; height: 100%; min-height: 0; }
+.seat img { min-height: 0; }
 .seat .avatar { width: 100% !important; height: 100% !important; }
 /* A dashed, faded picture is someone who has not answered. */
 .seat:not(.yes, .must, .no, .maybe, .skip) .avatar { opacity: 0.45; }
