@@ -35,30 +35,27 @@ The demo trip is the made-up one in `seed/sample.json`. If `data/private/seed.js
 
 | Event | What happens |
 |---|---|
-| Pull request | Types, tests, build and rules tests; a 7-day preview address if previews are on |
+| Pull request | Types, tests, build and rules tests |
 | Push to `main` | The same checks, then the release pull request is updated |
 | Release pull request merged | Version tagged, changelog written, deployed to **production** |
 | **Deploy** workflow run by hand | Any earlier tag goes back to production (rollback) |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-A preview uses the production database, under the same sign-in and rules as the live site.
-
 ## Set up hosting once
 
 1. In the Firebase console create a project (Spark), add a Web app, enable **Authentication > Google** and create a **Firestore** database.
 2. In [Google Cloud Shell](https://shell.cloud.google.com), upload and run `scripts/setup-deploy-identity.sh <project-id> <owner/repo>`. It lets GitHub Actions deploy without a stored key.
-3. In the repository, under **Settings > Environments**, give `production` and `preview` these variables:
+3. In the repository, under **Settings > Environments**, give `production` these variables:
 
 | Variable | Value |
 |---|---|
 | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | The Web app's configuration |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Printed by the script |
-| `SITE_URL`, `VITE_CUSTOM_DOMAIN` | `production` only; the custom domain is optional |
+| `SITE_URL`, `VITE_CUSTOM_DOMAIN` | The live address; the custom domain is optional |
 
 4. So that release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents**, **Issues** and **Pull requests** (read and write), install it on this repository, then set the repository variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`.
-5. Previews are off until the repository variable `PREVIEWS` is `true`.
-6. For a custom domain, also add `https://<domain>/__/auth/handler` as an authorised redirect URI of the OAuth web client.
+5. For a custom domain, also add `https://<domain>/__/auth/handler` as an authorised redirect URI of the OAuth web client.
 
 ## Trip data
 

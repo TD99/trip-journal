@@ -1,11 +1,10 @@
 name: CI
 
+# Runs on pull requests; pushes to main are checked by the release workflow, which calls this one.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened] # edited: the title may have changed
   workflow_call:
-  push:
-    branches-ignore: [main] # main is checked by the release workflow, which calls this one
 
 permissions:
   contents: read
