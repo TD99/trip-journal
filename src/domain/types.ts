@@ -32,6 +32,8 @@ export interface Trip {
   route: RouteBlock[];
   /** Off until an organizer switches it on. */
   decisionsOpen?: boolean;
+  /** Nothing is removed: the trip moves to Deleted, where organizers can bring it back. */
+  deleted?: boolean | null;
   createdBy: string;
 }
 

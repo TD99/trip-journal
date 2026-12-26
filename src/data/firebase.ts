@@ -37,6 +37,22 @@ export function signInAsTestUser(email: string, name: string) {
   return signInWithCredential(auth, GoogleAuthProvider.credential(token));
 }
 
+/** Throws away the copies of trips and photos on this device and fetches them again. You stay signed in. */
+export async function clearStorage() {
+  const sent = await Promise.race([
+    waitForPendingWrites(db).then(() => true),
+    new Promise<boolean>((r) => setTimeout(() => r(false), 2500)),
+  ]);
+  const ask = !sent ? 'Some changes have not reached the server yet and will be lost. Clear anyway?'
+    : !navigator.onLine ? 'You are offline: trips will not open again until you are back online. Clear anyway?'
+      : 'Clear the trips and photos saved on this device? They are fetched again.';
+  if (!confirm(ask)) return;
+  await terminate(db);
+  await clearIndexedDbPersistence(db).catch(() => alert('The app is open in another tab, so the saved trips stay. Close it there and try again.'));
+  await Promise.all(['photos', 'other-images'].map((name) => caches.delete(name)));
+  location.reload();
+}
+
 export async function signOut() {
   // Clearing the cache would discard votes still waiting to be sent, so ask first.
   const sent = await Promise.race([
