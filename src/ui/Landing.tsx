@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { AnswerBar, Stamp, swipeChoice } from './bits.tsx';
-import { emulated, signInAsTestUser, signInWithGoogle } from '../data/firebase.ts';
+import { emulated, signInAsTestUser, signInReturn, signInWithGoogle } from '../data/firebase.ts';
 
 /** Public page, so it shows stock postcards only and nothing from any trip. */
 const commons = (path: string, file: string) => ({
@@ -83,6 +83,13 @@ export function Landing() {
     setBusy(true); setError('');
     p.catch((e) => { console.error(e); setError('Sign-in did not finish. Allow pop-ups for this site and try again.'); }).finally(() => setBusy(false));
   };
+  useEffect(() => {
+    signInReturn().catch((e) => { console.error(e); setError('Sign-in did not finish. Try again.'); });
+    // Coming back from Google with the back button finds the page as it was left.
+    const back = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+    addEventListener('pageshow', back);
+    return () => removeEventListener('pageshow', back);
+  }, []);
   const testSignIn = (email: string) => go(signInAsTestUser(email, email.split('@')[0].replace(/^./, (c) => c.toUpperCase())));
   const otherSignIn = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); testSignIn(String(new FormData(e.currentTarget).get('email')).trim().toLowerCase()); };
   return (
@@ -92,7 +99,7 @@ export function Landing() {
           <div className="pitch">
             <h1>Plan the trip everyone wants to take</h1>
             <p>Swipe through ideas, mark the days you can go, and watch the group’s favourites rise to the top.</p>
-            <button className="btn google" disabled={busy} onClick={() => go(signInWithGoogle())}>Continue with Google</button>
+            <button className="btn google" disabled={busy} onClick={() => go(signInWithGoogle())}>{busy ? 'Signing in…' : 'Continue with Google'}</button>
             <p className="small">Invited travellers only, with the invited address.</p>
             {error && <p className="notice bad" role="alert">{error}</p>}
             {emulated && (
