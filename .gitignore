@@ -1,9 +1,10 @@
 node_modules
+# Real trip data and anything about the people on it stays on your machine.
+/data/
 dist
 dev-dist
 .emulator-data
 .env*.local
 *.log
-data/*.docx
 serviceAccount*.json
 .firebase

@@ -1,10 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
-// The release number alone rarely moves, so the day of the build says how recent this copy is.
-const version = `${pkg.version} (${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Zurich' })})`;
+// The release number, the day of the build and the commit it was built from.
+const commit = () => {
+  try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; }
+};
+const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Zurich' });
+const version = `${pkg.version} (${[day, commit()].filter(Boolean).join(', ')})`;
 
 // Where the app is served, so that a page there can ask whether it is installed. The local one only for a local build.
 const sites = ['https://trips.example.com', 'https://your-project.web.app', ...(process.env.VITE_USE_EMULATORS === 'true' ? ['http://localhost:4173'] : [])];

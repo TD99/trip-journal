@@ -1,59 +1,71 @@
 # Trip Journal
 
-A private, mobile-first PWA for planning a group holiday: who can come and when, what people actually want to do, and what is still undecided. First trip: Sample trip.
+A private, mobile-first PWA for planning a group holiday: who can come and when, what people actually want to do, and what is still undecided.
+
+React, TypeScript and Vite, on Firebase (Authentication, Firestore, Hosting) within the free Spark plan.
 
 ## Run it locally
 
-Needs Node 22+ and Java 21+ (for the Firebase emulators). No Firebase account needed.
+Needs Node 22+ and Java 21+ for the Firebase emulators. No Firebase account is needed.
 
 ```powershell
-npm install
+npm ci
 ```
+Start the emulators; they come up filled with a demo trip:
 ```powershell
-npm run emulators
+npm run emulators:demo
 ```
-In a second terminal, seed demo data (use your own Google address as organizer), then start the app:
-```powershell
-npm run seed -- --organizer you@gmail.com --demo
-```
+In a second terminal:
 ```powershell
 npm run dev
 ```
-Open http://localhost:5173 and use **Local test account** to sign in as yourself, `ana@example.com`, `ben@example.com`, or any uninvited address.
+Open http://localhost:5173 and use **Local test** to sign in.
+
+The demo trip is the made-up one in `seed/sample.json`. If `data/private/seed.json` exists, it is used instead. That folder is ignored by git.
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Everything CI checks, apart from the database rules |
+| `npm run test:rules` | Database rules against their own emulator (stop the running ones first) |
+| `npm run seed -- --organizer you@example.com` | Fill the local emulator again |
+
+## Delivery
+
+| Event | What happens |
+|---|---|
+| Pull request | Types, tests, build and rules tests; a 7-day preview address if previews are on |
+| Push to `main` | The same checks, then the release pull request is updated |
+| Release pull request merged | Version tagged, changelog written, deployed to **production** |
+| **Deploy** workflow run by hand | Any earlier tag goes back to production (rollback) |
+
+Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+A preview uses the production database, under the same sign-in and rules as the live site.
+
+## Set up hosting once
+
+1. In the Firebase console create a project (Spark), add a Web app, enable **Authentication > Google** and create a **Firestore** database.
+2. In [Google Cloud Shell](https://shell.cloud.google.com), upload and run `scripts/setup-deploy-identity.sh <project-id> <owner/repo>`. It lets GitHub Actions deploy without a stored key.
+3. In the repository, under **Settings > Environments**, give `production` and `preview` these variables:
+
+| Variable | Value |
+|---|---|
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | The Web app's configuration |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Printed by the script |
+| `SITE_URL`, `VITE_CUSTOM_DOMAIN` | `production` only; the custom domain is optional |
+
+4. Previews are off until the repository variable `PREVIEWS` is `true`.
+5. For a custom domain, also add `https://<domain>/__/auth/handler` as an authorised redirect URI of the OAuth web client.
+
+## Trip data
+
+No real trip data belongs in this repository. Load it into a project once, from your own machine, with `GOOGLE_APPLICATION_CREDENTIALS` pointing at a key kept outside this folder:
 
 ```powershell
-npm test
+npm run seed -- --organizer you@example.com --project your-project --file data/private/seed.json
 ```
-```powershell
-npm run test:rules
-```
-`test:rules` starts its own emulator, so stop `npm run emulators` first.
 
-## Go live (Spark plan, no billing)
-
-1. In the Firebase console create a project (stay on Spark), add a Web app, enable **Authentication > Google**, and create a **Firestore** database.
-2. Copy `.env.example` to `.env.local` and fill it in. Keep the auth domain on `your-project.web.app` so sign-in works in the installed app.
-3. In the Google Cloud console, add `https://your-project.web.app/__/auth/handler` as an authorised redirect URI of the OAuth web client.
-4. Point the CLI at the project, then build and deploy the app, rules and index:
-```powershell
-npx firebase login
-```
-```powershell
-npx firebase use --add
-```
-```powershell
-npm run deploy
-```
-After the first time, `npm run deploy -- "What changed"` tests, builds, commits, pushes, deploys and checks the live sites in one go. Its project and site addresses are at the top of `scripts/deploy.mjs`.
-5. Import the Alps data once, from your own machine. Set `GOOGLE_APPLICATION_CREDENTIALS` to a service account key kept **outside** this folder.
-```powershell
-npm run seed -- --organizer you@gmail.com --project your-project
-```
 Then invite travellers under **Organize > People**. No email is sent; tell them the address.
-
-## Alps seed data
-
-`seed/sample-trip.json` holds 179 ideas built from the group's three research documents, the draft route and the organizer's planning notes. All of them go straight onto the list. 104 have openly licensed Wikimedia photos; the rest show a drawn placeholder until someone adds one. Nothing is marked verified and no prices were invented.
 
 ## How it works
 
@@ -63,7 +75,7 @@ Then invite travellers under **Organize > People**. No email is sent; tell them 
 - **Everything written is shared.** Notes are visible to everyone on the trip; the planning notes are also editable by everyone.
 - **Support** = (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no.
 - **Ready to discuss:** at least 75% answered and 60% said yes, must-do or no, rounded up.
-- **Groups** only change who is counted. "There for Highmoor" means at least one free or flexible day in that block.
+- **Groups** only change who is counted. "There for" a route stop means at least one free or flexible day in that block.
 - A date is stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home.
 - A change to price, booking, season, area or category makes a new idea version, which puts the card back in people's decks.
 

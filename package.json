@@ -1,5 +1,5 @@
 {
-  "name": "holiday-journal",
+  "name": "trip-journal",
   "private": true,
   "version": "1.0.0",
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -14,7 +14,9 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "test:rules": "firebase emulators:exec --only firestore --project demo-journal \"vitest run tests\"",
-    "deploy": "node scripts/deploy.mjs"
+    "typecheck": "tsc --noEmit",
+    "check:private": "node scripts/check-private.mjs",
+    "check": "npm run check:private && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
@@ -42,5 +44,8 @@
     "vite": "^8.4.5",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
