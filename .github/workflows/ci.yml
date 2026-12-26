@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened] # edited: the title may have changed
   workflow_call:
   push:
     branches-ignore: [main] # main is checked by the release workflow, which calls this one
@@ -14,6 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Pull requests are squashed, so the title becomes the commit that versions and the changelog are built from.
+  title:
+    name: Commit message
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! grep -qE '^(feat|fix|perf|refactor|docs|style|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+' <<< "$TITLE"; then
+            echo "::error::The title must look like 'feat: add a map' or 'fix(calendar): keep the chosen day'."
+            exit 1
+          fi
+
   verify:
     name: Types, tests and build
     runs-on: ubuntu-latest
