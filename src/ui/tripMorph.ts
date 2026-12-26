@@ -54,7 +54,7 @@ function shadeLayer(ghost: HTMLElement, image: string) {
 }
 
 /** What a cover carries besides its words. It cannot fly, so it fades. */
-const extras = (cover: HTMLElement) => [...cover.querySelectorAll<HTMLElement>('.credit, .when-notes')];
+const extras = (cover: HTMLElement) => [...cover.querySelectorAll<HTMLElement>('.credit, .to-go')];
 
 /**
  * At once, while the old page is still there to measure. Only a cover that is in

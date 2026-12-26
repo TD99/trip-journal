@@ -203,8 +203,10 @@ export function Home() {
         {trip.cover.credit && <a className="credit" href={trip.cover.creditUrl || undefined} target="_blank" rel="noreferrer">{trip.cover.credit}</a>}
         <div>
           <h1>{trip.name}</h1>
-          <p className="when">{fmtRange(start, end)} {end.slice(0, 4)}</p>
-          {daysToGo > 0 && <ul className="when-notes"><li><Icon name="calendar" size={14} />{daysToGo} days to go</li></ul>}
+          <div className="when-row">
+            <p className="when">{fmtRange(start, end)} {end.slice(0, 4)}</p>
+            {daysToGo > 0 && <span className="to-go">{daysToGo} day{daysToGo === 1 ? '' : 's'} to go</span>}
+          </div>
         </div>
       </section>
 
