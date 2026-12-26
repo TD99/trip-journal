@@ -18,8 +18,8 @@
       html { background: #fbe9e1; }
       #splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #fbe9e1; transition: opacity 0.4s ease, visibility 0.4s; }
       #splash.out { opacity: 0; visibility: hidden; }
-      #splash svg { display: block; width: 112px; height: 112px; border-radius: 25px; box-shadow: 0 18px 40px -16px #232a5c80; transition: scale 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-      #splash.out svg { scale: 1.08; }
+      #splash .logo { display: block; width: 112px; height: 112px; border-radius: 25px; box-shadow: 0 18px 40px -16px #232a5c80; transition: scale 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+      #splash.out .logo { scale: 1.08; }
       /* Every part starts at rest and returns there, so there is no jump however long the wait. */
       #splash :is(.back, .sun, .land) { animation-duration: 2.4s; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); animation-iteration-count: infinite; }
       #splash .back { transform-origin: 234px 256px; transform: rotate(-12deg); animation-name: splash-back; }
@@ -29,13 +29,26 @@
       @keyframes splash-sun { 50% { transform: translateY(-24px); } }
       @keyframes splash-land { 50% { transform: translate(-10px, 6px) scale(1.06); } }
       @media (prefers-reduced-motion: reduce) { #splash, #splash * { animation: none !important; transition: none !important; } }
+      /* While a new version installs: the logo steps back, a ring in its navy fills round it (--done, 0 to 100). */
+      #splash > * { grid-area: 1 / 1; }
+      #splash .logo { transition: scale 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+      #splash.updating .logo { scale: 0.88; }
+      #splash .ring { width: 172px; height: 172px; rotate: -90deg; scale: 0.82; fill: none; stroke-width: 2.6; overflow: visible; opacity: 0; transition: opacity 0.35s ease, scale 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+      #splash.updating .ring { opacity: 1; scale: 1; }
+      #splash .ring circle { stroke: #232a5c14; }
+      #splash .ring circle + circle { stroke: #232a5c; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--done, 0)); }
+      /* A round end would already show as a dot at nothing. */
+      #splash.empty .ring circle + circle { opacity: 0; }
+      #splash.complete .logo { scale: 1; }
+      #splash.complete .ring { scale: 1.06; }
       /* A touch device's launch screen only; a computer goes straight to the page. */
       @media not all and (pointer: coarse) { #splash { display: none; } }
     </style>
   </head>
   <body>
     <div id="splash" role="status" aria-label="Opening Trip Journal">
-      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#232a5c"/><rect x="118" y="112" width="232" height="288" rx="40" fill="#c9332f" class="back"/><g transform="rotate(0 278 256)"><clipPath id="splash-clip"><rect x="162" y="112" width="232" height="288" rx="40"/></clipPath><g clip-path="url(#splash-clip)"><rect x="162" y="112" width="232" height="288" fill="#fffaf7"/><circle class="sun" cx="278" cy="222" r="56" fill="#f2ae30"/><path class="land" style="transform-origin: 278px 400px" d="M130 420V368L146 352 244 244l44 50 34-34 90 96v64z" fill="#1d735d"/></g></g></svg>
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" /><circle cx="50" cy="50" r="48" pathLength="100" /></svg>
+      <svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#232a5c"/><rect x="118" y="112" width="232" height="288" rx="40" fill="#c9332f" class="back"/><g transform="rotate(0 278 256)"><clipPath id="splash-clip"><rect x="162" y="112" width="232" height="288" rx="40"/></clipPath><g clip-path="url(#splash-clip)"><rect x="162" y="112" width="232" height="288" fill="#fffaf7"/><circle class="sun" cx="278" cy="222" r="56" fill="#f2ae30"/><path class="land" style="transform-origin: 278px 400px" d="M130 420V368L146 352 244 244l44 50 34-34 90 96v64z" fill="#1d735d"/></g></g></svg>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

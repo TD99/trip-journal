@@ -143,7 +143,7 @@ textarea { min-height: 96px; resize: vertical; }
 .cover { position: relative; margin: 0 -1rem; min-height: 46vh; display: flex; align-items: flex-end; padding: 1.25rem 1.25rem 3.25rem; background: var(--accent) center / cover; color: #fff; isolation: isolate; }
 .cover::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(#151a3d00 35%, #151a3de6); }
 .cover h1 { font-size: clamp(2.75rem, 13vw, 4.5rem); font-stretch: 90%; }
-.cover .credit { position: absolute; right: 0.6rem; top: 0.5rem; font-size: 0.65rem; background: #151a3d99; padding: 0 0.4rem; border-radius: 4px; }
+.cover .credit { position: absolute; right: 0.6rem; bottom: 2.25rem; font-size: 0.65rem; background: #151a3d99; padding: 0 0.4rem; border-radius: 4px; }
 @media (min-width: 672px) { .cover { margin: 0; border-radius: var(--r-sheet); } }
 .trip-cover { margin: 0; border-radius: var(--r-sheet); min-height: 34vh; padding-bottom: 1.25rem; text-decoration: none; }
 .trip-cover h2 { font-size: 2rem; font-weight: 800; font-stretch: 90%; letter-spacing: -0.02em; }
@@ -812,7 +812,9 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
 /* Menus open over whatever follows the switcher they hang from. */
 .segment { position: relative; z-index: 6; }
 
-.tag.source { max-width: 12rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; cursor: pointer; }
+.tag.source > svg { flex: none; }
+.tag.source > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tag.source { max-width: 12rem; white-space: nowrap; overflow: hidden; text-decoration: none; cursor: pointer; }
 
 /* To-dos move from one state to the next rather than swapping. */
 .unfold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; margin-top: -0.6rem; transition: grid-template-rows var(--move) var(--ease), opacity var(--move), margin var(--move) var(--ease), visibility var(--move); }
@@ -911,7 +913,6 @@ details > summary > svg { transition: rotate var(--move) var(--ease); }
   .app.on-home .page { padding-top: 0; }
   .app.on-home .cover { min-height: max(44dvh, 320px); padding-top: calc(72px + env(safe-area-inset-top)); }
   .app.on-home .cover::after { background: linear-gradient(#151a3d80, #151a3d00 30%, #151a3d00 45%, #151a3de6); }
-  .app.on-home .cover .credit { top: auto; bottom: 1.3rem; }
 }
 
 /* Discover: one screen, nothing to scroll, the card takes whatever room is left. */
@@ -1104,3 +1105,5 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
   .discover.fill .deck { z-index: 16; }
 }
 @media (min-width: 672px) and (max-width: 899px) { .app.on-home .top { background: color-mix(in srgb, var(--paper) 70%, transparent); backdrop-filter: blur(16px) saturate(1.6); } }
+
+.app-version { display: block; padding: 0.5rem 0.75rem 0.2rem; font-size: 0.75rem; color: var(--soft); }
