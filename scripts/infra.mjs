@@ -14,6 +14,21 @@ Object.assign(process.env, {
 const tofu = (args, stdio = 'inherit') => execFileSync('tofu', ['-chdir=infra', ...args], { encoding: 'utf8', stdio, maxBuffer: 64 * 1024 * 1024 });
 
 const step = process.argv[2];
+
+/** OpenTofu only says "invalid auth". This says who said no: Cloudflare, or the server behind it. */
+async function reach() {
+  const basic = Buffer.from(`${process.env.TF_HTTP_USERNAME}:${process.env.TF_HTTP_PASSWORD}`).toString('base64');
+  const answer = await fetch(address, { redirect: 'manual', headers: {
+    'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID, 'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET, Authorization: `Basic ${basic}`,
+  } });
+  if (answer.ok || answer.status === 404) return; // 404: nothing stored yet
+  const behind = [...answer.headers.keys()].some((name) => name.startsWith('x-terrastate'));
+  console.error(behind
+    ? `The state server refused the sign-in (${answer.status}): check TERRASTATE_ACCESS_USERNAME and TERRASTATE_ACCESS_PASSWORD.`
+    : `Cloudflare refused the request (${answer.status}): check CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET and the Access policies.`);
+  process.exit(1);
+}
+await reach();
 if (step === 'plan') {
   tofu(['init', '-input=false']);
   tofu(['plan', '-input=false', '-out=next.tfplan']);
