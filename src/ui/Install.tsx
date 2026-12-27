@@ -69,14 +69,15 @@ export function Install() {
     return () => clearInterval(timer);
   }, [phase]);
 
-  // Arriving by the QR code: one tap, anywhere, installs. A browser will not ask without that tap.
-  const [go, setGo] = useState(() => device.kind !== 'computer' && !device.standalone && new URLSearchParams(location.search).has('go'));
+  // Arriving by the QR code or a shared ?go link: one tap or click, anywhere, installs. A browser will not ask without it.
+  // Among computers only Chromium can be asked at all.
+  const [go, setGo] = useState(() => (device.kind !== 'computer' || device.browser === 'chromium') && !device.standalone && new URLSearchParams(location.search).has('go'));
   useEffect(() => {
     if (installed !== 'no') setGo(false);
   }, [installed]);
   useEffect(() => {
     if (!go || how) return;
-    const timer = setTimeout(() => setGo(false), 6000);
+    const timer = setTimeout(() => setGo(false), 10_000);
     return () => clearTimeout(timer);
   }, [go, how]);
 
@@ -210,7 +211,7 @@ export function Install() {
       {go && (
         <div className="ins-go">
           {how === 'prompt'
-            ? <button type="button" className="ins-go-all" onClick={() => { setGo(false); start(); }}>{APP_ICON}<strong>Install Trips</strong><span className="btn ins-cta"><Icon name="install" size={20} />Tap to install</span></button>
+            ? <button type="button" className="ins-go-all" onClick={() => { setGo(false); start(); }}>{APP_ICON}<strong>Install Trips</strong><span className="btn ins-cta"><Icon name="install" size={20} />{device.kind === 'computer' ? 'Click to install' : 'Tap to install'}</span></button>
             : <div className="ins-go-all">{APP_ICON}<strong>Install Trips</strong>
                 {how === 'share'
                   ? <><p>Tap <Icon name="share" size={18} /> Share, then <b>Add to Home Screen</b>.</p><i className="ins-go-arrow" aria-hidden="true" /></>
