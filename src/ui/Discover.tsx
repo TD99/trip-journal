@@ -27,14 +27,14 @@ export function Discover() {
   const away = useAway();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
-  const swipe = useSwipeTabs(['swipe', 'list'], view, (id) => setParams({ view: id }, { replace: true }));
+  const swipe = useSwipeTabs(['swipe', 'list'], view, (id) => setParams({ view: id }));
   return (
     <div ref={swipe} className={`stack tight discover ${view === 'swipe' && !away ? 'fill' : ''}`}>
       <Filters filter={filter} onChange={setFilter}
         tabs={
           <div className="segment" role="group" aria-label="Discover view">
-            <button aria-pressed={view === 'swipe'} onClick={() => setParams({ view: 'swipe' }, { replace: true })}>Swipe</button>
-            <button aria-pressed={view === 'list'} onClick={() => setParams({ view: 'list' }, { replace: true })}>List</button>
+            <button aria-pressed={view === 'swipe'} onClick={() => { if (view !== 'swipe') setParams({ view: 'swipe' }); }}>Swipe</button>
+            <button aria-pressed={view === 'list'} onClick={() => { if (view !== 'list') setParams({ view: 'list' }); }}>List</button>
           </div>
         }
         tools={canEdit && view === 'list' && <Fab label="Add idea" onClick={() => navigate(`/t/${trip.id}/idea/new`)} />} />

@@ -35,13 +35,13 @@ function useCalendarDays() {
 export function Calendar() {
   const [params, setParams] = useSearchParams();
   const view = params.get('view') ?? 'mine';
-  const swipe = useSwipeTabs(['mine', 'group'], view, (id) => setParams({ view: id }, { replace: true }));
+  const swipe = useSwipeTabs(['mine', 'group'], view, (id) => setParams({ view: id }));
   return (
     <div className="stack" ref={swipe}>
       <PageHead title="Calendar" />
       <div className="segment" role="group" aria-label="Calendar view">
         {[['mine', 'My days'], ['group', 'Everyone']].map(([id, label]) => (
-          <button key={id} aria-pressed={view === id} onClick={() => setParams({ view: id }, { replace: true })}>{label}</button>
+          <button key={id} aria-pressed={view === id} onClick={() => { if (view !== id) setParams({ view: id }); }}>{label}</button>
         ))}
       </div>
       <div className="swap" key={view}>{view === 'mine' ? <Mine /> : <Group />}</div>
@@ -235,7 +235,7 @@ function Group() {
     <>
       {!touch && (
         <div className="segment compact by" role="group" aria-label="Show as">
-          {[['', 'Month'], ['people', 'Per person']].map(([id, label]) => <button key={id} aria-pressed={by === id} onClick={() => setParams({ view: 'group', ...(id && { by: id }) }, { replace: true })}>{label}</button>)}
+          {[['', 'Month'], ['people', 'Per person']].map(([id, label]) => <button key={id} aria-pressed={by === id} onClick={() => { if (by !== id) setParams({ view: 'group', ...(id && { by: id }) }); }}>{label}</button>)}
         </div>
       )}
       {by === 'people' ? <Gantt onDay={(day, from) => setOpen({ day, from })} /> : <div className="swap">

@@ -46,7 +46,7 @@ export function Files() {
         ) : (
           <>
             <div className="chips scroll" role="group" aria-label="Folders">
-              {folders.map((f) => <button key={f.id} type="button" className="chip" aria-pressed={f.id === open?.id} onClick={() => setParams({ folder: f.id }, { replace: true })}>{f.name}</button>)}
+              {folders.map((f) => <button key={f.id} type="button" className="chip" aria-pressed={f.id === open?.id} onClick={() => { if (f.id !== open?.id) setParams({ folder: f.id }); }}>{f.name}</button>)}
             </div>
             {!online ? <div className="panel empty"><h2>Files need a connection</h2></div>
               : id && <iframe key={id} title={`Files in ${open!.name}`} src={`https://drive.google.com/embeddedfolderview?id=${id}#grid`} />}

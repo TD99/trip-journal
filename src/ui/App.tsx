@@ -282,17 +282,11 @@ function Shell({ email, user }: { email: string; user: User }) {
   }, [screen]);
   const scrolled = useScrolled(44);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  /**
-   * Tabs do not pile up in the history: Back goes from any tab to Home, and from Home leaves the app.
-   */
+  // Every step is its own history entry, so Back undoes one at a time. The tab you are on only scrolls up.
   const goTab = (e: React.MouseEvent, to: string) => {
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (screen !== to || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    if (screen === to) return scrollTo({ top: 0, behavior: 'smooth' });
-    if (screen === base) return navigate(to, { state: { overHome: true } });
-    const overHome = !!(history.state?.usr as { overHome?: boolean } | null)?.overHome;
-    if (to === base && overHome) return navigate(-1);
-    navigate(to, { replace: true, state: overHome ? { overHome } : undefined });
+    scrollTo({ top: 0, behavior: 'smooth' });
   };
   return (
     <div className={`app ${screen === base ? 'on-home' : ''}`}>
