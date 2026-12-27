@@ -53,3 +53,9 @@ variable "adopt" {
   })
   default = null
 }
+
+variable "infra_app_client_id" {
+  description = "Client ID of the GitHub App that lets the infrastructure workflow change repository settings, or empty."
+  type        = string
+  default     = ""
+}
