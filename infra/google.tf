@@ -62,7 +62,6 @@ resource "google_firebase_hosting_custom_domain" "this" {
   for_each              = toset(compact(concat([var.custom_domain], [for d in split(",", var.former_domains) : trimspace(d)])))
   site_id               = google_firebase_hosting_site.this.site_id
   custom_domain         = each.key
-  redirect_target       = each.key != var.custom_domain && var.redirect_former_domains == "true" ? var.custom_domain : null
   wait_dns_verification = false
   lifecycle {
     ignore_changes  = [cert_preference]

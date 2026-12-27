@@ -39,12 +39,6 @@ variable "former_domains" {
   default     = ""
 }
 
-variable "redirect_former_domains" {
-  description = "\"true\" to send the former addresses on to custom_domain. Leave empty until that one has its certificate."
-  type        = string
-  default     = ""
-}
-
 variable "auth_domain" {
   description = "Domain the sign-in pages are served from. Empty means <project>.firebaseapp.com."
   type        = string

@@ -28,7 +28,6 @@ jobs:
       TF_VAR_custom_domain: ${{ vars.TF_CUSTOM_DOMAIN }}
       TF_VAR_auth_domain: ${{ vars.TF_AUTH_DOMAIN }}
       TF_VAR_former_domains: ${{ vars.TF_FORMER_DOMAINS }}
-      TF_VAR_redirect_former_domains: ${{ vars.TF_REDIRECT_FORMER_DOMAINS }}
       TF_VAR_release_app_client_id: ${{ vars.TF_RELEASE_APP_CLIENT_ID }}
       TF_VAR_infra_app_client_id: ${{ vars.INFRA_APP_CLIENT_ID }}
       TF_VAR_github_owner: ${{ github.repository_owner }}
