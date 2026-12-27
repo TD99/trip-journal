@@ -12,16 +12,13 @@ terraform {
     method "aes_gcm" "main" {
       keys = key_provider.pbkdf2.main
     }
-    method "unencrypted" "migrate" {}
     state {
-      method = method.aes_gcm.main
-      # Only for reading the state from before it was encrypted.
-      fallback {
-        method = method.unencrypted.migrate
-      }
+      method   = method.aes_gcm.main
+      enforced = true
     }
     plan {
-      method = method.aes_gcm.main
+      method   = method.aes_gcm.main
+      enforced = true
     }
   }
 }
