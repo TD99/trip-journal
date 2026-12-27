@@ -76,7 +76,7 @@ What has to be done by hand, once:
 1. **Sign-in.** In the Firebase console enable **Authentication > Google** (managing it from code needs the Blaze plan). For a custom domain, add it to the authorised domains and add `https://<domain>/__/auth/handler` as a redirect URI of the OAuth web client.
 2. **DNS** for a custom domain: the records Firebase Hosting asks for.
 3. **Release app.** So release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents**, **Issues** and **Pull requests** (read and write), install it on the repository, put its Client ID in `release_app_client_id` and set the secret `RELEASE_APP_PRIVATE_KEY`.
-4. **Infrastructure app.** A second app with repository permissions **Administration**, **Environments** and **Variables** (read and write), installed on the repository. Put its Client ID in `infra_app_client_id`.
+4. **Infrastructure app.** A second app with repository permissions **Administration**, **Environments** and **Variables** (read and write) and **Actions** (read only), installed on the repository. Put its Client ID in `infra_app_client_id`.
 5. **Two secrets** on the `infrastructure` environment: `TF_STATE_PASSPHRASE` and `INFRA_APP_PRIVATE_KEY`.
 
 A brand new project must first exist in Google Cloud, and `serviceusage.googleapis.com` and `cloudresourcemanager.googleapis.com` must be enabled on it.
