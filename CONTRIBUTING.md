@@ -17,7 +17,7 @@ Titles and commits are [Conventional Commits](https://www.conventionalcommits.or
 
 ## Releasing
 
-Nothing is tagged or edited by hand. Merge the open **release** pull request: that sets the version in `package.json`, writes `CHANGELOG.md`, creates the tag and the GitHub release, and deploys.
+Nothing is tagged or edited by hand. Merge the open **release** pull request: that sets the version in `package.json`, publishes the release notes on GitHub, creates the tag and the GitHub release, and deploys.
 
 To roll back, run the **Deploy** workflow with an earlier tag. Hosting and rules both return to that version; data in the database does not change.
 
