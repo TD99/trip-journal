@@ -42,16 +42,16 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 ## Infrastructure
 
-The Google project and the GitHub repository settings are declared in [`infra/`](infra), for [Terraform](https://developer.hashicorp.com/terraform) or [OpenTofu](https://opentofu.org) 1.7+ (use `tofu` for `terraform` below). Everything stays on the free Spark plan.
+The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) (`mise install` gets the pinned version). Everything stays on the free Spark plan.
 
 ```powershell
 gcloud auth application-default login
 gh auth login
 cd infra
 Copy-Item terraform.tfvars.example terraform.tfvars   # then fill it in
-terraform init
-terraform plan -out next.tfplan                       # read it before applying
-terraform apply next.tfplan
+tofu init
+tofu plan -out next.tfplan                            # read it before applying
+tofu apply next.tfplan
 ```
 
 Changes are applied by hand, never by CI, so GitHub only ever holds the right to deploy. The state file stays in `infra/` on your machine and is not committed; set `adopt` to take over a project that already exists, including after losing the state.

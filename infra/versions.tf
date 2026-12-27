@@ -1,4 +1,4 @@
-# Works with Terraform 1.7+ and OpenTofu 1.7+.
+# OpenTofu; the version is pinned in mise.toml.
 terraform {
   required_version = ">= 1.7"
   required_providers {
