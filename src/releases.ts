@@ -1,0 +1,15 @@
+// What the "What’s new" sheet says after an update, newest first. Written for the people using the app,
+// not copied from the changelog. Every x.y.0 release needs an entry, which the tests insist on;
+// a fix release may have one. An entry stays hidden until its version is the one running.
+import type { IconName } from './ui/bits.tsx';
+
+export interface Release { version: string; items: { icon: IconName; title: string; text: string }[] }
+
+export const RELEASES: Release[] = [
+  {
+    version: '1.1.0',
+    items: [
+      { icon: 'star', title: 'See what’s new', text: 'After a bigger update, this sheet shows you what changed.' },
+    ],
+  },
+];

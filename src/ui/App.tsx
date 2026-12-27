@@ -32,6 +32,7 @@ import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
 import { UpdateNotice } from './UpdateNotice.tsx';
 import { Install } from './Install.tsx';
+import { WhatsNew } from './WhatsNew.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -59,6 +60,7 @@ export function App() {
       </Routes>
       <Toast />
       <Asker />
+      <WhatsNew />
       <UpdateNotice />
       <KeepOffline email={email} />
     </BrowserRouter>
