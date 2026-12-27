@@ -50,6 +50,8 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
+The state is kept on a [Terrastate](https://github.com/webhippie/terrastate) server behind Cloudflare Access, and encrypted before it is sent.
+
 **On GitHub.** A push to `main` that touches `infra/` runs the **Infrastructure** workflow, which shows the plan. To apply, read it, then press **Run workflow**. A plan that destroys something is refused.
 
 **Locally.** The same state, the same commands:
@@ -67,7 +69,19 @@ mise run infra:plan
 mise run infra:apply
 ```
 
-Locally, copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars`, and put the state passphrase in `mise.local.toml` under `[env]` as `TF_VAR_state_passphrase`. Neither file is committed. The state is encrypted and kept on the `tfstate` branch. Set `adopt` to take over a project that already exists.
+Locally, copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars`, and create `mise.local.toml`. Neither is committed.
+
+```toml
+[env]
+TF_VAR_state_passphrase = ""
+TERRASTATE_ADDRESS = "https://<server>/remote/<name>"
+TERRASTATE_ACCESS_USERNAME = ""
+TERRASTATE_ACCESS_PASSWORD = ""
+CF_ACCESS_CLIENT_ID = ""
+CF_ACCESS_CLIENT_SECRET = ""
+```
+
+The Cloudflare Access application needs a **Service Auth** policy for that service token. Set `adopt` to take over a project that already exists.
 
 The workflow signs in to Google as `github-infra`, which can change access grants and so can in effect do anything in the project. Only the `infrastructure` environment, which runs from `main` alone, may use it.
 
@@ -77,7 +91,7 @@ What has to be done by hand, once:
 2. **DNS** for a custom domain: the records Firebase Hosting asks for.
 3. **Release app.** So release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents**, **Issues** and **Pull requests** (read and write), install it on the repository, put its Client ID in `release_app_client_id` and set the secret `RELEASE_APP_PRIVATE_KEY`.
 4. **Infrastructure app.** A second app with repository permissions **Administration**, **Environments** and **Variables** (read and write) and **Actions** (read only), installed on the repository. Put its Client ID in `infra_app_client_id`.
-5. **Two secrets** on the `infrastructure` environment: `TF_STATE_PASSPHRASE` and `INFRA_APP_PRIVATE_KEY`.
+5. **Secrets** on the `infrastructure` environment: `TF_STATE_PASSPHRASE`, `INFRA_APP_PRIVATE_KEY`, `TERRASTATE_ACCESS_USERNAME`, `TERRASTATE_ACCESS_PASSWORD`, `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`.
 
 A brand new project must first exist in Google Cloud, and `serviceusage.googleapis.com` and `cloudresourcemanager.googleapis.com` must be enabled on it.
 

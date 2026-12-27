@@ -59,3 +59,8 @@ variable "infra_app_client_id" {
   type        = string
   default     = ""
 }
+
+variable "terrastate_address" {
+  description = "Where the state is kept, as https://<server>/remote/<name>. Set by scripts/infra.mjs."
+  type        = string
+}
