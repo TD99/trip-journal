@@ -1,8 +1,11 @@
-# The state is encrypted by OpenTofu and kept on the `tfstate` branch, so that this machine and GitHub
-# share one. scripts/infra.mjs fetches it before a plan and sends it back after an apply.
+# The state lives on a Terrastate server behind Cloudflare Access, encrypted by OpenTofu before it
+# leaves. The address and sign-in come from the environment (scripts/infra.mjs), so none of it is here.
 terraform {
-  backend "local" {
-    path = "../.tfstate/terraform.tfstate"
+  backend "http" {
+    headers = {
+      "CF-Access-Client-Id"     = var.cf_access_client_id
+      "CF-Access-Client-Secret" = var.cf_access_client_secret
+    }
   }
 
   encryption {
@@ -27,4 +30,13 @@ variable "state_passphrase" {
   description = "Encrypts the state and saved plans. Set as TF_VAR_state_passphrase."
   type        = string
   sensitive   = true
+}
+
+variable "cf_access_client_id" {
+  description = "Cloudflare Access service token in front of the state server."
+  type        = string
+}
+
+variable "cf_access_client_secret" {
+  type = string
 }

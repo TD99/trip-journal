@@ -43,8 +43,8 @@ resource "github_repository_environment_deployment_policy" "infrastructure_main"
   branch_pattern = "main"
 }
 
-# What the infrastructure workflow needs to run this folder. Its two secrets, the state passphrase and
-# the infrastructure app's private key, are set by hand so that neither reaches the state.
+# What the infrastructure workflow needs to run this folder. Its secrets (state passphrase, app key,
+# state server and Cloudflare sign-ins) are set by hand so that none of them reaches the state.
 resource "github_actions_environment_variable" "infrastructure" {
   for_each = { for name, value in {
     GCP_WORKLOAD_IDENTITY_PROVIDER = google_iam_workload_identity_pool_provider.actions.name
@@ -53,6 +53,7 @@ resource "github_actions_environment_variable" "infrastructure" {
     TF_CUSTOM_DOMAIN               = var.custom_domain
     TF_AUTH_DOMAIN                 = var.auth_domain
     TF_RELEASE_APP_CLIENT_ID       = var.release_app_client_id
+    TERRASTATE_ADDRESS             = var.terrastate_address
   } : name => value if value != "" }
   repository    = github_repository.this.name
   environment   = github_repository_environment.infrastructure.environment
