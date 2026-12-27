@@ -59,7 +59,7 @@ resource "google_firebase_hosting_site" "this" {
 
 resource "google_firebase_hosting_custom_domain" "this" {
   provider              = google-beta
-  for_each              = toset(compact(concat([var.custom_domain], [for d in split(",", var.former_domains) : trimspace(d)])))
+  for_each              = toset(compact([var.custom_domain]))
   site_id               = google_firebase_hosting_site.this.site_id
   custom_domain         = each.key
   wait_dns_verification = false
