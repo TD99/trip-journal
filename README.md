@@ -124,3 +124,7 @@ Everything is denied unless `firestore.rules` allows it: a verified Google ident
 ## Not in this version
 
 Trip-specific custom categories, coordinates and maps, uploading photos, and the later features (Drive, itinerary, check-ins, journal). Every screen reads all ideas, which is fine for a few hundred. Undo covers the current session only; any answer can still be changed on the idea's page.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE): you may use, change and share it for any noncommercial purpose. Copies must carry the license and its `Required Notice` credit line. Commercial use is not allowed. Photos, fonts and third-party libraries keep their own licenses.
