@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars, which git ignores.
+project_id        = "your-project"
+github_owner      = "your-account"
+github_repository = "your-repository"
+
+# custom_domain         = "trips.example.com"
+# auth_domain           = "trips.example.com"
+# release_app_client_id = "Iv..."
+
+# Only for a project that already exists:
+# adopt = {
+#   web_app_id           = "1:000000000000:web:0000000000000000"
+#   deployment_policy_id = 0 # gh api repos/OWNER/REPO/environments/production/deployment-branch-policies
+# }

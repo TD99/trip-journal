@@ -8,3 +8,10 @@ dev-dist
 *.log
 serviceAccount*.json
 .firebase
+
+# Terraform: state and local settings stay on the machine that applies.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
