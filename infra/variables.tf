@@ -48,8 +48,9 @@ variable "release_app_client_id" {
 variable "adopt" {
   description = "Set for a project that already exists, to take its resources over instead of creating them."
   type = object({
-    web_app_id           = string
-    deployment_policy_id = number
+    web_app_id               = string
+    deployment_policy_id     = number
+    infrastructure_policy_id = number
   })
   default = null
 }

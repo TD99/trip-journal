@@ -10,5 +10,6 @@ github_repository = "your-repository"
 # Only for a project that already exists:
 # adopt = {
 #   web_app_id           = "1:000000000000:web:0000000000000000"
-#   deployment_policy_id = 0 # gh api repos/OWNER/REPO/environments/production/deployment-branch-policies
+#   deployment_policy_id     = 0 # gh api repos/OWNER/REPO/environments/production/deployment-branch-policies
+#   infrastructure_policy_id = 0 # the same for environments/infrastructure
 # }
