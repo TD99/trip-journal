@@ -40,20 +40,29 @@ The demo trip is the made-up one in `seed/sample.json`. If `data/private/seed.js
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Set up hosting once
+## Infrastructure
 
-1. In the Firebase console create a project (Spark), add a Web app, enable **Authentication > Google** and create a **Firestore** database.
-2. In [Google Cloud Shell](https://shell.cloud.google.com), upload and run `scripts/setup-deploy-identity.sh <project-id> <owner/repo>`. It lets GitHub Actions deploy without a stored key.
-3. In the repository, under **Settings > Environments**, give `production` these variables:
+The Google project and the GitHub repository settings are declared in [`infra/`](infra), for [Terraform](https://developer.hashicorp.com/terraform) or [OpenTofu](https://opentofu.org) 1.7+ (use `tofu` for `terraform` below). Everything stays on the free Spark plan.
 
-| Variable | Value |
-|---|---|
-| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | The Web app's configuration |
-| `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT` | Printed by the script |
-| `SITE_URL`, `VITE_CUSTOM_DOMAIN` | The live address; the custom domain is optional |
+```powershell
+gcloud auth application-default login
+gh auth login
+cd infra
+Copy-Item terraform.tfvars.example terraform.tfvars   # then fill it in
+terraform init
+terraform plan -out next.tfplan                       # read it before applying
+terraform apply next.tfplan
+```
 
-4. So that release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents**, **Issues** and **Pull requests** (read and write), install it on this repository, then set the repository variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`.
-5. For a custom domain, also add `https://<domain>/__/auth/handler` as an authorised redirect URI of the OAuth web client.
+Changes are applied by hand, never by CI, so GitHub only ever holds the right to deploy. The state file stays in `infra/` on your machine and is not committed; set `adopt` to take over a project that already exists, including after losing the state.
+
+What has to be done by hand, once:
+
+1. **Sign-in.** In the Firebase console enable **Authentication > Google** (managing it from code needs the Blaze plan). For a custom domain, add it to the authorised domains and add `https://<domain>/__/auth/handler` as a redirect URI of the OAuth web client.
+2. **DNS** for a custom domain: the records Firebase Hosting asks for.
+3. **Release app.** So release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents**, **Issues** and **Pull requests** (read and write), install it on the repository, put its Client ID in `release_app_client_id` and set the secret `RELEASE_APP_PRIVATE_KEY`.
+
+A brand new project must first exist in Google Cloud, and `serviceusage.googleapis.com` and `cloudresourcemanager.googleapis.com` must be enabled on it.
 
 ## Trip data
 
