@@ -19,22 +19,22 @@ permissions:
   id-token: write
 
 concurrency:
-  group: production
+  group: application
   cancel-in-progress: false
 
 jobs:
-  production:
+  application:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
-      name: production
+      name: application
       url: ${{ vars.SITE_URL }}
     steps:
       # Said up front and in words, not by whichever step trips over it.
       - name: Check the deploy identity
         if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' || vars.GCP_SERVICE_ACCOUNT == ''
         run: |
-          echo "::error::The production environment has no deploy identity yet. Apply infra/ (README, Infrastructure), then re-run this job."
+          echo "::error::The application environment has no deploy identity yet. Apply infra/ (README, Infrastructure), then re-run this job."
           exit 1
       - uses: actions/checkout@v7
         with:

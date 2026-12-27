@@ -29,7 +29,7 @@ resource "github_workflow_repository_permissions" "this" {
 
 resource "github_repository_environment" "production" {
   repository  = github_repository.this.name
-  environment = "production"
+  environment = "application"
   deployment_branch_policy {
     protected_branches     = false
     custom_branch_policies = true

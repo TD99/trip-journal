@@ -63,13 +63,13 @@ import {
 import {
   for_each = local.adopt
   to       = github_repository_environment.production
-  id       = "${var.github_repository}:production"
+  id       = "${var.github_repository}:application"
 }
 
 import {
   for_each = local.adopt
   to       = github_repository_environment_deployment_policy.main
-  id       = "${var.github_repository}:production:${each.value.deployment_policy_id}"
+  id       = "${var.github_repository}:application:${each.value.deployment_policy_id}"
 }
 
 import {
@@ -90,7 +90,7 @@ locals {
 import {
   for_each = toset(local.adopted_variables)
   to       = github_actions_environment_variable.production[each.value]
-  id       = "${var.github_repository}:production:${each.value}"
+  id       = "${var.github_repository}:application:${each.value}"
 }
 
 import {

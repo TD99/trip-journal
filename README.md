@@ -142,15 +142,15 @@ Then invite travellers under **Organize > People**. No email is sent; tell them 
 ## Delivery and infrastructure
 
 <details>
-<summary><b>Delivery: from pull request to production</b></summary>
+<summary><b>Delivery: from pull request to live site</b></summary>
 <br>
 
 | Event | What happens |
 |---|---|
 | Pull request | Types, tests, build and rules tests |
 | Push to `main` | The same checks, then the release pull request is updated |
-| Release pull request merged | Version tagged, changelog written, deployed to **production** |
-| **Deploy** workflow run by hand | Any earlier tag goes back to production (rollback) |
+| Release pull request merged | Version tagged, changelog written, deployed to the **application** environment |
+| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback) |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -1,5 +1,5 @@
 # Lets GitHub Actions deploy without any stored key (Workload Identity Federation).
-# Only this repository may use the pool, and only from its production environment.
+# Only this repository may use the pool, and only from its application environment.
 
 resource "google_iam_workload_identity_pool" "github" {
   workload_identity_pool_id = "github"
