@@ -92,3 +92,40 @@ import {
   to       = github_actions_environment_variable.production[each.value]
   id       = "${var.github_repository}:production:${each.value}"
 }
+
+import {
+  for_each = local.adopt
+  to       = google_service_account.infra
+  id       = "projects/${var.project_id}/serviceAccounts/github-infra@${var.project_id}.iam.gserviceaccount.com"
+}
+
+import {
+  for_each = local.adopt
+  to       = github_repository_environment.infrastructure
+  id       = "${var.github_repository}:infrastructure"
+}
+
+import {
+  for_each = local.adopt
+  to       = github_repository_environment_deployment_policy.infrastructure_main
+  id       = "${var.github_repository}:infrastructure:${each.value.infrastructure_policy_id}"
+}
+
+import {
+  for_each = var.infra_app_client_id == "" ? {} : local.adopt
+  to       = github_actions_variable.infra_app[0]
+  id       = "${var.github_repository}:INFRA_APP_CLIENT_ID"
+}
+
+locals {
+  adopted_infrastructure_variables = var.adopt == null ? [] : concat(
+    ["GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_SERVICE_ACCOUNT", "TF_PROJECT_ID", "TERRASTATE_ADDRESS"],
+    [for name, value in { TF_CUSTOM_DOMAIN = var.custom_domain, TF_AUTH_DOMAIN = var.auth_domain, TF_RELEASE_APP_CLIENT_ID = var.release_app_client_id } : name if value != ""],
+  )
+}
+
+import {
+  for_each = toset(local.adopted_infrastructure_variables)
+  to       = github_actions_environment_variable.infrastructure[each.value]
+  id       = "${var.github_repository}:infrastructure:${each.value}"
+}
