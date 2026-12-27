@@ -25,6 +25,12 @@ To roll back, run the **Deploy** workflow with an earlier tag. Hosting and rules
 
 Dependabot proposes updates every Monday, grouped. Updates to what the app ships are `fix(deps):` and are released; updates to tooling are `build(deps-dev):` or `ci(deps):` and are not.
 
+## What’s new
+
+After an update the app shows highlights from [`src/releases.ts`](src/releases.ts): an icon, a title and a short text each, written for travellers. Every major and minor release needs an entry; a fix release may have one.
+
+Add the entry along with the `feat:` commit, under the version the release pull request will have. Without it that pull request fails its tests and nothing is deployed.
+
 ## Private data
 
 Never commit real trip data, names, addresses, keys or `.env` files. Keep them in `data/`, which git ignores. `npm run check:private` fails the build if such a file is tracked.
