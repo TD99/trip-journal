@@ -6,18 +6,24 @@ React, TypeScript and Vite, on Firebase (Authentication, Firestore, Hosting) wit
 
 ## Run it locally
 
-Needs Node 22+ and Java 25+ for the Firebase emulators. No Firebase account is needed.
+[mise](https://mise.jdx.dev) provides every tool at the version in [`mise.toml`](mise.toml): Node, Java, OpenTofu, the Google Cloud CLI and the GitHub CLI. No Firebase account is needed.
 
 ```powershell
-npm ci
+mise trust
+```
+```powershell
+mise install
+```
+```powershell
+mise run setup
 ```
 Start the emulators; they come up filled with a demo trip:
 ```powershell
-npm run emulators:demo
+mise run emulators
 ```
 In a second terminal:
 ```powershell
-npm run dev
+mise run dev
 ```
 Open http://localhost:5173 and use **Local test** to sign in.
 
@@ -25,8 +31,8 @@ The demo trip is the made-up one in `seed/sample.json`. If `data/private/seed.js
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Everything CI checks, apart from the database rules |
-| `npm run test:rules` | Database rules against their own emulator (stop the running ones first) |
+| `mise run check` | Everything CI checks, apart from the database rules |
+| `mise run rules` | Database rules against their own emulator (stop the running ones first) |
 | `npm run seed -- --organizer you@example.com` | Fill the local emulator again |
 
 ## Delivery
@@ -42,16 +48,14 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 ## Infrastructure
 
-The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) (`mise install` gets the pinned version). Everything stays on the free Spark plan.
+The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
 ```powershell
 gcloud auth application-default login
 gh auth login
-cd infra
-Copy-Item terraform.tfvars.example terraform.tfvars   # then fill it in
-tofu init
-tofu plan -out next.tfplan                            # read it before applying
-tofu apply next.tfplan
+Copy-Item infra/terraform.tfvars.example infra/terraform.tfvars   # then fill it in
+mise run infra:plan                                               # read it before applying
+mise run infra:apply
 ```
 
 Changes are applied by hand, never by CI, so GitHub only ever holds the right to deploy. The state file stays in `infra/` on your machine and is not committed; set `adopt` to take over a project that already exists, including after losing the state.

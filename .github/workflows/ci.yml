@@ -35,10 +35,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: jdx/mise-action@v5
         with:
-          node-version-file: .nvmrc
-          cache: npm
+          install_args: node
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
       - run: npm run check:private
       - run: npm run typecheck
@@ -53,14 +56,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: jdx/mise-action@v5
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: actions/setup-java@v6
+          install_args: node java
+      - uses: actions/cache@v6
         with:
-          distribution: temurin
-          java-version: 25
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
