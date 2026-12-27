@@ -6,7 +6,7 @@ resource "github_repository" "this" {
   description                 = var.repository_description
   visibility                  = "private"
   has_issues                  = true
-  has_projects                = true
+  has_projects                = false
   has_wiki                    = false
   allow_squash_merge          = true
   allow_merge_commit          = false
