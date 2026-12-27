@@ -1425,3 +1425,10 @@ input[type='date'] { width: 100%; min-width: 0; padding-inline: 0.6rem; -webkit-
 .stuck h2 { margin: 0.6rem 0 0.9rem; }
 .stuck .btn { min-height: 52px; }
 .stuck small { margin-top: 0.5rem; font-size: 0.72rem; color: var(--soft); opacity: 0.8; text-wrap: balance; }
+
+/* What's new: a mark beside each change. */
+.news { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
+.news li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+.news li > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--paper); color: var(--accent); }
+.news h3 { margin: 0; font-size: 1.05rem; }
+.news p { margin: 0.15rem 0 0; color: var(--soft); }
