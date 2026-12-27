@@ -15,3 +15,6 @@ serviceAccount*.json
 *.tfstate.*
 *.tfvars
 *.tfplan
+
+# Which Firebase project this copy deploys to.
+.firebaserc
