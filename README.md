@@ -4,20 +4,17 @@
 
 # Trip Journal
 
-### A private planner for group holidays
+**A neat planner for group holidays.**
 
-Who can come, when they are free, what the group wants to do, and what is still undecided.
 
-![PWA](https://img.shields.io/badge/PWA-installable-c9322f?style=flat-square)
-![React](https://img.shields.io/badge/React-19-232a5c?style=flat-square&logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-232a5c?style=flat-square&logo=typescript&logoColor=white)
-![Firebase](https://img.shields.io/badge/Firebase-Spark%20(free)-1e7360?style=flat-square&logo=firebase&logoColor=white)
-![OpenTofu](https://img.shields.io/badge/IaC-OpenTofu-1e7360?style=flat-square&logo=opentofu&logoColor=white)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-f2ae30?style=flat-square)](LICENSE)
+![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
+![React](https://img.shields.io/badge/React-087EA4?style=flat-square&logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-DD2C00?style=flat-square&logo=firebase&logoColor=white)
+![OpenTofu](https://img.shields.io/badge/IaC-FFDA18?style=flat-square&logo=opentofu&logoColor=black)
+[![License](https://img.shields.io/badge/PolyForm%20Noncommercial-2E7D32?style=flat-square&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzdjE4TTcgMjFoMTBNNCA3aDE2TTYgN2wtMyA3YTMgMyAwIDAgMCA2IDB6TTE4IDdsLTMgN2EzIDMgMCAwIDAgNiAweiIvPjwvc3ZnPg%3D%3D)](LICENSE)
 
 <img src="docs/readme-hero.jpg" alt="Three phones showing the calendar, the trip home screen and the swipe deck of a made-up trip">
-
-[**Run it locally**](#run-it-locally) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Security](#data-and-security) &nbsp;·&nbsp; [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -25,45 +22,61 @@ Who can come, when they are free, what the group wants to do, and what is still 
 
 <table>
 <tr>
-<td width="50%" valign="top">
+<td width="33%" align="center" valign="top">
+<br>
+<img src="docs/icons/discover.svg" width="36" height="36" alt="">
 
-### Idea discovery
+**Idea discovery**
+
 Swipe or tap yes, no or must-do. Everyone works through the same deck, and editors can add to it.
-
+<br>
 </td>
-<td width="50%" valign="top">
+<td width="33%" align="center" valign="top">
+<br>
+<img src="docs/icons/calendar.svg" width="36" height="36" alt="">
 
-### Shared availability
+**Shared availability**
+
 Mark days as free, flexible or unavailable, add arrival and departure dates, and see where the group overlaps.
-
+<br>
 </td>
-</tr>
-<tr>
-<td valign="top">
+<td width="33%" align="center" valign="top">
+<br>
+<img src="docs/icons/results.svg" width="36" height="36" alt="">
 
-### Transparent results
+**Transparent results**
+
 Group favourites, must-dos and split opinions, always with the underlying counts. Export to Markdown, CSV or JSON.
-
-</td>
-<td valign="top">
-
-### Multiple trips and roles
-Separate trips with their own route stops, members, and organizer, editor and viewer roles.
-
+<br>
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="33%" align="center" valign="top">
+<br>
+<img src="docs/icons/trips.svg" width="36" height="36" alt="">
 
-### Installable
-Runs from the home screen, keeps an offline copy, and summarises what changed after an update.
+**Multiple trips and roles**
 
+Separate trips with their own route stops, members, and organizer, editor and viewer roles.
+<br>
 </td>
-<td valign="top">
+<td width="33%" align="center" valign="top">
+<br>
+<img src="docs/icons/install.svg" width="36" height="36" alt="">
 
-### Private by default
+**Installable**
+
+Runs from the home screen, keeps an offline copy, and summarises what changed after an update.
+<br>
+</td>
+<td width="33%" align="center" valign="top">
+<br>
+<img src="docs/icons/private.svg" width="36" height="36" alt="">
+
+**Private by default**
+
 Google sign-in plus a per-trip guest list, enforced by the database rules.
-
+<br>
 </td>
 </tr>
 </table>
@@ -71,79 +84,113 @@ Google sign-in plus a per-trip guest list, enforced by the database rules.
 ## Architecture
 
 ```mermaid
-flowchart LR
-  phone["PWA<br>React + TypeScript + Vite"]
-  phone -->|Google sign-in| auth["Authentication"]
-  phone <-->|guarded by firestore.rules| db[("Firestore")]
-  hosting["Hosting"] -->|serves| phone
-  actions["GitHub Actions"] -->|test, release, deploy| hosting
-  tofu["OpenTofu"] -.->|declares the project| db
-```
+flowchart BT
+  pwa["<b>PWA</b><br>React · TypeScript · Vite"]:::app
+  subgraph firebase ["Firebase"]
+    direction LR
+    hosting["<b>Hosting</b><br>serves the app"]:::cloud
+    auth["<b>Authentication</b><br>Google sign-in"]:::cloud
+    db[("Firestore<br>+ security rules")]:::cloud
+  end
+  pwa <--> hosting
+  pwa <--> auth
+  pwa <--> db
+  actions(["<b>GitHub Actions</b><br>test, release, deploy"]):::delivery --> firebase
+  tofu(["<b>OpenTofu</b><br>declares the project"]):::delivery -.-> firebase
 
-There is no server to operate; the app runs within Firebase's free Spark plan.
+```
 
 ## Run it locally
 
-[mise](https://mise.jdx.dev) provides every tool at the version in [`mise.toml`](mise.toml): Node, Java, OpenTofu, the Google Cloud CLI and the GitHub CLI. No Firebase account is needed.
+**1. Install.** [Mise-en-place](https://github.com/jdx/mise) is used as a wrapper around Node, npm, Vite and OpenTofu.
 
 ```powershell
 mise trust
-```
-```powershell
 mise install
-```
-```powershell
 mise run setup
 ```
-Start the emulators; they come up filled with a demo trip:
+
+**2. Start the emulators.** They come up filled with a demo trip.
+
 ```powershell
 mise run emulators
 ```
-In a second terminal:
+
+**3. Start the app** in a second terminal, then open http://localhost:5173 and sign in with **Local test**.
+
 ```powershell
 mise run dev
 ```
-Open http://localhost:5173 and use **Local test** to sign in.
 
-The demo trip is the made-up one in `seed/sample.json`. If `data/private/seed.json` exists, it is used instead. That folder is ignored by git.
+The demo trip is the made-up one in `seed/sample.json`. If `seed/sample.local.json` exists, it is used instead. Git ignores it.
 
+Here are some more commands:
 | Command | What it does |
-|---|---|
+|:---|:---|
 | `mise run check` | Everything CI checks, apart from the database rules |
 | `mise run rules` | Database rules against their own emulator (stop the running ones first) |
 | `npm run seed -- --organizer you@example.com` | Fill the local emulator again |
 
 ## How it works
 
-- **One vote, always open.** Everyone swipes the same list: yes, no, must-do (swipe up) or skip. New ideas appear in every deck. There are no rounds or deadlines.
-- **Not coming hides, never deletes.** That traveller's days, votes and notes leave the group views and return if the answer changes. Until then they cannot add new ones in the app. This is a display rule, not a security one.
-- **No approval step.** Organizers and editors can add, edit, remove and restore ideas.
-- **Everything written is shared.** Notes are visible to everyone on the trip; the planning notes are also editable by everyone.
-- **Support** = (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no.
-- **Ready to discuss:** at least 75% answered and 60% said yes, must-do or no, rounded up.
-- **Groups** only change who is counted. "There for" a route stop means at least one free or flexible day in that block.
-- A date is stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home.
-- A change to price, booking, season, area or category makes a new idea version, which puts the card back in people's decks.
+### Voting
+
+| | |
+|:---|:---|
+| **One vote, always open** | Everyone swipes the same list: yes, no, must-do (swipe up) or skip. New ideas appear in every deck. There are no rounds or deadlines. |
+| **Support** | (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no. |
+| **Ready to discuss** | At least 75% answered and 60% said yes, must-do or no, rounded up. |
+| **Changed ideas** | A change to price, booking, season, area or category makes a new idea version, which puts the card back in people's decks. |
+
+### People and dates
+
+| | |
+|:---|:---|
+| **Not coming hides, never deletes** | That traveller's days, votes and notes leave the group views and return if the answer changes. Until then they cannot add new ones in the app. This is a display rule, not a security one. |
+| **Groups** | Only change who is counted. "There for" a route stop means at least one free or flexible day in that block. |
+| **Dates** | Stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home. |
+
+### Sharing
+
+| | |
+|:---|:---|
+| **No approval step** | Organizers and editors can add, edit, remove and restore ideas. |
+| **Everything written is shared** | Notes are visible to everyone on the trip; the planning notes are also editable by everyone. |
 
 ## Data and security
 
-Everything is denied unless `firestore.rules` allows it: a verified Google identity that is on the trip's allowlist, or a website admin. Roles per trip: **organizer** (everything, including people, roles and trip details), **editor** (takes part and edits the route, ideas, decisions and planning notes) and **viewer** (takes part, but changes nothing shared). Website admins (`admins/{email}`, written only from the console or a trusted script) have organizer rights on every trip and are the only ones who can start one. Nobody can write another person's availability, votes or notes; organizers can set another person's role, RSVP and sign-in email. Emails live in an organizer-only allowlist; travellers see names and pictures. A person can be listed without an email and given one later. Every saved idea keeps a version entry.
+> [!IMPORTANT]
+> Everything is denied unless `firestore.rules` allows it: a verified Google identity that is on the trip's allowlist, or a website admin.
+
+| Per trip | Organizer | Editor | Viewer |
+|:---|:---:|:---:|:---:|
+| Take part: days, votes and notes | ✅ | ✅ | ✅ |
+| Edit route, ideas, decisions and planning notes | ✅ | ✅ | — |
+| Manage people, roles and trip details | ✅ | — | — |
+
+- **Website admins** (`admins/{email}`, written only from the console or a trusted script) have organizer rights on every trip and are the only ones who can start one.
+- **Your answers are yours.** Nobody can write another person's availability, votes or notes. Organizers can set another person's role, RSVP and sign-in email.
+- **Emails stay private.** They live in an organizer-only allowlist; travellers see names and pictures. A person can be listed without an email and given one later.
+- **History is kept.** Every saved idea keeps a version entry.
 
 ## Trip data
 
-No real trip data belongs in this repository. Load it into a project once, from your own machine, with `GOOGLE_APPLICATION_CREDENTIALS` pointing at a key kept outside this folder:
+Load it into a project once, from your own machine, with `GOOGLE_APPLICATION_CREDENTIALS` pointing at a key kept outside this folder:
 
 ```powershell
-npm run seed -- --organizer you@example.com --project your-project --file data/private/seed.json
+npm run seed -- --organizer you@example.com --project your-project --file seed/sample.local.json
 ```
 
 Then invite travellers under **Organize > People**. No email is sent; tell them the address.
 
 ## Delivery and infrastructure
 
-<details>
-<summary><b>Delivery: from pull request to live site</b></summary>
-<br>
+### From pull request to live site
+
+```mermaid
+flowchart LR
+  pr["Pull request<br>types, tests, rules"]:::step --> main["Push to main<br>release PR updated"]:::step --> rel["Release merged<br>tagged and logged"]:::step --> live["Deployed<br>to the live site"]:::live
+```
 
 | Event | What happens |
 |---|---|
@@ -154,11 +201,12 @@ Then invite travellers under **Organize > People**. No email is sent; tell them 
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-</details>
-
 <details>
-<summary><b>Infrastructure: OpenTofu, state and one-time setup</b></summary>
-<br>
+<summary><b>Infrastructure: OpenTofu, state and one-time setup</b> (click to expand)</summary>
+
+<table>
+<tr>
+<td>
 
 The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
@@ -207,12 +255,18 @@ What has to be done by hand, once:
 
 A brand new project must first exist in Google Cloud, and `serviceusage.googleapis.com` and `cloudresourcemanager.googleapis.com` must be enabled on it.
 
+</td>
+</tr>
+</table>
+
 </details>
-
-## Not in this version
-
-Trip-specific custom categories, coordinates and maps, uploading photos, and the later features (Drive, itinerary, check-ins, journal). Every screen reads all ideas, which is fine for a few hundred. Undo covers the current session only; any answer can still be changed on the idea's page.
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): you may use, change and share it for any noncommercial purpose. Copies must carry the license and its `Required Notice` credit line. Commercial use is not allowed. Photos, fonts and third-party libraries keep their own licenses.
+[PolyForm Noncommercial 1.0.0](LICENSE)
+
+| You may | You must | You may not |
+|:---|:---|:---|
+| Use, change and share it for any noncommercial purpose | Carry the license and its `Required Notice` credit line on copies | Use it commercially |
+
+Photos, fonts and third-party libraries keep their own licenses.
