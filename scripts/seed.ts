@@ -18,7 +18,7 @@ import { findDuplicates, validate } from '../src/domain/ideas.ts';
 import { type IdeaContent } from '../src/domain/types.ts';
 
 // Real trip data is kept out of the repository; without it the made-up sample is used.
-const PRIVATE = 'data/private/seed.json';
+const PRIVATE = 'seed/sample.local.json';
 
 const { values: args } = parseArgs({
   options: {
