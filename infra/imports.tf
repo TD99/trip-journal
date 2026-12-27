@@ -26,7 +26,7 @@ import {
 
 import {
   for_each = var.custom_domain == "" ? {} : local.adopt
-  to       = google_firebase_hosting_custom_domain.this[0]
+  to       = google_firebase_hosting_custom_domain.this[var.custom_domain]
   id       = "projects/${var.project_id}/sites/${var.project_id}/customDomains/${var.custom_domain}"
 }
 

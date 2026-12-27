@@ -52,6 +52,8 @@ resource "github_actions_environment_variable" "infrastructure" {
     TF_PROJECT_ID                  = var.project_id
     TF_CUSTOM_DOMAIN               = var.custom_domain
     TF_AUTH_DOMAIN                 = var.auth_domain
+    TF_FORMER_DOMAINS              = var.former_domains
+    TF_REDIRECT_FORMER_DOMAINS     = var.redirect_former_domains
     TF_RELEASE_APP_CLIENT_ID       = var.release_app_client_id
     TERRASTATE_ADDRESS             = var.terrastate_address
   } : name => value if value != "" }

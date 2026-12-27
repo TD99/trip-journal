@@ -5,6 +5,10 @@ github_repository = "your-repository"
 
 # custom_domain         = "trips.example.com"
 # auth_domain           = "trips.example.com"
+
+# Moving to a new address: keep the old one here, and switch the redirect on once the new one works.
+# former_domains          = "old.example.com"
+# redirect_former_domains = "true"
 # release_app_client_id = "Iv..."
 
 # Only for a project that already exists:
