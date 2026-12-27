@@ -50,21 +50,34 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
+**On GitHub.** A push to `main` that touches `infra/` runs the **Infrastructure** workflow, which shows the plan. To apply, read it, then press **Run workflow**. A plan that destroys something is refused.
+
+**Locally.** The same state, the same commands:
+
 ```powershell
 gcloud auth application-default login
+```
+```powershell
 gh auth login
-Copy-Item infra/terraform.tfvars.example infra/terraform.tfvars   # then fill it in
-mise run infra:plan                                               # read it before applying
+```
+```powershell
+mise run infra:plan
+```
+```powershell
 mise run infra:apply
 ```
 
-Changes are applied by hand, never by CI, so GitHub only ever holds the right to deploy. The state file stays in `infra/` on your machine and is not committed; set `adopt` to take over a project that already exists, including after losing the state.
+Locally, copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars`, and put the state passphrase in `mise.local.toml` under `[env]` as `TF_VAR_state_passphrase`. Neither file is committed. The state is encrypted and kept on the `tfstate` branch. Set `adopt` to take over a project that already exists.
+
+The workflow signs in to Google as `github-infra`, which can change access grants and so can in effect do anything in the project. Only the `infrastructure` environment, which runs from `main` alone, may use it.
 
 What has to be done by hand, once:
 
 1. **Sign-in.** In the Firebase console enable **Authentication > Google** (managing it from code needs the Blaze plan). For a custom domain, add it to the authorised domains and add `https://<domain>/__/auth/handler` as a redirect URI of the OAuth web client.
 2. **DNS** for a custom domain: the records Firebase Hosting asks for.
 3. **Release app.** So release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents**, **Issues** and **Pull requests** (read and write), install it on the repository, put its Client ID in `release_app_client_id` and set the secret `RELEASE_APP_PRIVATE_KEY`.
+4. **Infrastructure app.** A second app with repository permissions **Administration**, **Environments** and **Variables** (read and write), installed on the repository. Put its Client ID in `infra_app_client_id`.
+5. **Two secrets** on the `infrastructure` environment: `TF_STATE_PASSPHRASE` and `INFRA_APP_PRIVATE_KEY`.
 
 A brand new project must first exist in Google Cloud, and `serviceusage.googleapis.com` and `cloudresourcemanager.googleapis.com` must be enabled on it.
 

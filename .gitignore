@@ -21,3 +21,7 @@ serviceAccount*.json
 
 # IDE
 .idea/
+
+# The shared state (scripts/infra.mjs) and this machine's passphrase for it.
+.tfstate/
+mise.local.toml

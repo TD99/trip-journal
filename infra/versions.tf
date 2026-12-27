@@ -6,7 +6,6 @@ terraform {
     google-beta = { source = "hashicorp/google-beta", version = "~> 7.0" }
     github      = { source = "integrations/github", version = "~> 6.0" }
   }
-  # State stays on the machine that applies, outside git: a remote bucket would need billing.
 }
 
 # Signed in with `gcloud auth application-default login`.

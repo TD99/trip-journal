@@ -28,10 +28,8 @@ run = "npm run test:rules"
 
 [tasks."infra:plan"]
 description = "Preview infrastructure changes"
-dir = "infra"
-run = ["tofu init -input=false", "tofu plan -out next.tfplan"]
+run = "node scripts/infra.mjs plan"
 
 [tasks."infra:apply"]
 description = "Apply the plan that was just previewed"
-dir = "infra"
-run = "tofu apply next.tfplan"
+run = "node scripts/infra.mjs apply"
