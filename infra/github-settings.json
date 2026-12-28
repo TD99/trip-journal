@@ -1,0 +1,8 @@
+[
+  { "name": "Release immutability", "path": "immutable-releases", "switch": true, "value": { "enabled": false } },
+  { "name": "Who may open pull requests", "path": "", "method": "PATCH", "value": { "pull_request_creation_policy": "collaborators_only" } },
+  { "name": "Days logs and artifacts are kept", "path": "actions/permissions/artifact-and-log-retention", "method": "PUT", "value": { "days": 90 } },
+  { "name": "Approval for workflows from forks", "path": "actions/permissions/fork-pr-contributor-approval", "method": "PUT", "public": true, "value": { "approval_policy": "all_external_contributors" } },
+  { "name": "Private vulnerability reporting", "path": "private-vulnerability-reporting", "switch": true, "public": true, "value": { "enabled": true } },
+  { "name": "Code scanning (CodeQL default setup)", "path": "code-scanning/default-setup", "method": "PATCH", "public": true, "value": { "state": "configured" } }
+]

@@ -1,5 +1,6 @@
 // `node scripts/infra.mjs plan|apply`: OpenTofu on infra/, with the state on the Terrastate server.
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 // The names the server and Cloudflare use, handed on under the names OpenTofu reads.
 const need = (name) => process.env[name] || (console.error(`${name} is not set (mise.local.toml, or the secrets on GitHub).`), process.exit(1));
@@ -15,6 +16,24 @@ Object.assign(process.env, {
 const tofu = (args, stdio = 'inherit') => execFileSync('tofu', ['-chdir=infra', ...args], { encoding: 'utf8', stdio, maxBuffer: 64 * 1024 * 1024 });
 
 const step = process.argv[2];
+
+/** The repository settings OpenTofu has no resource for. `plan` says what differs, `apply` sets it. */
+function settings(write) {
+  const gh = (args, input) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
+  // On GitHub the workflow names the repository; elsewhere gh reads it from the checkout.
+  const repo = `repos/${process.env.GITHUB_REPOSITORY ?? '{owner}/{repo}'}`;
+  const open = JSON.parse(gh([repo])).visibility === 'public';
+  for (const { name, path, method, value, public: publicOnly, switch: toggle } of JSON.parse(readFileSync('infra/github-settings.json', 'utf8'))) {
+    if (publicOnly && !open) { console.log(`${name}: waits until the repository is public.`); continue; }
+    const url = path ? `${repo}/${path}` : repo;
+    const now = JSON.parse(gh([url]));
+    if (Object.entries(value).every(([key, want]) => now[key] === want)) continue;
+    console.log(`${name}: ${write ? 'setting' : 'will be set to'} ${JSON.stringify(value)}`);
+    if (!write) continue;
+    if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
+    else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
+  }
+}
 
 /** OpenTofu only says "invalid auth". This says who said no: Cloudflare, or the server behind it. */
 async function reach() {
@@ -33,6 +52,7 @@ await reach();
 if (step === 'plan') {
   tofu(['init', '-input=false']);
   tofu(['plan', '-input=false', '-out=next.tfplan']);
+  settings(false);
 } else if (step === 'apply') {
   const plan = JSON.parse(tofu(['show', '-json', 'next.tfplan'], 'pipe'));
   const lost = (plan.resource_changes ?? []).filter((r) => r.change.actions.includes('delete'));
@@ -41,6 +61,7 @@ if (step === 'plan') {
     process.exit(1);
   }
   tofu(['apply', '-input=false', 'next.tfplan']);
+  settings(true);
 } else {
   throw new Error('Usage: node scripts/infra.mjs plan|apply');
 }

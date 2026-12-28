@@ -214,6 +214,8 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
+That covers who has access, what Actions may run, and security scanning. Branch protection and most scanning are free only for a public repository, so the first apply after publishing switches them on. The few settings OpenTofu cannot express are in [`infra/github-settings.json`](infra/github-settings.json).
+
 The state is kept on a [Terrastate](https://github.com/webhippie/terrastate) server behind Cloudflare Access, and encrypted before it is sent.
 
 **On GitHub.** A push to `main` that touches `infra/` runs the **Infrastructure** workflow, which shows the plan. To apply, read it, then press **Run workflow**. A plan that destroys something is refused.
