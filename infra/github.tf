@@ -1,4 +1,4 @@
-# Branch protection and required reviewers need a paid plan for a private repository, so none are declared.
+# Visibility, who may open pull requests, and branch protection are set by hand on GitHub.
 # The secret RELEASE_APP_PRIVATE_KEY is set by hand, so the key never reaches the state file.
 
 resource "github_repository" "this" {
@@ -17,6 +17,7 @@ resource "github_repository" "this" {
   archive_on_destroy          = true
   lifecycle {
     prevent_destroy = true
+    ignore_changes  = [visibility] # publishing is decided by hand, and an apply must not undo it
   }
 }
 

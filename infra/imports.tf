@@ -119,7 +119,7 @@ import {
 
 locals {
   adopted_infrastructure_variables = var.adopt == null ? [] : concat(
-    ["GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_SERVICE_ACCOUNT", "TF_PROJECT_ID", "TERRASTATE_ADDRESS"],
+    ["GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_SERVICE_ACCOUNT", "TF_PROJECT_ID"],
     [for name, value in { TF_CUSTOM_DOMAIN = var.custom_domain, TF_AUTH_DOMAIN = var.auth_domain, TF_RELEASE_APP_CLIENT_ID = var.release_app_client_id } : name if value != ""],
   )
 }

@@ -53,7 +53,6 @@ resource "github_actions_environment_variable" "infrastructure" {
     TF_CUSTOM_DOMAIN               = var.custom_domain
     TF_AUTH_DOMAIN                 = var.auth_domain
     TF_RELEASE_APP_CLIENT_ID       = var.release_app_client_id
-    TERRASTATE_ADDRESS             = var.terrastate_address
   } : name => value if value != "" }
   repository    = github_repository.this.name
   environment   = github_repository_environment.infrastructure.environment
