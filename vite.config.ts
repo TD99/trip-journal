@@ -30,7 +30,9 @@ export default defineConfig(({ mode }) => {
         manifest: {
           id: '/', name: 'Trip Journal', short_name: 'Trips', lang: 'en', categories: ['travel'], description: 'A private journal for planning a group holiday.',
           related_applications: sites.map((site) => ({ platform: 'webapp', url: `${site}/manifest.webmanifest` })),
-          display: 'standalone', start_url: '/', background_color: '#fbe9e1', theme_color: '#fbe9e1',
+          // Installed on Android, theme_color paints the system's bottom bar on every screen: the page cannot change it.
+          // The status bar follows the page's own theme-color tag, and background_color matches the splash.
+          display: 'standalone', start_url: '/', background_color: '#fbe9e1', theme_color: '#232a5c',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
