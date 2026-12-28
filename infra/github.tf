@@ -1,5 +1,5 @@
-# Visibility is set by hand on GitHub. What GitHub only offers free to a public repository is switched on
-# by the first apply after publishing. Settings this provider cannot express are in github-settings.json.
+# What GitHub only offers free to a public repository is switched on by the first apply that finds it
+# public. Settings this provider cannot express are in github-settings.json.
 # The secret RELEASE_APP_PRIVATE_KEY is set by hand, so the key never reaches the state file.
 
 data "github_user" "owner" {
@@ -32,7 +32,7 @@ locals {
 resource "github_repository" "this" {
   name                        = var.github_repository
   description                 = var.repository_description
-  visibility                  = "private"
+  visibility                  = "public"
   has_issues                  = true
   has_projects                = false
   has_wiki                    = false
@@ -58,7 +58,6 @@ resource "github_repository" "this" {
   }
   lifecycle {
     prevent_destroy = true
-    ignore_changes  = [visibility] # publishing is decided by hand, and an apply must not undo it
   }
 }
 
