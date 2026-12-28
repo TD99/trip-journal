@@ -13,6 +13,9 @@ updates:
       prefix-development: build
       include: scope
     groups:
+      security:
+        applies-to: security-updates
+        patterns: ['*']
       production:
         dependency-type: production
         update-types: [minor, patch]

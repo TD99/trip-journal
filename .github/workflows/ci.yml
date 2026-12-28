@@ -46,6 +46,16 @@ jobs:
       - run: npm run format:check
       - run: tofu fmt -check -recursive -diff infra
 
+  dependencies:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # Fails a pull request that brings in a package with a known vulnerability.
+      - uses: actions/dependency-review-action@v5
+
   verify:
     name: Types, tests and build
     runs-on: ubuntu-latest

@@ -27,18 +27,26 @@ function settings(write) {
   // On GitHub the workflow names the repository; elsewhere gh reads it from the checkout.
   const repo = `repos/${process.env.GITHUB_REPOSITORY ?? '{owner}/{repo}'}`;
   const open = JSON.parse(gh([repo])).visibility === 'public';
-  for (const { name, path, method, value, public: publicOnly, switch: toggle } of JSON.parse(readFileSync('infra/github-settings.json', 'utf8'))) {
+  // Whether everything wanted is already so; GitHub answers with more than was asked about.
+  const matches = (now, want) => (want && typeof want === 'object' ? Object.entries(want).every(([key, inner]) => matches(now?.[key], inner)) : now === want);
+  for (const { name, path, method, value, public: publicOnly, switch: toggle, optional } of JSON.parse(readFileSync('infra/github-settings.json', 'utf8'))) {
     if (publicOnly && !open) {
       console.log(`${name}: waits until the repository is public.`);
       continue;
     }
     const url = path ? `${repo}/${path}` : repo;
     const now = JSON.parse(gh([url]));
-    if (Object.entries(value).every(([key, want]) => now[key] === want)) continue;
+    if (matches(now, value)) continue;
     console.log(`${name}: ${write ? 'setting' : 'will be set to'} ${JSON.stringify(value)}`);
     if (!write) continue;
-    if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
-    else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
+    try {
+      if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
+      else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
+    } catch (error) {
+      // Optional: GitHub does not offer it to every account, and that must not fail the run.
+      if (!optional) throw error;
+      console.log(`${name}: GitHub refused it.`);
+    }
   }
   labels(write, repo);
 }

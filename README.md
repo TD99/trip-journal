@@ -214,7 +214,7 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
-That covers who has access, what Actions may run, and security scanning. Branch protection and most scanning are free because the repository is public. The few settings OpenTofu cannot express are in [`infra/github-settings.json`](infra/github-settings.json).
+That covers who has access, what Actions may run, and security scanning. Branch protection and most scanning are free because the repository is public. A release waits on the **application** environment until the owner approves it. The few settings OpenTofu cannot express are in [`infra/github-settings.json`](infra/github-settings.json).
 
 The state is kept on a [Terrastate](https://github.com/webhippie/terrastate) server behind Cloudflare Access, and encrypted before it is sent.
 
