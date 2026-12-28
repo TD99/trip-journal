@@ -9,14 +9,18 @@ import { ideaResults, inBucket, progress } from './results.ts';
 import { emptyAvailability, type Availability, type Ballots, type Choice, type Idea } from './types.ts';
 
 const people = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-const item = (title: string, region = 'Northport', version = 1): Idea =>
-  ({ ...emptyContent(), id: title, title, region, version, status: 'published', createdBy: 'a', updatedBy: 'a' });
+const item = (title: string, region = 'Northport', version = 1): Idea => ({ ...emptyContent(), id: title, title, region, version, status: 'published', createdBy: 'a', updatedBy: 'a' });
 const ballots = (ideaId: string, choices: Choice[], into: Ballots = {}) => {
-  choices.forEach((c, i) => { (into[people[i]] ??= {})[ideaId] = { c, v: 1, t: 0 }; });
+  choices.forEach((c, i) => {
+    (into[people[i]] ??= {})[ideaId] = { c, v: 1, t: 0 };
+  });
   return into;
 };
-const avail = (from: string, to: string, status: 'yes' | 'maybe' | 'no' = 'yes', extra: Partial<Availability> = {}): Availability =>
-  ({ ...emptyAvailability(), days: Object.fromEntries(range(from, to).map((d) => [d, status])), ...extra });
+const avail = (from: string, to: string, status: 'yes' | 'maybe' | 'no' = 'yes', extra: Partial<Availability> = {}): Availability => ({
+  ...emptyAvailability(),
+  days: Object.fromEntries(range(from, to).map((d) => [d, status])),
+  ...extra,
+});
 
 describe('results', () => {
   const r = { A: item('A'), B: item('B') };
@@ -68,7 +72,11 @@ describe('deck', () => {
     expect([...deckOrder(items, 'a')].sort()).toEqual(Object.keys(items).sort());
   });
   it('interleaves regions', () => {
-    expect(deckOrder(items, 'a').slice(0, 10).filter((id) => items[id].region === 'Eastvale')).toHaveLength(5);
+    expect(
+      deckOrder(items, 'a')
+        .slice(0, 10)
+        .filter((id) => items[id].region === 'Eastvale'),
+    ).toHaveLength(5);
   });
   it('drops answered cards, including skipped, and brings changed ones back first', () => {
     const [x, y] = deckOrder(items, 'a');
@@ -141,7 +149,6 @@ describe('ideas', () => {
 
 describe('history', () => {
   it('lists only the fields that changed', () => {
-    expect(diff({ title: 'Old', facts: { effort: 'easy' }, tags: ['a'] }, { title: 'New', facts: { effort: 'easy' }, tags: ['a'] }))
-      .toEqual([{ key: 'title', from: 'Old', to: 'New' }]);
+    expect(diff({ title: 'Old', facts: { effort: 'easy' }, tags: ['a'] }, { title: 'New', facts: { effort: 'easy' }, tags: ['a'] })).toEqual([{ key: 'title', from: 'Old', to: 'New' }]);
   });
 });

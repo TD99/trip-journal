@@ -21,10 +21,14 @@ export function GroupDecision({ idea }: { idea: Idea }) {
       <p className="small soft">What you agreed on together, after looking at the answers. Everyone sees it.</p>
       <div className="options">
         {DECISIONS.map((d) => (
-          <button key={d.label} type="button" className={`option ${d.id ?? 'open'}`} aria-pressed={current === d.id}
-            onClick={() => current !== d.id && decide(trip.id, idea, me.id, d.id, current)}>
-            <span className="option-icon"><Icon name={d.icon} size={18} /></span>
-            <span><strong>{d.label}</strong><small>{d.hint}</small></span>
+          <button key={d.label} type="button" className={`option ${d.id ?? 'open'}`} aria-pressed={current === d.id} onClick={() => current !== d.id && decide(trip.id, idea, me.id, d.id, current)}>
+            <span className="option-icon">
+              <Icon name={d.icon} size={18} />
+            </span>
+            <span>
+              <strong>{d.label}</strong>
+              <small>{d.hint}</small>
+            </span>
           </button>
         ))}
       </div>

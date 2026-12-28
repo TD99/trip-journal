@@ -7,6 +7,12 @@ import { createPortal } from 'react-dom';
  */
 export function Afloat({ when, children }: { when: string; children: (floating: boolean) => ReactNode }) {
   const media = matchMedia(when);
-  const floating = useSyncExternalStore((on) => { media.addEventListener('change', on); return () => media.removeEventListener('change', on); }, () => media.matches);
+  const floating = useSyncExternalStore(
+    (on) => {
+      media.addEventListener('change', on);
+      return () => media.removeEventListener('change', on);
+    },
+    () => media.matches,
+  );
   return floating ? createPortal(children(true), document.body) : children(false);
 }

@@ -12,10 +12,27 @@ export function UpdateNotice() {
   if (!worker || worker === later || document.getElementById('splash')?.classList.contains('updating')) return null;
   return (
     <div className="update" role="status">
-      <span className={busy ? 'update-icon busy' : 'update-icon'}><Icon name="update" size={20} /></span>
-      <span className="update-text"><strong>{busy ? 'Updating' : 'Update available'}</strong><small>Takes a few seconds</small></span>
-      <button type="button" className="btn solid small" disabled={busy} onClick={() => { setBusy(true); void updateNow(worker); }}>Update</button>
-      <button type="button" className="icon-btn" aria-label="Later" title="Later" disabled={busy} onClick={() => setLater(worker)}><Icon name="x" size={18} /></button>
+      <span className={busy ? 'update-icon busy' : 'update-icon'}>
+        <Icon name="update" size={20} />
+      </span>
+      <span className="update-text">
+        <strong>{busy ? 'Updating' : 'Update available'}</strong>
+        <small>Takes a few seconds</small>
+      </span>
+      <button
+        type="button"
+        className="btn solid small"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void updateNow(worker);
+        }}
+      >
+        Update
+      </button>
+      <button type="button" className="icon-btn" aria-label="Later" title="Later" disabled={busy} onClick={() => setLater(worker)}>
+        <Icon name="x" size={18} />
+      </button>
     </div>
   );
 }

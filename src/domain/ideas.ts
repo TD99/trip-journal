@@ -8,16 +8,31 @@ export function safeUrl(u: unknown): string | null {
   try {
     const url = new URL(u.trim());
     return url.protocol === 'https:' ? url.href : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** Imported text is untrusted: drop markup and control characters. React escapes the rest. */
 export const cleanText = (v: unknown, max: number) =>
-  String(v ?? '').replace(/<[^>]*>/g, '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, max);
+  String(v ?? '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u0008\u000b-\u001f]/g, '')
+    .trim()
+    .slice(0, max);
 
 export const emptyContent = (provenance: IdeaContent['provenance'] = 'member'): IdeaContent => ({
-  title: '', summary: '', category: 'activities', tags: [], region: '', facts: {}, sources: [],
-  verification: 'unchecked', lastChecked: null, image: null, provenance,
+  title: '',
+  summary: '',
+  category: 'activities',
+  tags: [],
+  region: '',
+  facts: {},
+  sources: [],
+  verification: 'unchecked',
+  lastChecked: null,
+  image: null,
+  provenance,
 });
 
 export function validate(c: IdeaContent) {
@@ -39,10 +54,25 @@ export function validate(c: IdeaContent) {
 
 const STOP = new Set(['the', 'a', 'an', 'and', 'of', 'in', 'at', 'to', 'or', 'on', 'with', 'day', 'walk', 'museum']);
 export const normalise = (s: string) =>
-  s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const tokens = (s: string) => new Set(normalise(s).split(' ').filter((t) => t && !STOP.has(t)));
+  s
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+const tokens = (s: string) =>
+  new Set(
+    normalise(s)
+      .split(' ')
+      .filter((t) => t && !STOP.has(t)),
+  );
 
-export interface Duplicate { id: string; title: string; level: 'exact' | 'likely'; why: string }
+export interface Duplicate {
+  id: string;
+  title: string;
+  level: 'exact' | 'likely';
+  why: string;
+}
 
 /** Candidates for a human to compare. Nothing is ever merged automatically. */
 export function findDuplicates(c: IdeaContent, existing: (IdeaContent & { id: string })[]): Duplicate[] {
@@ -51,7 +81,10 @@ export function findDuplicates(c: IdeaContent, existing: (IdeaContent & { id: st
   for (const e of existing) {
     const sameTitle = normalise(e.title) === normalise(c.title);
     const sameRegion = normalise(e.region) === normalise(c.region);
-    if (sameTitle && sameRegion && e.category === c.category) { out.push({ id: e.id, title: e.title, level: 'exact', why: 'same name, area and category' }); continue; }
+    if (sameTitle && sameRegion && e.category === c.category) {
+      out.push({ id: e.id, title: e.title, level: 'exact', why: 'same name, area and category' });
+      continue;
+    }
     const theirs = tokens(e.title);
     const common = [...mine].filter((t) => theirs.has(t)).length;
     const similarity = common / (new Set([...mine, ...theirs]).size || 1);
@@ -70,17 +103,25 @@ export function isMaterialChange(before: Idea, after: IdeaContent) {
 
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [[]];
-  let cell = '', quoted = false;
+  let cell = '',
+    quoted = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') quoted = false;
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
       else cell += ch;
     } else if (ch === '"') quoted = true;
-    else if (ch === ',') { rows.at(-1)!.push(cell); cell = ''; }
-    else if (ch === '\n') { rows.at(-1)!.push(cell); cell = ''; rows.push([]); }
-    else if (ch !== '\r') cell += ch;
+    else if (ch === ',') {
+      rows.at(-1)!.push(cell);
+      cell = '';
+    } else if (ch === '\n') {
+      rows.at(-1)!.push(cell);
+      cell = '';
+      rows.push([]);
+    } else if (ch !== '\r') cell += ch;
   }
   rows.at(-1)!.push(cell);
   const [head, ...body] = rows.filter((r) => r.some((c) => c.trim()));
@@ -95,7 +136,9 @@ const list = (v: unknown) => (Array.isArray(v) ? v : String(v ?? '').split(/[;|]
 export function toContent(raw: Record<string, unknown>, provenance: IdeaContent['provenance']): IdeaContent {
   const f = (typeof raw.facts === 'object' && raw.facts ? raw.facts : raw) as Record<string, unknown>;
   const facts: Facts = {};
-  const set = <K extends keyof Facts>(k: K, v: Facts[K] | undefined) => { if (v !== undefined && v !== '') facts[k] = v; };
+  const set = <K extends keyof Facts>(k: K, v: Facts[K] | undefined) => {
+    if (v !== undefined && v !== '') facts[k] = v;
+  };
   set('priceMin', num(f.priceMin));
   set('priceMax', num(f.priceMax));
   set('currency', f.currency ? cleanText(f.currency, 3).toUpperCase() : undefined);
@@ -111,16 +154,18 @@ export function toContent(raw: Record<string, unknown>, provenance: IdeaContent[
     title: cleanText(raw.title, LIMITS.title),
     summary: cleanText(raw.summary ?? raw.description, LIMITS.summary),
     category: (CATEGORIES.some((c) => c.id === raw.category) ? raw.category : 'other') as CategoryId,
-    tags: list(raw.tags).slice(0, LIMITS.tags).map((t) => cleanText(t, LIMITS.tag)),
+    tags: list(raw.tags)
+      .slice(0, LIMITS.tags)
+      .map((t) => cleanText(t, LIMITS.tag)),
     region: cleanText(raw.region ?? raw.destination, LIMITS.region),
     facts,
-    sources: list(raw.sources ?? raw.sourceUrl).map(safeUrl).filter((u): u is string => !!u).slice(0, LIMITS.sources),
-    verification: ['checked', 'estimate', 'conflicting'].includes(raw.verification as string) && provenance !== 'ai'
-      ? (raw.verification as IdeaContent['verification']) : 'unchecked',
+    sources: list(raw.sources ?? raw.sourceUrl)
+      .map(safeUrl)
+      .filter((u): u is string => !!u)
+      .slice(0, LIMITS.sources),
+    verification: ['checked', 'estimate', 'conflicting'].includes(raw.verification as string) && provenance !== 'ai' ? (raw.verification as IdeaContent['verification']) : 'unchecked',
     lastChecked: isDay(raw.lastChecked) ? raw.lastChecked : null,
-    image: imageUrl
-      ? { url: imageUrl, page: safeUrl(image?.page ?? raw.imagePage) ?? '', credit: cleanText(image?.credit ?? raw.imageCredit, 200), illustrative: Boolean(image?.illustrative) }
-      : null,
+    image: imageUrl ? { url: imageUrl, page: safeUrl(image?.page ?? raw.imagePage) ?? '', credit: cleanText(image?.credit ?? raw.imageCredit, 200), illustrative: Boolean(image?.illustrative) } : null,
     provenance,
   };
 }
@@ -139,7 +184,8 @@ export function parseImport(text: string): Record<string, unknown>[] {
 export function priceLabel(f: Facts) {
   if (f.priceMin === undefined && f.priceMax === undefined) return null;
   const n = (v: number) => v.toLocaleString('en-GB');
-  const lo = f.priceMin ?? f.priceMax!, hi = f.priceMax ?? f.priceMin!;
+  const lo = f.priceMin ?? f.priceMax!,
+    hi = f.priceMax ?? f.priceMin!;
   if (hi === 0) return 'Free';
   return `${f.currency} ${lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`}${f.priceBasis ? ` per ${f.priceBasis}` : ''}`;
 }

@@ -5,7 +5,11 @@ import { device, useInstall, useInstalled, type Device } from './native.ts';
 import { dismissSplash } from './splash.ts';
 import qrcode from 'qrcode-generator';
 
-const DEVICES: { id: Device; label: string }[] = [{ id: 'iphone', label: 'iPhone' }, { id: 'android', label: 'Android' }, { id: 'computer', label: 'Computer' }];
+const DEVICES: { id: Device; label: string }[] = [
+  { id: 'iphone', label: 'iPhone' },
+  { id: 'android', label: 'Android' },
+  { id: 'computer', label: 'Computer' },
+];
 
 /** What the phone in the picture shows while each step is read. */
 type Scene = 'page' | 'menu' | 'sheet' | 'home';
@@ -57,7 +61,10 @@ export function Install() {
   const [on, setOn] = useState<Device>(device.kind);
   const [step, setStep] = useState(0);
   const [phase, setPhase] = useState<Phase>('guide');
-  useEffect(() => { void dismissSplash(); document.title = 'Install Trip Journal'; }, []);
+  useEffect(() => {
+    void dismissSplash();
+    document.title = 'Install Trip Journal';
+  }, []);
 
   // No browser says how far an install has got, so the bar slows as it goes and only the device's word fills it.
   const [elapsed, setElapsed] = useState(0);
@@ -93,16 +100,19 @@ export function Install() {
       const full = Number(getComputedStyle(mock).zoom) || 1;
       const tall = mock.getBoundingClientRect().height;
       // Side by side, shrinking past the height of the steps would gain nothing.
-      const beside = matchMedia('(min-width: 860px)').matches ? main.querySelector<HTMLElement>('.ins-guide')?.offsetHeight ?? 0 : 0;
+      const beside = matchMedia('(min-width: 860px)').matches ? (main.querySelector<HTMLElement>('.ins-guide')?.offsetHeight ?? 0) : 0;
       // Below about half size the drawing says nothing, so from there the page scrolls after all.
-      mock.style.zoom = String(Math.max(0.4, full * Math.min(tall, Math.max(tall - over, beside)) / tall));
+      mock.style.zoom = String(Math.max(0.4, (full * Math.min(tall, Math.max(tall - over, beside))) / tall));
     };
     // The words above and below change height with the fonts, the step and the screen.
     const watch = new ResizeObserver(fit);
     main.querySelectorAll('.ins-pitch, .ins-guide').forEach((el) => watch.observe(el));
     addEventListener('resize', fit);
     fit();
-    return () => { watch.disconnect(); removeEventListener('resize', fit); };
+    return () => {
+      watch.disconnect();
+      removeEventListener('resize', fit);
+    };
   }, [on, phase]);
 
   // The picture walks through the steps by itself; a tap on one holds it there.
@@ -144,10 +154,11 @@ export function Install() {
   // A link cannot reach the installed app from a phone's browser; on a computer a new window can.
   const open = device.standalone || (done && device.kind === 'computer');
   const how_to = useRef<HTMLElement>(null);
-  const start = () => void install().then((ok) => {
-    if (!ok) return;
-    how_to.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
+  const start = () =>
+    void install().then((ok) => {
+      if (!ok) return;
+      how_to.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
 
   return (
     <main className="ins" ref={page}>
@@ -159,18 +170,40 @@ export function Install() {
             <>
               <p>Put Trips on your home screen. Swipe ideas on the train, mark your days, and check the plan with no signal.</p>
               {device.embedded && <p className="install-warn">This browser inside another app cannot install. Open this page in {device.kind === 'iphone' ? 'Safari' : 'Chrome'} instead.</p>}
-              {how === 'prompt' && <button type="button" className="btn ins-cta" onClick={start}><Icon name="install" size={20} />Install app</button>}
-              <a className="small" href="/">Use it in the browser instead</a>
+              {how === 'prompt' && (
+                <button type="button" className="btn ins-cta" onClick={start}>
+                  <Icon name="install" size={20} />
+                  Install app
+                </button>
+              )}
+              <a className="small" href="/">
+                Use it in the browser instead
+              </a>
             </>
           ) : (
             <p className="ins-status">
-              {!done ? (slow ? 'Still working. The icon appears with your other apps when it is ready.' : 'This takes a few seconds.')
-                : open ? (device.standalone ? 'You are all set.' : 'It has its own window and icon.') : 'Open it from your home screen or app list.'}
+              {!done
+                ? slow
+                  ? 'Still working. The icon appears with your other apps when it is ready.'
+                  : 'This takes a few seconds.'
+                : open
+                  ? device.standalone
+                    ? 'You are all set.'
+                    : 'It has its own window and icon.'
+                  : 'Open it from your home screen or app list.'}
             </p>
           )}
-          {phase === 'installing' && !done && <div className="ins-bar" role="progressbar" aria-label="Installing"><i style={{ scale: `${progress} 1` }} /></div>}
+          {phase === 'installing' && !done && (
+            <div className="ins-bar" role="progressbar" aria-label="Installing">
+              <i style={{ scale: `${progress} 1` }} />
+            </div>
+          )}
           {/* A new window is what hands the address to the installed app. */}
-          {open && <a className="btn ins-cta" href="/" target={device.standalone ? undefined : '_blank'}>Open app</a>}
+          {open && (
+            <a className="btn ins-cta" href="/" target={device.standalone ? undefined : '_blank'}>
+              Open app
+            </a>
+          )}
         </div>
         <svg className="hills" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 80 C150 20 280 20 420 65 S700 120 860 55 1100 15 1200 50 V120 H0Z" />
@@ -179,28 +212,53 @@ export function Install() {
 
       <section className="ins-wrap ins-how" ref={how_to}>
         <div className={guiding ? 'ins-card' : 'ins-card alone'}>
-        {guiding && (
-        <div className="ins-guide">
-          <h2>Install it in three steps</h2>
+          {guiding && (
+            <div className="ins-guide">
+              <h2>Install it in three steps</h2>
               {choose && (
                 <div className="segment" role="group" aria-label="Your device">
-                  {DEVICES.map((d) => <button key={d.id} type="button" aria-pressed={on === d.id} onClick={() => { setOn(d.id); setStep(0); setHeld(false); }}>{d.label}</button>)}
+                  {DEVICES.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      aria-pressed={on === d.id}
+                      onClick={() => {
+                        setOn(d.id);
+                        setStep(0);
+                        setHeld(false);
+                      }}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
                 </div>
               )}
               <ol className="install-steps">
                 {steps.map((x, i) => (
                   <li key={x.title}>
-                    <button type="button" aria-current={step === i ? 'step' : undefined} onClick={() => { setStep(i); setHeld(true); }}>
+                    <button
+                      type="button"
+                      aria-current={step === i ? 'step' : undefined}
+                      onClick={() => {
+                        setStep(i);
+                        setHeld(true);
+                      }}
+                    >
                       <b>{i + 1}</b>
-                      <span><strong>{x.title}</strong><small>{x.text}</small></span>
+                      <span>
+                        <strong>{x.title}</strong>
+                        <small>{x.text}</small>
+                      </span>
                     </button>
                   </li>
                 ))}
               </ol>
-          {scan && <Code link={`${location.origin}/install?go`} />}
-        </div>
-        )}
-        <div className="ins-show"><Mock device={on} scene={scene} progress={progress} /></div>
+              {scan && <Code link={`${location.origin}/install?go`} />}
+            </div>
+          )}
+          <div className="ins-show">
+            <Mock device={on} scene={scene} progress={progress} />
+          </div>
         </div>
       </section>
 
@@ -210,14 +268,41 @@ export function Install() {
 
       {go && (
         <div className="ins-go">
-          {how === 'prompt'
-            ? <button type="button" className="ins-go-all" onClick={() => { setGo(false); start(); }}>{APP_ICON}<strong>Install Trips</strong><span className="btn ins-cta"><Icon name="install" size={20} />{device.kind === 'computer' ? 'Click to install' : 'Tap to install'}</span></button>
-            : <div className="ins-go-all">{APP_ICON}<strong>Install Trips</strong>
-                {how === 'share'
-                  ? <><p>Tap <Icon name="share" size={18} /> Share, then <b>Add to Home Screen</b>.</p><i className="ins-go-arrow" aria-hidden="true" /></>
-                  : <p role="status">Getting ready…</p>}
-              </div>}
-          <button type="button" className="ins-go-skip" onClick={() => setGo(false)}>Show all steps</button>
+          {how === 'prompt' ? (
+            <button
+              type="button"
+              className="ins-go-all"
+              onClick={() => {
+                setGo(false);
+                start();
+              }}
+            >
+              {APP_ICON}
+              <strong>Install Trips</strong>
+              <span className="btn ins-cta">
+                <Icon name="install" size={20} />
+                {device.kind === 'computer' ? 'Click to install' : 'Tap to install'}
+              </span>
+            </button>
+          ) : (
+            <div className="ins-go-all">
+              {APP_ICON}
+              <strong>Install Trips</strong>
+              {how === 'share' ? (
+                <>
+                  <p>
+                    Tap <Icon name="share" size={18} /> Share, then <b>Add to Home Screen</b>.
+                  </p>
+                  <i className="ins-go-arrow" aria-hidden="true" />
+                </>
+              ) : (
+                <p role="status">Getting ready…</p>
+              )}
+            </div>
+          )}
+          <button type="button" className="ins-go-skip" onClick={() => setGo(false)}>
+            Show all steps
+          </button>
         </div>
       )}
     </main>
@@ -234,8 +319,12 @@ function Code({ link }: { link: string }) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (code.isDark(y, x)) path += `M${x} ${y}h1v1h-1z`;
   return (
     <figure className="ins-code">
-      <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} role="img" aria-label={`QR code for ${link}`} shapeRendering="crispEdges"><path d={path} /></svg>
-      <figcaption><strong>On your phone?</strong>Scan this with its camera.</figcaption>
+      <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} role="img" aria-label={`QR code for ${link}`} shapeRendering="crispEdges">
+        <path d={path} />
+      </svg>
+      <figcaption>
+        <strong>On your phone?</strong>Scan this with its camera.
+      </figcaption>
     </figure>
   );
 }
@@ -245,7 +334,12 @@ const APP_ICON = <img src="/icon.svg" alt="" />;
 /** A made-up trip's cover: a boat on the water below two hills, with the sun coming up. */
 const VIEW = (
   <svg className="mock-pic" viewBox="0 0 200 180" preserveAspectRatio="xMidYMax slice">
-    <defs><linearGradient id="mock-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7f9fe0" /><stop offset="1" stopColor="#f8d3c9" /></linearGradient></defs>
+    <defs>
+      <linearGradient id="mock-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#7f9fe0" />
+        <stop offset="1" stopColor="#f8d3c9" />
+      </linearGradient>
+    </defs>
     <rect width="200" height="180" fill="url(#mock-sky)" />
     <circle className="mock-sun" cx="146" cy="62" r="19" fill="#f2b033" />
     <path d="M0 140 58 82q8-8 16 0l58 58Z" fill="#2b6e5f" />
@@ -263,44 +357,112 @@ function Mock({ device: kind, scene, progress }: { device: Device; scene: Scene 
   const phone = kind !== 'computer';
   return (
     <div className={`mock ${kind} at-${scene}`} style={{ '--p': progress } as CSSProperties} aria-hidden="true">
-      {!phone && <div className="mock-title"><i /><i /><i /><span>{APP_ICON}Trip Journal</span></div>}
+      {!phone && (
+        <div className="mock-title">
+          <i />
+          <i />
+          <i />
+          <span>{APP_ICON}Trip Journal</span>
+        </div>
+      )}
       <div className="mock-screen">
         <div className="mock-home">
-          {Array.from({ length: phone ? 11 : 4 }, (_, i) => <i key={i} />)}
+          {Array.from({ length: phone ? 11 : 4 }, (_, i) => (
+            <i key={i} />
+          ))}
           <span className="mock-app">
             {APP_ICON}
             {/* Follows the icon's own rounded square, starting at the top. */}
-            <svg viewBox="0 0 100 100"><path d="M50 4H69A27 27 0 0 1 96 31V69A27 27 0 0 1 69 96H31A27 27 0 0 1 4 69V31A27 27 0 0 1 31 4Z" pathLength="100" /></svg>
-            <em><Icon name="check" size={12} /></em>
+            <svg viewBox="0 0 100 100">
+              <path d="M50 4H69A27 27 0 0 1 96 31V69A27 27 0 0 1 69 96H31A27 27 0 0 1 4 69V31A27 27 0 0 1 31 4Z" pathLength="100" />
+            </svg>
+            <em>
+              <Icon name="check" size={12} />
+            </em>
             <small>Trips</small>
-            {scene === 'done' && <span className="mock-petals">{Array.from({ length: 8 }, (_, i) => <u key={i} style={{ '--a': `${i * 45 + 20}deg` } as CSSProperties} />)}</span>}
+            {scene === 'done' && (
+              <span className="mock-petals">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <u key={i} style={{ '--a': `${i * 45 + 20}deg` } as CSSProperties} />
+                ))}
+              </span>
+            )}
           </span>
         </div>
         <div className="mock-page">
-          {phone && <div className="mock-status">9:41<b /></div>}
+          {phone && (
+            <div className="mock-status">
+              9:41
+              <b />
+            </div>
+          )}
           {kind !== 'iphone' && (
             <div className="mock-bar">
               <span>{host}</span>
-              <b className="mock-menu"><Icon name={kind === 'android' ? 'more' : 'install'} size={16} /></b>
+              <b className="mock-menu">
+                <Icon name={kind === 'android' ? 'more' : 'install'} size={16} />
+              </b>
             </div>
           )}
           <div className="mock-content">
             {VIEW}
             <strong>Summer trip</strong>
-            <span className="mock-who"><b /><b /><b /><b />12 days</span>
+            <span className="mock-who">
+              <b />
+              <b />
+              <b />
+              <b />
+              12 days
+            </span>
             <em>Swipe the ideas</em>
           </div>
           {kind === 'iphone' && (
             <div className="mock-bar">
               <span>{host}</span>
-              <b className="mock-menu"><Icon name="share" size={16} /></b>
+              <b className="mock-menu">
+                <Icon name="share" size={16} />
+              </b>
             </div>
           )}
           <div className="mock-scrim" />
           <div className="mock-over">
-            {kind === 'iphone' && <><p>Copy</p><p>Add Bookmark</p><p className="pick">Add to Home Screen<Icon name="install" size={14} /></p><p>Find on Page</p></>}
-            {kind === 'android' && <><p>New tab</p><p>Bookmarks</p><p className="pick"><Icon name="install" size={14} />Install app</p><p>Settings</p></>}
-            {!phone && <><div>{APP_ICON}<span><strong>Install Trips?</strong><small>{host}</small></span></div><footer><p>Cancel</p><p className="pick">Install</p></footer></>}
+            {kind === 'iphone' && (
+              <>
+                <p>Copy</p>
+                <p>Add Bookmark</p>
+                <p className="pick">
+                  Add to Home Screen
+                  <Icon name="install" size={14} />
+                </p>
+                <p>Find on Page</p>
+              </>
+            )}
+            {kind === 'android' && (
+              <>
+                <p>New tab</p>
+                <p>Bookmarks</p>
+                <p className="pick">
+                  <Icon name="install" size={14} />
+                  Install app
+                </p>
+                <p>Settings</p>
+              </>
+            )}
+            {!phone && (
+              <>
+                <div>
+                  {APP_ICON}
+                  <span>
+                    <strong>Install Trips?</strong>
+                    <small>{host}</small>
+                  </span>
+                </div>
+                <footer>
+                  <p>Cancel</p>
+                  <p className="pick">Install</p>
+                </footer>
+              </>
+            )}
           </div>
         </div>
       </div>

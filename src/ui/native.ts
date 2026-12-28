@@ -18,12 +18,19 @@ export type Installed = 'no' | 'pending' | 'yes';
 let installed: Installed = 'no';
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
-const become = (next: Installed) => { installed = next; changed(); };
+const become = (next: Installed) => {
+  installed = next;
+  changed();
+};
 
 /** Asks the system whether the app is on it. Only Chromium can say; elsewhere nothing is found. */
 const onDevice = async () => {
   const nav = navigator as { getInstalledRelatedApps?: () => Promise<unknown[]> };
-  try { return !!(await nav.getInstalledRelatedApps?.())?.length; } catch { return false; }
+  try {
+    return !!(await nav.getInstalledRelatedApps?.())?.length;
+  } catch {
+    return false;
+  }
 };
 
 let watching = 0;
@@ -31,19 +38,31 @@ let watching = 0;
 function watch() {
   if (watching) return;
   watching = window.setInterval(async () => {
-    if (installed === 'pending' && await onDevice()) become('yes');
-    if (installed !== 'pending') { clearInterval(watching); watching = 0; }
+    if (installed === 'pending' && (await onDevice())) become('yes');
+    if (installed !== 'pending') {
+      clearInterval(watching);
+      watching = 0;
+    }
   }, 1500);
 }
 
-void onDevice().then((found) => { if (found) become('yes'); });
+void onDevice().then((found) => {
+  if (found) become('yes');
+});
 // The browser only offers to install what is not installed, so an offer also means it was removed.
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e as Prompt; become('no'); });
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  prompt = e as Prompt;
+  become('no');
+});
 addEventListener('appinstalled', () => {
   prompt = null;
   // Android says this as soon as the person agrees, well before the app is there. A computer says it when done.
   if (installed === 'yes' || !/android/i.test(ua)) become('yes');
-  else { become('pending'); watch(); }
+  else {
+    become('pending');
+    watch();
+  }
 });
 
 /**
@@ -52,8 +71,11 @@ addEventListener('appinstalled', () => {
  */
 export function useInstall(): { how: 'prompt' | 'share' | null; install: () => Promise<boolean> } {
   const how = useSyncExternalStore(
-    (l) => { listeners.add(l); return () => listeners.delete(l); },
-    () => (installed !== 'no' || standalone() ? null : prompt ? 'prompt' as const : ios ? 'share' as const : null),
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => (installed !== 'no' || standalone() ? null : prompt ? ('prompt' as const) : ios ? ('share' as const) : null),
   );
   // Resolves to whether the person said yes.
   const install = async () => {
@@ -61,7 +83,10 @@ export function useInstall(): { how: 'prompt' | 'share' | null; install: () => P
     prompt = null;
     changed();
     const yes = (await asked)?.outcome === 'accepted';
-    if (yes && installed === 'no') { become('pending'); watch(); }
+    if (yes && installed === 'no') {
+      become('pending');
+      watch();
+    }
     return yes;
   };
   return { how, install };
@@ -76,14 +101,20 @@ export const device = {
   embedded: /FBAN|FBAV|Instagram|Line\/|MicroMessenger|; wv\)/i.test(ua),
   /** Matters on a computer, where each family installs in its own way or not at all. */
   browser: (/firefox|fxios/i.test(ua) ? 'firefox' : /chrome|chromium|crios|edg\//i.test(ua) ? 'chromium' : /safari/i.test(ua) ? 'safari' : 'chromium') as 'chromium' | 'safari' | 'firefox',
-  get standalone() { return standalone(); },
+  get standalone() {
+    return standalone();
+  },
 };
 
 /** Whether the app is on this device, as far as the browser can tell. */
-export const useInstalled = () => useSyncExternalStore(
-  (l) => { listeners.add(l); return () => listeners.delete(l); },
-  () => installed,
-);
+export const useInstalled = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => installed,
+  );
 
 /** Whether the page has moved away from its top, so the bar above it can set itself apart. */
 export function useScrolled(past = 8) {
@@ -113,15 +144,26 @@ function scrollsWithin(from: Element | null, overlay: Element, dx: number, dy: n
 /** The page under a sheet never moves. Hiding its overflow is not enough for a finger on every phone. */
 function holdPageStill() {
   let from = { x: 0, y: 0 };
-  document.addEventListener('touchstart', (e) => { from = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true, capture: true });
-  document.addEventListener('touchmove', (e) => {
-    const open = [...document.querySelectorAll(OVERLAY)];
-    if (!open.length || e.touches.length !== 1) return;
-    const target = e.target as Element;
-    const overlay = open.find((o) => o.contains(target));
-    const dx = e.touches[0].clientX - from.x, dy = e.touches[0].clientY - from.y;
-    if (e.cancelable && !(overlay && scrollsWithin(target, overlay, dx, dy))) e.preventDefault();
-  }, { passive: false });
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      from = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    },
+    { passive: true, capture: true },
+  );
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      const open = [...document.querySelectorAll(OVERLAY)];
+      if (!open.length || e.touches.length !== 1) return;
+      const target = e.target as Element;
+      const overlay = open.find((o) => o.contains(target));
+      const dx = e.touches[0].clientX - from.x,
+        dy = e.touches[0].clientY - from.y;
+      if (e.cancelable && !(overlay && scrollsWithin(target, overlay, dx, dy))) e.preventDefault();
+    },
+    { passive: false },
+  );
 }
 
 /**
@@ -132,7 +174,10 @@ function holdPageStill() {
 export function pullToDismiss(box: HTMLElement, dismiss: () => void, mouseAnywhere = false) {
   let from: { x: number; y: number; t: number } | null = null;
   let pulling = false;
-  const offset = (y: number) => { box.style.translate = y ? `0 ${y}px` : ''; box.style.transition = y ? 'none' : ''; };
+  const offset = (y: number) => {
+    box.style.translate = y ? `0 ${y}px` : '';
+    box.style.transition = y ? 'none' : '';
+  };
   const scroller = () => box.querySelector('.modal-body') ?? box;
 
   const begin = (target: Element, x: number, y: number, t: number) => {
@@ -147,9 +192,13 @@ export function pullToDismiss(box: HTMLElement, dismiss: () => void, mouseAnywhe
   /** True while the sheet has the gesture. */
   const drag = (x: number, y: number) => {
     if (!from) return false;
-    const dx = x - from.x, dy = y - from.y;
+    const dx = x - from.x,
+      dy = y - from.y;
     if (!pulling) {
-      if (dy < 0 || Math.abs(dx) > Math.abs(dy)) { if (Math.abs(dx) + Math.abs(dy) > 6) from = null; return false; }
+      if (dy < 0 || Math.abs(dx) > Math.abs(dy)) {
+        if (Math.abs(dx) + Math.abs(dy) > 6) from = null;
+        return false;
+      }
       if (dy < 6) return true;
       pulling = true;
     }
@@ -171,7 +220,9 @@ export function pullToDismiss(box: HTMLElement, dismiss: () => void, mouseAnywhe
 
   // Touch events, because only they can keep the browser from scrolling once the sheet has the finger.
   const touchStart = (e: TouchEvent) => (e.touches.length === 1 ? begin(e.target as Element, e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) : release(0, 0, true));
-  const touchMove = (e: TouchEvent) => { if (drag(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); };
+  const touchMove = (e: TouchEvent) => {
+    if (drag(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault();
+  };
   const touchEnd = (e: TouchEvent) => release(e.changedTouches[0].clientY, e.timeStamp, e.type === 'touchcancel');
 
   const mouseDown = (e: PointerEvent) => {
@@ -181,13 +232,18 @@ export function pullToDismiss(box: HTMLElement, dismiss: () => void, mouseAnywhe
     if (target.closest('button, a') && !mouseAnywhere) return;
     begin(target, e.clientX, e.clientY, e.timeStamp);
     if (!from) return;
-    const move = (m: PointerEvent) => { drag(m.clientX, m.clientY); };
+    const move = (m: PointerEvent) => {
+      drag(m.clientX, m.clientY);
+    };
     const up = (u: PointerEvent) => {
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', up);
       // The click that ends a drag is not a click on whatever is under it.
       if (pulling) {
-        const swallow = (c: Event) => { c.stopPropagation(); c.preventDefault(); };
+        const swallow = (c: Event) => {
+          c.stopPropagation();
+          c.preventDefault();
+        };
         addEventListener('click', swallow, { capture: true, once: true });
         setTimeout(() => removeEventListener('click', swallow, true));
       }
@@ -235,7 +291,11 @@ export function setUpNative() {
 
   // An installed app can stay open for days: look for a new version whenever it comes back to the front.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+    if (document.visibilityState === 'visible')
+      void navigator.serviceWorker
+        ?.getRegistration()
+        .then((r) => r?.update())
+        .catch(() => {});
   });
 }
 
@@ -254,12 +314,19 @@ export function useSwipeTabs<T extends string>(ids: readonly T[], at: T, go: (id
   useLayoutEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>(':scope > .swap');
     if (!coming.current || !el) return;
-    el.animate([{ translate: `${coming.current * 45}% 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' });
+    el.animate(
+      [
+        { translate: `${coming.current * 45}% 0`, opacity: 0 },
+        { translate: '0 0', opacity: 1 },
+      ],
+      { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+    );
     coming.current = 0;
   }, [at]);
   useEffect(() => {
     let from: { x: number; y: number; t: number } | null = null;
-    let pulling = false, armed = false;
+    let pulling = false,
+      armed = false;
     const body = () => ref.current?.querySelector<HTMLElement>(':scope > .swap');
     // A view that is not one of the tabs has no neighbours.
     const next = (dx: number) => {
@@ -271,7 +338,9 @@ export function useSwipeTabs<T extends string>(ids: readonly T[], at: T, go: (id
       if (el && el.style.translate) {
         el.style.transition = 'translate 0.22s var(--ease), opacity 0.22s';
         el.style.translate = el.style.opacity = '';
-        setTimeout(() => { el.style.transition = ''; }, 230);
+        setTimeout(() => {
+          el.style.transition = '';
+        }, 230);
       }
       from = null;
       pulling = armed = false;
@@ -285,11 +354,15 @@ export function useSwipeTabs<T extends string>(ids: readonly T[], at: T, go: (id
     const move = (e: TouchEvent) => {
       const el = body();
       if (!from || !el) return;
-      const dx = e.touches[0].clientX - from.x, dy = e.touches[0].clientY - from.y;
+      const dx = e.touches[0].clientX - from.x,
+        dy = e.touches[0].clientY - from.y;
       if (!pulling) {
         if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
         // Mostly up or down is scrolling, and stays so for this touch.
-        if (Math.abs(dx) < Math.abs(dy) * 1.4 || scrollsWithin(e.target as Element, document.body, dx, 0)) { from = null; return; }
+        if (Math.abs(dx) < Math.abs(dy) * 1.4 || scrollsWithin(e.target as Element, document.body, dx, 0)) {
+          from = null;
+          return;
+        }
         pulling = true;
       }
       if (e.cancelable) e.preventDefault();

@@ -6,7 +6,10 @@ import './scrollrail.css';
 
 /** A finger scrolls the page itself; only a mouse wants something to hold. */
 const fine = matchMedia('(pointer: fine)');
-const subscribe = (l: () => void) => { fine.addEventListener('change', l); return () => fine.removeEventListener('change', l); };
+const subscribe = (l: () => void) => {
+  fine.addEventListener('change', l);
+  return () => fine.removeEventListener('change', l);
+};
 
 /** The shortest the handle gets on a very long page. */
 const LEAST = 40;
@@ -22,7 +25,8 @@ function Rail() {
     const page = document.documentElement;
     page.classList.add('rail-scroll');
     const place = () => {
-      const bar = rail.current!, over = page.scrollHeight - innerHeight;
+      const bar = rail.current!,
+        over = page.scrollHeight - innerHeight;
       bar.toggleAttribute('data-idle', over <= 1);
       if (over <= 1) return;
       const size = Math.max(LEAST, (bar.clientHeight * innerHeight) / page.scrollHeight);
@@ -54,7 +58,9 @@ function Rail() {
   const move = (e: PointerEvent) => {
     if (held.current) scrollTo({ top: held.current.top + (e.clientY - held.current.y) * ratio.current, behavior: 'instant' });
   };
-  const up = () => { held.current = null; };
+  const up = () => {
+    held.current = null;
+  };
 
   return (
     <div ref={rail} className="scrollrail" data-idle="" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

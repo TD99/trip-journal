@@ -8,11 +8,19 @@ export function Asker() {
   return (
     <Modal key={q.id} label={q.title} focus=".ask-no, .ask-yes" onClose={() => q.answer(false)}>
       <div className={`ask ${q.danger ? 'danger' : ''}`}>
-        <span className="ask-mark" aria-hidden="true"><Icon name={q.danger ? 'alert' : q.no === null ? 'info' : 'help'} size={28} /></span>
+        <span className="ask-mark" aria-hidden="true">
+          <Icon name={q.danger ? 'alert' : q.no === null ? 'info' : 'help'} size={28} />
+        </span>
         <h2>{q.title}</h2>
         {q.text && <p>{q.text}</p>}
-        <button type="button" className="btn ask-yes" onClick={() => q.answer(true)}>{q.yes}</button>
-        {q.no !== null && <button type="button" className="btn quiet ask-no" onClick={() => q.answer(false)}>{q.no ?? 'Cancel'}</button>}
+        <button type="button" className="btn ask-yes" onClick={() => q.answer(true)}>
+          {q.yes}
+        </button>
+        {q.no !== null && (
+          <button type="button" className="btn quiet ask-no" onClick={() => q.answer(false)}>
+            {q.no ?? 'Cancel'}
+          </button>
+        )}
       </div>
     </Modal>
   );

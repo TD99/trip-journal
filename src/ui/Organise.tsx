@@ -16,30 +16,69 @@ import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../d
 export function Organise() {
   const { isOrganizer } = useTrip();
   // Editors look after the ideas; people, roles and trip details are the organizers'.
-  const tabs = isOrganizer ? [['trip', 'Trip'], ['people', 'People'], ['ideas', 'Ideas'], ['history', 'History']] : [['ideas', 'Ideas']];
+  const tabs = isOrganizer
+    ? [
+        ['trip', 'Trip'],
+        ['people', 'People'],
+        ['ideas', 'Ideas'],
+        ['history', 'History'],
+      ]
+    : [['ideas', 'Ideas']];
   const [chosen, setTab] = useState('trip');
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0][0];
-  const swipe = useSwipeTabs(tabs.map(([id]) => id), tab, setTab);
+  const swipe = useSwipeTabs(
+    tabs.map(([id]) => id),
+    tab,
+    setTab,
+  );
   return (
     <div className="stack" ref={swipe}>
       <PageHead title="Organize" />
       {tabs.length > 1 && (
         <div className="segment" role="group" aria-label="Organizer section">
           {tabs.map(([id, label]) => (
-            <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>
+            <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+              {label}
+            </button>
           ))}
         </div>
       )}
-      <div className="swap" key={tab}>{tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : tab === 'trip' ? <TripSettings /> : <History />}</div>
+      <div className="swap" key={tab}>
+        {tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : tab === 'trip' ? <TripSettings /> : <History />}
+      </div>
     </div>
   );
 }
 
-const formData = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
+const formData = (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+  return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+};
 
-const ANSWERS: [Rsvp, string][] = [['none', 'No answer yet'], ['coming', 'Coming'], ['maybe', 'Maybe'], ['no', 'Not coming']];
-const Answers = () => <>{ANSWERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</>;
-const Roles = () => <>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</>;
+const ANSWERS: [Rsvp, string][] = [
+  ['none', 'No answer yet'],
+  ['coming', 'Coming'],
+  ['maybe', 'Maybe'],
+  ['no', 'Not coming'],
+];
+const Answers = () => (
+  <>
+    {ANSWERS.map(([id, label]) => (
+      <option key={id} value={id}>
+        {label}
+      </option>
+    ))}
+  </>
+);
+const Roles = () => (
+  <>
+    {ROLES.map((r) => (
+      <option key={r.id} value={r.id}>
+        {r.label}
+      </option>
+    ))}
+  </>
+);
 
 function People() {
   const { trip, roster } = useTrip();
@@ -51,9 +90,7 @@ function People() {
       {adding && <AddPerson onClose={() => setAdding(false)} />}
       <section className="panel stack">
         <h2>People ({roster.length})</h2>
-        <ul className="list">
-          {access && roster.map((m) => <Person key={m.id} m={m} email={access.find((a) => a.memberId === m.id)?.email ?? ''} />)}
-        </ul>
+        <ul className="list">{access && roster.map((m) => <Person key={m.id} m={m} email={access.find((a) => a.memberId === m.id)?.email ?? ''} />)}</ul>
       </section>
     </>
   );
@@ -62,18 +99,46 @@ function People() {
 function AddPerson({ onClose }: { onClose: () => void }) {
   const { trip } = useTrip();
   return (
-    <Modal label="Add a person" onClose={onClose} footer={<button className="btn solid block" form="add-person">Add to the trip</button>}>
+    <Modal
+      label="Add a person"
+      onClose={onClose}
+      footer={
+        <button className="btn solid block" form="add-person">
+          Add to the trip
+        </button>
+      }
+    >
       <h2>Add a person</h2>
-      <form id="add-person" className="form" onSubmit={(e) => {
-        const f = formData(e);
-        if (!f.name.trim() && !f.email.trim()) return reportError('Give a name or an email.');
-        addPerson(trip.id, { name: f.name, email: f.email, role: f.role as Role, rsvp: f.rsvp as Rsvp }).then((ok) => ok && onClose());
-      }}>
-        <label className="field">Name<input name="name" maxLength={60} /></label>
-        <label className="field">Google account email (optional)<input type="email" name="email" /></label>
+      <form
+        id="add-person"
+        className="form"
+        onSubmit={(e) => {
+          const f = formData(e);
+          if (!f.name.trim() && !f.email.trim()) return reportError('Give a name or an email.');
+          addPerson(trip.id, { name: f.name, email: f.email, role: f.role as Role, rsvp: f.rsvp as Rsvp }).then((ok) => ok && onClose());
+        }}
+      >
+        <label className="field">
+          Name
+          <input name="name" maxLength={60} />
+        </label>
+        <label className="field">
+          Google account email (optional)
+          <input type="email" name="email" />
+        </label>
         <div className="grid2">
-          <label className="field">Role<select name="role" defaultValue="editor"><Roles /></select></label>
-          <label className="field">Coming?<select name="rsvp"><Answers /></select></label>
+          <label className="field">
+            Role
+            <select name="role" defaultValue="editor">
+              <Roles />
+            </select>
+          </label>
+          <label className="field">
+            Coming?
+            <select name="rsvp">
+              <Answers />
+            </select>
+          </label>
         </div>
       </form>
     </Modal>
@@ -87,30 +152,62 @@ function Person({ m, email }: { m: Member; email: string }) {
   return (
     <li className="stack tight person">
       <div className="row between">
-        <span className="row tight"><Face id={m.id} size={28} /><strong>{m.name}</strong></span>
+        <span className="row tight">
+          <Face id={m.id} size={28} />
+          <strong>{m.name}</strong>
+        </span>
         {!email ? <span className="tag">No email</span> : !m.joined && <span className="tag warn">Not signed in yet</span>}
       </div>
       <div className="grid2">
-        <label className="field">Role<select value={m.role} disabled={self} onChange={(e) => setRole(trip.id, m, email, e.target.value as Role)}><Roles /></select></label>
-        <label className="field">Coming?<select value={m.rsvp} onChange={(e) => setRsvp(trip.id, m, e.target.value as Rsvp)}><Answers /></select></label>
+        <label className="field">
+          Role
+          <select value={m.role} disabled={self} onChange={(e) => setRole(trip.id, m, email, e.target.value as Role)}>
+            <Roles />
+          </select>
+        </label>
+        <label className="field">
+          Coming?
+          <select value={m.rsvp} onChange={(e) => setRsvp(trip.id, m, e.target.value as Rsvp)}>
+            <Answers />
+          </select>
+        </label>
       </div>
-      {self ? <p className="small soft">{email} (you)</p> : (
+      {self ? (
+        <p className="small soft">{email} (you)</p>
+      ) : (
         <>
-          <form className="row email" onSubmit={(e) => {
-            const f = formData(e);
-            const next = f.email.trim().toLowerCase();
-            if (next === email) return;
-            void (async () => {
-              if (email && !await ask(next
-                ? { title: 'Change the sign-in email?', text: `${m.name} will sign in as ${next} instead of ${email}.`, yes: 'Change it' }
-                : { title: `Remove ${m.name}’s email?`, text: 'They can no longer sign in.', yes: 'Remove', danger: true })) return;
-              setEmail(trip.id, m, email, next);
-            })();
-          }}>
+          <form
+            className="row email"
+            onSubmit={(e) => {
+              const f = formData(e);
+              const next = f.email.trim().toLowerCase();
+              if (next === email) return;
+              void (async () => {
+                if (
+                  email &&
+                  !(await ask(
+                    next
+                      ? { title: 'Change the sign-in email?', text: `${m.name} will sign in as ${next} instead of ${email}.`, yes: 'Change it' }
+                      : { title: `Remove ${m.name}’s email?`, text: 'They can no longer sign in.', yes: 'Remove', danger: true },
+                  ))
+                )
+                  return;
+                setEmail(trip.id, m, email, next);
+              })();
+            }}
+          >
             <input type="email" name="email" key={email} defaultValue={email} placeholder="Add an email" aria-label={`Email of ${m.name}`} />
             <button className="btn quiet small">Save email</button>
           </form>
-          <button type="button" className="link small danger" onClick={async () => { if (await ask({ title: `Remove ${m.name}?`, text: 'They lose access now. Their past votes stay on record.', yes: 'Remove', danger: true })) revoke(trip.id, email, m); }}>Remove from the trip</button>
+          <button
+            type="button"
+            className="link small danger"
+            onClick={async () => {
+              if (await ask({ title: `Remove ${m.name}?`, text: 'They lose access now. Their past votes stay on record.', yes: 'Remove', danger: true })) revoke(trip.id, email, m);
+            }}
+          >
+            Remove from the trip
+          </button>
         </>
       )}
     </li>
@@ -125,7 +222,11 @@ function Ideas() {
       {isOrganizer && (
         <section className="panel">
           <button type="button" role="switch" aria-checked={!!trip.decisionsOpen} className="switch" onClick={() => updateTrip(trip, { decisionsOpen: !trip.decisionsOpen })}>
-            <span><strong>Group decisions</strong><small className="soft">Lets editors mark ideas as shortlisted, doing it or not this trip.</small></span><i aria-hidden="true" />
+            <span>
+              <strong>Group decisions</strong>
+              <small className="soft">Lets editors mark ideas as shortlisted, doing it or not this trip.</small>
+            </span>
+            <i aria-hidden="true" />
           </button>
         </section>
       )}
@@ -137,7 +238,9 @@ function Ideas() {
           {removed.map((i) => (
             <li key={i.id} className="row between">
               <Link to={`/t/${trip.id}/idea/${i.id}`}>{i.title}</Link>
-              <button className="btn quiet small" onClick={() => archiveIdea(trip.id, me.id, i, 'published')}>Restore</button>
+              <button className="btn quiet small" onClick={() => archiveIdea(trip.id, me.id, i, 'published')}>
+                Restore
+              </button>
             </li>
           ))}
         </ul>
@@ -154,8 +257,11 @@ function Importer() {
   const run = () => {
     setDone('');
     try {
-      const rows = parseImport(text).slice(0, 200).map((r) => toContent(r, 'ai'));
-      const ok: IdeaContent[] = [], problems: string[] = [];
+      const rows = parseImport(text)
+        .slice(0, 200)
+        .map((r) => toContent(r, 'ai'));
+      const ok: IdeaContent[] = [],
+        problems: string[] = [];
       const seen = [...ideas] as (IdeaContent & { id: string })[];
       for (const row of rows) {
         const errors = validate(row);
@@ -169,78 +275,175 @@ function Importer() {
         }
       }
       setPreview({ ok, problems });
-    } catch (e) { reportError(`That could not be read as JSON or CSV. ${(e as Error).message}`); }
+    } catch (e) {
+      reportError(`That could not be read as JSON or CSV. ${(e as Error).message}`);
+    }
   };
   return (
     <section className="panel stack tight importer">
       <div className="row between">
         <h2>Import ideas</h2>
-        <label className="btn quiet small file"><Icon name="plus" size={16} />JSON or CSV file
-          <input className="sr" type="file" accept=".json,.csv,text/csv,application/json" onChange={(e) => e.target.files?.[0]?.text().then((t) => { setText(t); setPreview(null); })} />
+        <label className="btn quiet small file">
+          <Icon name="plus" size={16} />
+          JSON or CSV file
+          <input
+            className="sr"
+            type="file"
+            accept=".json,.csv,text/csv,application/json"
+            onChange={(e) =>
+              e.target.files?.[0]?.text().then((t) => {
+                setText(t);
+                setPreview(null);
+              })
+            }
+          />
         </label>
       </div>
-      <textarea aria-label="Or paste here" rows={2} placeholder="Or paste here: title, description, category, destination, tags, sourceUrl" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} />
-      {text.trim() && !preview && <button className="btn solid small" onClick={run}>Check</button>}
-      {preview && <>
-        <p><strong>{preview.ok.length} ideas ready.</strong></p>
-        {preview.problems.map((p) => <p key={p} className="small">{p}</p>)}
-        <button className="btn solid small" disabled={!preview.ok.length} onClick={() => {
-          // Each idea is two writes and a batch holds at most 500.
-          for (let i = 0; i < preview.ok.length; i += 200) saveIdeas(trip.id, me.id, preview.ok.slice(i, i + 200).map((draft) => ({ draft })));
-          setDone(`${preview.ok.length} ideas added.`); setPreview(null); setText('');
-        }}>Add to the list</button>
-      </>}
+      <textarea
+        aria-label="Or paste here"
+        rows={2}
+        placeholder="Or paste here: title, description, category, destination, tags, sourceUrl"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setPreview(null);
+        }}
+      />
+      {text.trim() && !preview && (
+        <button className="btn solid small" onClick={run}>
+          Check
+        </button>
+      )}
+      {preview && (
+        <>
+          <p>
+            <strong>{preview.ok.length} ideas ready.</strong>
+          </p>
+          {preview.problems.map((p) => (
+            <p key={p} className="small">
+              {p}
+            </p>
+          ))}
+          <button
+            className="btn solid small"
+            disabled={!preview.ok.length}
+            onClick={() => {
+              // Each idea is two writes and a batch holds at most 500.
+              for (let i = 0; i < preview.ok.length; i += 200)
+                saveIdeas(
+                  trip.id,
+                  me.id,
+                  preview.ok.slice(i, i + 200).map((draft) => ({ draft })),
+                );
+              setDone(`${preview.ok.length} ideas added.`);
+              setPreview(null);
+              setText('');
+            }}
+          >
+            Add to the list
+          </button>
+        </>
+      )}
       {done && <p role="status">{done}</p>}
     </section>
   );
 }
 
 const Timezone = ({ value }: { value: string }) => (
-  <label className="field">Timezone at the destination<select name="timezone" defaultValue={value}>{Intl.supportedValuesOf('timeZone').map((z) => <option key={z}>{z}</option>)}</select></label>
+  <label className="field">
+    Timezone at the destination
+    <select name="timezone" defaultValue={value}>
+      {Intl.supportedValuesOf('timeZone').map((z) => (
+        <option key={z}>{z}</option>
+      ))}
+    </select>
+  </label>
 );
 
 function TripSettings() {
   const { trip } = useTrip();
   const navigate = useNavigate();
   const remove = async () => {
-    if (!await ask({ title: `Delete “${trip.name}”?`, text: 'Organizers can restore it from Deleted in your trips.', yes: 'Delete trip', danger: true })) return;
+    if (!(await ask({ title: `Delete “${trip.name}”?`, text: 'Organizers can restore it from Deleted in your trips.', yes: 'Delete trip', danger: true }))) return;
     updateTrip(trip, { deleted: true }, 'remove');
     notify('Trip deleted');
     navigate('/');
   };
-  const dates = <p className="small soft">Trip dates come from <Link className="link" to={`/t/${trip.id}`}>the route on Home</Link>.</p>;
+  const dates = (
+    <p className="small soft">
+      Trip dates come from{' '}
+      <Link className="link" to={`/t/${trip.id}`}>
+        the route on Home
+      </Link>
+      .
+    </p>
+  );
   return (
     <>
-      <form className="panel form" onSubmit={(e) => {
-        const f = formData(e);
-        if (f.creditUrl && !f.creditUrl.startsWith('https://')) return reportError('The photo source link must start with https://.');
-        if (f.image && !f.image.startsWith('https://')) return reportError('The cover link must start with https://.');
-        updateTrip(trip, {
-          name: f.name.trim(), description: f.description.trim(), timezone: f.timezone,
-          countries: f.countries.split(',').map((c) => c.trim()).filter(Boolean),
-          cover: { image: f.image, credit: f.credit, creditUrl: f.creditUrl, accent: f.accent },
-        });
-      }}>
+      <form
+        className="panel form"
+        onSubmit={(e) => {
+          const f = formData(e);
+          if (f.creditUrl && !f.creditUrl.startsWith('https://')) return reportError('The photo source link must start with https://.');
+          if (f.image && !f.image.startsWith('https://')) return reportError('The cover link must start with https://.');
+          updateTrip(trip, {
+            name: f.name.trim(),
+            description: f.description.trim(),
+            timezone: f.timezone,
+            countries: f.countries
+              .split(',')
+              .map((c) => c.trim())
+              .filter(Boolean),
+            cover: { image: f.image, credit: f.credit, creditUrl: f.creditUrl, accent: f.accent },
+          });
+        }}
+      >
         <h2>Trip details</h2>
-        <label className="field">Name<input name="name" required maxLength={80} defaultValue={trip.name} /></label>
-        <label className="field">Description<textarea name="description" maxLength={600} defaultValue={trip.description} /></label>
-        <label className="field">Countries or destinations<input name="countries" defaultValue={trip.countries.join(', ')} /></label>
+        <label className="field">
+          Name
+          <input name="name" required maxLength={80} defaultValue={trip.name} />
+        </label>
+        <label className="field">
+          Description
+          <textarea name="description" maxLength={600} defaultValue={trip.description} />
+        </label>
+        <label className="field">
+          Countries or destinations
+          <input name="countries" defaultValue={trip.countries.join(', ')} />
+        </label>
         <Timezone value={trip.timezone} />
         {dates}
-        <label className="field">Cover photo link<input type="url" name="image" defaultValue={trip.cover.image} /></label>
+        <label className="field">
+          Cover photo link
+          <input type="url" name="image" defaultValue={trip.cover.image} />
+        </label>
         <div className="grid2">
-          <label className="field">Photo credit<input name="credit" defaultValue={trip.cover.credit} /></label>
-          <label className="field">Photo source page<input type="url" name="creditUrl" defaultValue={trip.cover.creditUrl} /></label>
-          <label className="field">Cover colour<input type="color" name="accent" defaultValue={trip.cover.accent} /></label>
+          <label className="field">
+            Photo credit
+            <input name="credit" defaultValue={trip.cover.credit} />
+          </label>
+          <label className="field">
+            Photo source page
+            <input type="url" name="creditUrl" defaultValue={trip.cover.creditUrl} />
+          </label>
+          <label className="field">
+            Cover colour
+            <input type="color" name="accent" defaultValue={trip.cover.accent} />
+          </label>
         </div>
         <button className="btn solid">Save trip</button>
       </form>
       <section className="panel">
         <button type="button" role="switch" aria-checked={!!trip.showFiles} className="switch" onClick={() => updateTrip(trip, { showFiles: !trip.showFiles })}>
-          <span><strong>Files</strong></span><i aria-hidden="true" />
+          <span>
+            <strong>Files</strong>
+          </span>
+          <i aria-hidden="true" />
         </button>
       </section>
-      <button type="button" className="btn danger" onClick={remove}>Delete trip</button>
+      <button type="button" className="btn danger" onClick={remove}>
+        Delete trip
+      </button>
     </>
   );
 }

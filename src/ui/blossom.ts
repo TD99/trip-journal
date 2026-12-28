@@ -10,11 +10,17 @@ const FULL = W + EDGE;
 
 type Bloom = { x: number; y: number };
 type Petal = {
-  x: number; y: number; vx: number; vy: number;
-  size: number; tone: number;
-  angle: number; spin: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  tone: number;
+  angle: number;
+  spin: number;
   /** Flutter: the petal rocks about its long axis. Face on it drags most, edge on it slips. */
-  tilt: number; rate: number;
+  tilt: number;
+  rate: number;
   /** Fall speed this petal settles at when flat on the air, in px/s. */
   terminal: number;
 };
@@ -27,10 +33,7 @@ const seeded = (seed: number) => () => {
 type Ctx = CanvasRenderingContext2D;
 type Point = [number, number];
 
-const along = (a: Point, c: Point, b: Point, t: number): Point => [
-  (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0],
-  (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1],
-];
+const along = (a: Point, c: Point, b: Point, t: number): Point => [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
 
 /**
  * A tapering, slightly knotted limb with cherry bark: dark body, lit upper edge, short horizontal bands.
@@ -46,11 +49,16 @@ function limb(rand: () => number, a: Point, c: Point, b: Point, from: number, to
   // Lenticels and furrows.
   const marks: { color: string; width: number; line: [number, number, number, number] }[] = [];
   for (let i = 1; i < steps; i++) {
-    const p = pts[i], q = pts[i + 1];
-    const nx = -(q.y - p.y), ny = q.x - p.x, len = Math.hypot(nx, ny) || 1;
+    const p = pts[i],
+      q = pts[i + 1];
+    const nx = -(q.y - p.y),
+      ny = q.x - p.x,
+      len = Math.hypot(nx, ny) || 1;
     for (let k = 0; k < p.w / 9; k++) {
-      const off = (rand() - 0.5) * p.w * 0.8, half = p.w * (0.05 + rand() * 0.12);
-      const x = p.x + (nx / len) * off, y = p.y + (ny / len) * off;
+      const off = (rand() - 0.5) * p.w * 0.8,
+        half = p.w * (0.05 + rand() * 0.12);
+      const x = p.x + (nx / len) * off,
+        y = p.y + (ny / len) * off;
       const color = rand() < 0.5 ? '#2a1a1e99' : '#a9838480';
       marks.push({ color, width: 0.7 + rand() * 1.1, line: [x - (nx / len) * half, y - (ny / len) * half, x + (nx / len) * half, y + (ny / len) * half] });
     }
@@ -121,7 +129,8 @@ function flower(g: Ctx, rand: () => number, x: number, y: number, r: number) {
     g.restore();
   }
   for (let i = 0; i < 11; i++) {
-    const a = rand() * 6.3, len = r * (0.25 + rand() * 0.3);
+    const a = rand() * 6.3,
+      len = r * (0.25 + rand() * 0.3);
     g.strokeStyle = '#b84d74';
     g.lineWidth = 0.55;
     g.beginPath();
@@ -172,8 +181,16 @@ function leaf(g: Ctx, rand: () => number, x: number, y: number) {
 }
 
 const trunk = (H: number): [Point, Point, Point][] => [
-  [[505, H + 40], [440, H * 0.62], [500, H * 0.3]],
-  [[500, H * 0.3], [535, H * 0.14], [470, -30]],
+  [
+    [505, H + 40],
+    [440, H * 0.62],
+    [500, H * 0.3],
+  ],
+  [
+    [500, H * 0.3],
+    [535, H * 0.14],
+    [470, -30],
+  ],
 ];
 
 /** A picture painted once and then only copied: `half` is how far it reaches from its middle, in design units. */
@@ -188,8 +205,7 @@ function sprite(half: number, px: number, paint: (g: Ctx) => void): Sprite {
   return { image, half };
 }
 
-const stamp = (g: Ctx, s: Sprite, x: number, y: number, size = 1) =>
-  g.drawImage(s.image, x - s.half * size, y - s.half * size, s.half * 2 * size, s.half * 2 * size);
+const stamp = (g: Ctx, s: Sprite, x: number, y: number, size = 1) => g.drawImage(s.image, x - s.half * size, y - s.half * size, s.half * 2 * size, s.half * 2 * size);
 
 /** A few of each kind, at `px` device pixels per design unit; the tree repeats them at different sizes. */
 function palette(px: number) {
@@ -216,7 +232,9 @@ function grow(height: number, art: ReturnType<typeof palette>): Job[] {
   // A main limb with side twigs curving off it.
   const tuck = ([x, y]: Point): Point => [500 - (500 - x) * 0.55, y];
   const bough = (from: Point, bend: Point, to: Point, width: number) => {
-    const a = tuck(from), c = tuck(bend), b = tuck(to);
+    const a = tuck(from),
+      c = tuck(bend),
+      b = tuck(to);
     wood(a, c, b, width, 3);
     twigs.push({ a, c, b });
     for (let i = 0; i < 6; i++) {
@@ -247,17 +265,20 @@ function grow(height: number, art: ReturnType<typeof palette>): Job[] {
   const pick = (list: Sprite[]) => list[Math.floor(rand() * list.length)];
   /** A flower, leaf or bud, with its stalk if it has one. */
   const piece = (picture: Sprite, x: number, y: number, size: number, bloom?: Bloom, stalk?: Point) => {
-    jobs.push({ bloom, paint: (g) => {
-      if (stalk) {
-        g.strokeStyle = '#7d6a3f';
-        g.lineWidth = 0.9;
-        g.beginPath();
-        g.moveTo(...stalk);
-        g.quadraticCurveTo((stalk[0] + x) / 2, (stalk[1] + y) / 2 - 4, x, y);
-        g.stroke();
-      }
-      stamp(g, picture, x, y, size);
-    } });
+    jobs.push({
+      bloom,
+      paint: (g) => {
+        if (stalk) {
+          g.strokeStyle = '#7d6a3f';
+          g.lineWidth = 0.9;
+          g.beginPath();
+          g.moveTo(...stalk);
+          g.quadraticCurveTo((stalk[0] + x) / 2, (stalk[1] + y) / 2 - 4, x, y);
+          g.stroke();
+        }
+        stamp(g, picture, x, y, size);
+      },
+    });
   };
 
   twigs.forEach(({ a, c, b }, n) => {
@@ -267,11 +288,14 @@ function grow(height: number, art: ReturnType<typeof palette>): Job[] {
       if (rand() < 0.3) piece(pick(art.leaves), x, y, 1);
       const count = 2 + Math.floor(rand() * 4);
       for (let k = 0; k < count; k++) {
-        const fx = x + (rand() - 0.5) * 34, fy = y + (rand() - 0.5) * 30, r = 8 + rand() * 6;
+        const fx = x + (rand() - 0.5) * 34,
+          fy = y + (rand() - 0.5) * 30,
+          r = 8 + rand() * 6;
         piece(pick(art.flowers), fx, fy, r / 14, { x: fx, y: fy }, [x, y]);
       }
       if (rand() < 0.45) {
-        const bx = x + (rand() - 0.5) * 40, by = y + (rand() - 0.3) * 34;
+        const bx = x + (rand() - 0.5) * 40,
+          by = y + (rand() - 0.3) * 34;
         piece(pick(art.buds), bx, by, 1);
       }
     }
@@ -296,7 +320,8 @@ function step(p: Petal, clock: number, dt: number) {
   p.angle += (p.spin + Math.sin(p.tilt) * 0.9) * dt;
   const face = Math.abs(Math.cos(p.tilt));
   const k = (GRAVITY / p.terminal ** 2) * (0.35 + 0.65 * face);
-  const rx = p.vx - wind, ry = p.vy;
+  const rx = p.vx - wind,
+    ry = p.vy;
   const speed = Math.hypot(rx, ry);
   const glide = Math.sin(2 * p.tilt) * Math.abs(ry) * 2.4;
   // Drag is applied implicitly so a long step cannot overshoot.
@@ -310,16 +335,25 @@ function step(p: Petal, clock: number, dt: number) {
 /** One whole fall from a blossom to the ground, as keyframes. */
 function fall(x: number, y: number, floor: number) {
   const p: Petal = {
-    x, y, vx: 0, vy: 0, size: 0, tone: 0,
-    angle: Math.random() * 6.3, spin: (Math.random() - 0.5) * 1.6,
-    tilt: Math.random() * 6.3, rate: 2.2 + Math.random() * 3,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    size: 0,
+    tone: 0,
+    angle: Math.random() * 6.3,
+    spin: (Math.random() - 0.5) * 1.6,
+    tilt: Math.random() * 6.3,
+    rate: 2.2 + Math.random() * 3,
     terminal: 38 + Math.random() * 34,
   };
   const frames: Keyframe[] = [];
-  const began = Math.random() * 100, dt = 1 / 60;
+  const began = Math.random() * 100,
+    dt = 1 / 60;
   let t = 0;
   for (let i = 0; p.y < floor + 20 && t < 40; i++, t += dt) {
-    if (i % 9 === 0) frames.push({ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.angle.toFixed(2)}rad) scaleY(${(0.18 + 0.82 * Math.abs(Math.cos(p.tilt))).toFixed(2)})`, opacity: 1 });
+    if (i % 9 === 0)
+      frames.push({ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.angle.toFixed(2)}rad) scaleY(${(0.18 + 0.82 * Math.abs(Math.cos(p.tilt))).toFixed(2)})`, opacity: 1 });
     step(p, began + t, dt);
   }
   return { frames, duration: t * 1000 };
@@ -340,15 +374,17 @@ export function blossom(root: HTMLElement): () => void {
   const g = rail.getContext('2d')!;
 
   const TONES = ['#fbc6d6', '#f7a9c2', '#fddde7'];
-  const pictures = TONES.map((tone) => sprite(12, 2, (b) => {
-    b.translate(0, 5);
-    petalPath(b, 10);
-    b.fillStyle = tone;
-    b.fill();
-    b.strokeStyle = '#dc7f9f80';
-    b.lineWidth = 0.6;
-    b.stroke();
-  }).image.toDataURL());
+  const pictures = TONES.map((tone) =>
+    sprite(12, 2, (b) => {
+      b.translate(0, 5);
+      petalPath(b, 10);
+      b.fillStyle = tone;
+      b.fill();
+      b.strokeStyle = '#dc7f9f80';
+      b.lineWidth = 0.6;
+      b.stroke();
+    }).image.toDataURL(),
+  );
   const petals = Array.from({ length: PETALS }, (_, i) => {
     const el = document.createElement('i');
     const size = 12 + (i % 4) * 2.5;
@@ -357,10 +393,19 @@ export function blossom(root: HTMLElement): () => void {
     return el;
   });
 
-  let blooms: Bloom[] = [], line: Point[] = [];
-  let vw = 0, vh = 0, dpr = 1, scale = 0, wide = 0, queued = 0, built = '', planted = false;
+  let blooms: Bloom[] = [],
+    line: Point[] = [];
+  let vw = 0,
+    vh = 0,
+    dpr = 1,
+    scale = 0,
+    wide = 0,
+    queued = 0,
+    built = '',
+    planted = false;
   let badge: Sprite | undefined;
-  const TOP = 36, FOOT = 84;
+  const TOP = 36,
+    FOOT = 84;
   const reach = () => document.documentElement.scrollHeight - innerHeight;
 
   /** Send a petal down from some blossom, and another after it when it lands. */
@@ -390,7 +435,10 @@ export function blossom(root: HTMLElement): () => void {
     const end = TOP + Math.min(1, Math.max(0, scrollY / max)) * (vh - TOP - FOOT);
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    for (const [to, color, width] of [[vh - FOOT, '#fff3', 4], [end, '#ffc4d8', 5]] as const) {
+    for (const [to, color, width] of [
+      [vh - FOOT, '#fff3', 4],
+      [end, '#ffc4d8', 5],
+    ] as const) {
       g.beginPath();
       for (let y = TOP; y < to; y += 14) g.lineTo(...onTrunk(y));
       g.lineTo(...onTrunk(to));
@@ -404,7 +452,9 @@ export function blossom(root: HTMLElement): () => void {
     stamp(g, badge, 0, 0);
     g.restore();
   };
-  const refresh = () => { queued ||= requestAnimationFrame(marker); };
+  const refresh = () => {
+    queued ||= requestAnimationFrame(marker);
+  };
 
   /** Rebuild only when the window or the page type changes. */
   const layout = () => {
@@ -417,11 +467,14 @@ export function blossom(root: HTMLElement): () => void {
     // Hide the native bar first, so the width measured below is the final one.
     document.documentElement.classList.toggle('tree-scroll', room);
     root.hidden = rail.hidden = !room;
-    vw = document.documentElement.clientWidth; vh = innerHeight; dpr = Math.min(1.5, devicePixelRatio || 1);
+    vw = document.documentElement.clientWidth;
+    vh = innerHeight;
+    dpr = Math.min(1.5, devicePixelRatio || 1);
     scale = room ? Math.min(1, ((innerWidth - 900) / 2 + 60) / FULL) : 0;
     blooms = [];
     if (!scale) return;
-    tree.width = FULL * scale * dpr; tree.height = vh * dpr;
+    tree.width = FULL * scale * dpr;
+    tree.height = vh * dpr;
     tree.style.width = `${FULL * scale}px`;
     ink.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
     for (const job of grow(vh / scale, palette(scale * dpr))) {
@@ -429,7 +482,8 @@ export function blossom(root: HTMLElement): () => void {
       if (job.bloom) blooms.push(job.bloom);
     }
     wide = 210 * scale;
-    rail.width = wide * dpr; rail.height = vh * dpr;
+    rail.width = wide * dpr;
+    rail.height = vh * dpr;
     rail.style.width = `${wide}px`;
     rail.style.height = `${vh}px`;
     const r = 17 * Math.max(0.75, scale);
@@ -450,7 +504,8 @@ export function blossom(root: HTMLElement): () => void {
       b.arc(0, 0, r * 0.26, 0, 6.3);
       b.fill();
     });
-    line = trunk(Math.max(vh / scale, 620)).flatMap(([a, c, b]) => Array.from({ length: 41 }, (_, i) => along(a, c, b, i / 40)))
+    line = trunk(Math.max(vh / scale, 620))
+      .flatMap(([a, c, b]) => Array.from({ length: 41 }, (_, i) => along(a, c, b, i / 40)))
       .sort((a, b) => a[1] - b[1]);
     // It fades in the first time it appears, and the scroll marker only follows once the tree is there.
     const fading = !planted && !still.matches;
@@ -467,15 +522,28 @@ export function blossom(root: HTMLElement): () => void {
     const f = Math.min(1, Math.max(0, (e.clientY - TOP) / (vh - TOP - FOOT)));
     scrollTo({ top: f * reach(), behavior: 'instant' });
   };
-  rail.onpointerdown = (e) => { if (e.button) return; e.preventDefault(); rail.setPointerCapture(e.pointerId); seek(e); };
-  rail.onpointermove = (e) => { if (rail.hasPointerCapture(e.pointerId)) seek(e); };
+  rail.onpointerdown = (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    rail.setPointerCapture(e.pointerId);
+    seek(e);
+  };
+  rail.onpointermove = (e) => {
+    if (rail.hasPointerCapture(e.pointerId)) seek(e);
+  };
 
   // Page changes show up as a change in height; nothing here needs to poll for them.
-  const watch = new ResizeObserver(() => { if (`${innerWidth}x${innerHeight}` === built.split('@')[0]) layout(); else resized(); });
+  const watch = new ResizeObserver(() => {
+    if (`${innerWidth}x${innerHeight}` === built.split('@')[0]) layout();
+    else resized();
+  });
   watch.observe(document.body);
   // Dragging a window edge fires dozens of these; rebuild once, when it stops.
   let settle = 0;
-  const resized = () => { clearTimeout(settle); settle = window.setTimeout(layout, 250); };
+  const resized = () => {
+    clearTimeout(settle);
+    settle = window.setTimeout(layout, 250);
+  };
   addEventListener('resize', resized);
   addEventListener('scroll', refresh, { passive: true });
   layout();
@@ -486,7 +554,10 @@ export function blossom(root: HTMLElement): () => void {
     clearTimeout(settle);
     removeEventListener('resize', resized);
     removeEventListener('scroll', refresh);
-    petals.forEach((el) => { el.getAnimations().forEach((a) => a.cancel()); el.remove(); });
+    petals.forEach((el) => {
+      el.getAnimations().forEach((a) => a.cancel());
+      el.remove();
+    });
     tree.remove();
     rail.remove();
     document.documentElement.classList.remove('tree-scroll');

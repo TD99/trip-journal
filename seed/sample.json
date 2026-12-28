@@ -1,454 +1,452 @@
 {
- "tripId": "sample-trip",
- "trip": {
-  "name": "Sample trip",
-  "description": "A made-up trip for trying the app locally.",
-  "countries": [
-   "Nowhere"
+  "tripId": "sample-trip",
+  "trip": {
+    "name": "Sample trip",
+    "description": "A made-up trip for trying the app locally.",
+    "countries": ["Nowhere"],
+    "timezone": "Europe/Zurich",
+    "cover": {
+      "image": "",
+      "credit": "",
+      "creditUrl": "",
+      "accent": "#1d735d"
+    },
+    "windowStart": "2030-06-01",
+    "windowEnd": "2030-06-21",
+    "confirmedStart": null,
+    "confirmedEnd": null,
+    "route": [
+      {
+        "id": "northport",
+        "name": "Northport",
+        "start": "2030-06-01",
+        "end": "2030-06-08"
+      },
+      {
+        "id": "eastvale",
+        "name": "Eastvale",
+        "start": "2030-06-08",
+        "end": "2030-06-14"
+      },
+      {
+        "id": "highmoor",
+        "name": "Highmoor",
+        "start": "2030-06-14",
+        "end": "2030-06-21"
+      }
+    ]
+  },
+  "planningNotes": "Dates and route are open.",
+  "sample": [
+    "harbour-market-breakfast",
+    "old-lighthouse-climb",
+    "maritime-museum",
+    "sunset-ferry-loop",
+    "seawall-cycle-ride",
+    "fish-soup-at-the-quay",
+    "wool-and-net-workshop",
+    "tide-pool-walk",
+    "hillside-vineyard-visit",
+    "stone-bridge-quarter",
+    "railway-museum",
+    "forest-canopy-path",
+    "saturday-craft-market",
+    "cheese-cellar-tasting",
+    "river-kayak-afternoon",
+    "castle-ruin-picnic",
+    "summit-ridge-hike",
+    "mountain-hut-night",
+    "waterfall-gorge-trail",
+    "stargazing-meadow",
+    "herders-supper",
+    "cable-car-to-the-pass",
+    "glass-lake-swim",
+    "village-bakery-morning"
   ],
-  "timezone": "Europe/Zurich",
-  "cover": {
-   "image": "",
-   "credit": "",
-   "creditUrl": "",
-   "accent": "#1d735d"
-  },
-  "windowStart": "2030-06-01",
-  "windowEnd": "2030-06-21",
-  "confirmedStart": null,
-  "confirmedEnd": null,
-  "route": [
-   {
-    "id": "northport",
-    "name": "Northport",
-    "start": "2030-06-01",
-    "end": "2030-06-08"
-   },
-   {
-    "id": "eastvale",
-    "name": "Eastvale",
-    "start": "2030-06-08",
-    "end": "2030-06-14"
-   },
-   {
-    "id": "highmoor",
-    "name": "Highmoor",
-    "start": "2030-06-14",
-    "end": "2030-06-21"
-   }
+  "ideas": [
+    {
+      "id": "harbour-market-breakfast",
+      "title": "Harbour market breakfast",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "food",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "old-lighthouse-climb",
+      "title": "Old lighthouse climb",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "places",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "maritime-museum",
+      "title": "Maritime museum",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "culture",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "sunset-ferry-loop",
+      "title": "Sunset ferry loop",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "activities",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "seawall-cycle-ride",
+      "title": "Seawall cycle ride",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "activities",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "fish-soup-at-the-quay",
+      "title": "Fish soup at the quay",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "food",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "wool-and-net-workshop",
+      "title": "Wool and net workshop",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "shopping",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "tide-pool-walk",
+      "title": "Tide pool walk",
+      "summary": "A made-up outing near Northport, here so every screen has something to show.",
+      "category": "nature",
+      "region": "Northport",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "hillside-vineyard-visit",
+      "title": "Hillside vineyard visit",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "food",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "stone-bridge-quarter",
+      "title": "Stone bridge quarter",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "places",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "railway-museum",
+      "title": "Railway museum",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "culture",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "forest-canopy-path",
+      "title": "Forest canopy path",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "nature",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "saturday-craft-market",
+      "title": "Saturday craft market",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "shopping",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "cheese-cellar-tasting",
+      "title": "Cheese cellar tasting",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "food",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "river-kayak-afternoon",
+      "title": "River kayak afternoon",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "activities",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "castle-ruin-picnic",
+      "title": "Castle ruin picnic",
+      "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
+      "category": "places",
+      "region": "Eastvale",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "summit-ridge-hike",
+      "title": "Summit ridge hike",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "nature",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "mountain-hut-night",
+      "title": "Mountain hut night",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "activities",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "waterfall-gorge-trail",
+      "title": "Waterfall gorge trail",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "nature",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "stargazing-meadow",
+      "title": "Stargazing meadow",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "nature",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "herders-supper",
+      "title": "Herders supper",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "food",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "cable-car-to-the-pass",
+      "title": "Cable car to the pass",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "activities",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "glass-lake-swim",
+      "title": "Glass lake swim",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "nature",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    },
+    {
+      "id": "village-bakery-morning",
+      "title": "Village bakery morning",
+      "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
+      "category": "food",
+      "region": "Highmoor",
+      "tags": [],
+      "facts": {
+        "durationHours": 2
+      },
+      "sources": [],
+      "verification": "unchecked",
+      "lastChecked": null,
+      "image": null,
+      "provenance": "research"
+    }
   ]
- },
- "planningNotes": "Dates and route are open.",
- "sample": [
-  "harbour-market-breakfast",
-  "old-lighthouse-climb",
-  "maritime-museum",
-  "sunset-ferry-loop",
-  "seawall-cycle-ride",
-  "fish-soup-at-the-quay",
-  "wool-and-net-workshop",
-  "tide-pool-walk",
-  "hillside-vineyard-visit",
-  "stone-bridge-quarter",
-  "railway-museum",
-  "forest-canopy-path",
-  "saturday-craft-market",
-  "cheese-cellar-tasting",
-  "river-kayak-afternoon",
-  "castle-ruin-picnic",
-  "summit-ridge-hike",
-  "mountain-hut-night",
-  "waterfall-gorge-trail",
-  "stargazing-meadow",
-  "herders-supper",
-  "cable-car-to-the-pass",
-  "glass-lake-swim",
-  "village-bakery-morning"
- ],
- "ideas": [
-  {
-   "id": "harbour-market-breakfast",
-   "title": "Harbour market breakfast",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "food",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "old-lighthouse-climb",
-   "title": "Old lighthouse climb",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "places",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "maritime-museum",
-   "title": "Maritime museum",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "culture",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "sunset-ferry-loop",
-   "title": "Sunset ferry loop",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "activities",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "seawall-cycle-ride",
-   "title": "Seawall cycle ride",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "activities",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "fish-soup-at-the-quay",
-   "title": "Fish soup at the quay",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "food",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "wool-and-net-workshop",
-   "title": "Wool and net workshop",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "shopping",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "tide-pool-walk",
-   "title": "Tide pool walk",
-   "summary": "A made-up outing near Northport, here so every screen has something to show.",
-   "category": "nature",
-   "region": "Northport",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "hillside-vineyard-visit",
-   "title": "Hillside vineyard visit",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "food",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "stone-bridge-quarter",
-   "title": "Stone bridge quarter",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "places",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "railway-museum",
-   "title": "Railway museum",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "culture",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "forest-canopy-path",
-   "title": "Forest canopy path",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "nature",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "saturday-craft-market",
-   "title": "Saturday craft market",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "shopping",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "cheese-cellar-tasting",
-   "title": "Cheese cellar tasting",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "food",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "river-kayak-afternoon",
-   "title": "River kayak afternoon",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "activities",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "castle-ruin-picnic",
-   "title": "Castle ruin picnic",
-   "summary": "A made-up outing near Eastvale, here so every screen has something to show.",
-   "category": "places",
-   "region": "Eastvale",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "summit-ridge-hike",
-   "title": "Summit ridge hike",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "nature",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "mountain-hut-night",
-   "title": "Mountain hut night",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "activities",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "waterfall-gorge-trail",
-   "title": "Waterfall gorge trail",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "nature",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "stargazing-meadow",
-   "title": "Stargazing meadow",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "nature",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "herders-supper",
-   "title": "Herders supper",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "food",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "cable-car-to-the-pass",
-   "title": "Cable car to the pass",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "activities",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "glass-lake-swim",
-   "title": "Glass lake swim",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "nature",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  },
-  {
-   "id": "village-bakery-morning",
-   "title": "Village bakery morning",
-   "summary": "A made-up outing near Highmoor, here so every screen has something to show.",
-   "category": "food",
-   "region": "Highmoor",
-   "tags": [],
-   "facts": {
-    "durationHours": 2
-   },
-   "sources": [],
-   "verification": "unchecked",
-   "lastChecked": null,
-   "image": null,
-   "provenance": "research"
-  }
- ]
 }

@@ -67,13 +67,23 @@ function PopPanel({ fit, close, children }: { fit: (el: HTMLDivElement | null) =
     const { offsetWidth: w, offsetHeight: h } = el;
     const below = button.bottom + 6 + h <= innerHeight - 8;
     Object.assign(el.style, {
-      position: 'fixed', right: 'auto', bottom: 'auto',
+      position: 'fixed',
+      right: 'auto',
+      bottom: 'auto',
       left: `${Math.max(8, Math.min(button.left, document.documentElement.clientWidth - 8 - w))}px`,
       top: `${below ? button.bottom + 6 : Math.max(8, button.top - 6 - h)}px`,
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="pop-panel" ref={ref} onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) close(); }}>{children}</div>
+    <div
+      className="pop-panel"
+      ref={ref}
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('a, button')) close();
+      }}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -84,7 +94,14 @@ function MenuSheet({ label, close, children }: { label: string; close: () => voi
   return createPortal(
     <div className="menu-host" onClick={own} onPointerDown={own} onPointerUp={own} onKeyDown={own} {...{ onCancel: own }}>
       <Modal label={label} onClose={close}>
-        <div className="menu-sheet" onClick={(e) => { if ((e.target as HTMLElement).closest('a, button')) close(); }}>{children}</div>
+        <div
+          className="menu-sheet"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('a, button')) close();
+          }}
+        >
+          {children}
+        </div>
       </Modal>
     </div>,
     document.body,
@@ -114,18 +131,38 @@ export function Popover({ button, label, className = '', children }: { button: R
   useEffect(() => {
     // A sheet closes itself, the way every sheet does.
     if (!open || phone()) return;
-    const press = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); ref.current?.querySelector('button')?.focus(); } };
+    const press = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        ref.current?.querySelector('button')?.focus();
+      }
+    };
     addEventListener('pointerdown', press);
     addEventListener('keydown', key);
-    return () => { removeEventListener('pointerdown', press); removeEventListener('keydown', key); };
+    return () => {
+      removeEventListener('pointerdown', press);
+      removeEventListener('keydown', key);
+    };
   }, [open]);
   return (
     <div className={`pop ${className}`} ref={ref}>
-      <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>{button}</button>
-      {open && (phone()
-        ? <MenuSheet label={label ?? 'Menu'} close={shut}>{children}</MenuSheet>
-        : <PopPanel fit={fit} close={shut}>{children}</PopPanel>)}
+      <button type="button" className="pop-button" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>
+        {button}
+      </button>
+      {open &&
+        (phone() ? (
+          <MenuSheet label={label ?? 'Menu'} close={shut}>
+            {children}
+          </MenuSheet>
+        ) : (
+          <PopPanel fit={fit} close={shut}>
+            {children}
+          </PopPanel>
+        ))}
     </div>
   );
 }
@@ -151,8 +188,19 @@ export function initials(id: string, names: Record<string, string>) {
 }
 
 /** One seat per traveller, always in the same order, so gaps are as visible as votes. */
-export function Seats({ ids, names, people, state, label, wrap }: {
-  ids: string[]; names: Record<string, string>; people: Record<string, { photo?: string }>; state: (id: string) => string | null; label: Record<string, string>;
+export function Seats({
+  ids,
+  names,
+  people,
+  state,
+  label,
+  wrap,
+}: {
+  ids: string[];
+  names: Record<string, string>;
+  people: Record<string, { photo?: string }>;
+  state: (id: string) => string | null;
+  label: Record<string, string>;
   /** Makes each seat open something. Leave out inside links. */
   wrap?: (id: string, seat: ReactNode, text: string) => ReactNode;
 }) {
@@ -164,7 +212,18 @@ export function Seats({ ids, names, people, state, label, wrap }: {
         // Their picture where they have one, ringed in the colour of their answer; otherwise their initials.
         const photo = people[id]?.photo;
         const face = photo ? <Avatar name={names[id]} photo={photo} /> : <span aria-hidden="true">{initials(id, names)}</span>;
-        return <li key={id} className={`seat ${s ?? ''}`} title={wrap ? undefined : text}>{wrap ? wrap(id, face, text) : <>{face}<span className="sr">{text}</span></>}</li>;
+        return (
+          <li key={id} className={`seat ${s ?? ''}`} title={wrap ? undefined : text}>
+            {wrap ? (
+              wrap(id, face, text)
+            ) : (
+              <>
+                {face}
+                <span className="sr">{text}</span>
+              </>
+            )}
+          </li>
+        );
       })}
     </ul>
   );
@@ -172,8 +231,7 @@ export function Seats({ ids, names, people, state, label, wrap }: {
 
 export const CHOICE_LABEL: Record<Choice, string> = { yes: 'Yes', must: 'Must-do', no: 'No', skip: 'Skip' };
 /** Which answer a dragged card is heading for, once it has moved `far` enough. */
-export const swipeChoice = (x: number, y: number, far: number): 'yes' | 'no' | 'must' | null =>
-  y < -far && Math.abs(x) < Math.abs(y) ? 'must' : x > far ? 'yes' : x < -far ? 'no' : null;
+export const swipeChoice = (x: number, y: number, far: number): 'yes' | 'no' | 'must' | null => (y < -far && Math.abs(x) < Math.abs(y) ? 'must' : x > far ? 'yes' : x < -far ? 'no' : null);
 
 const STAMP_ICON = { yes: 'check', must: 'star', no: 'x', skip: 'skip' } as const;
 
@@ -181,15 +239,14 @@ const STAMP_ICON = { yes: 'check', must: 'star', no: 'x', skip: 'skip' } as cons
 export function Stamp({ choice, strength = 1, text }: { choice: Choice; strength?: number; text?: string }) {
   return (
     <span className={`stamp ${choice}`} style={{ opacity: Math.min(1, strength * 1.6), scale: `${0.7 + 0.3 * strength}` }} aria-hidden="true">
-      <Icon name={STAMP_ICON[choice]} size={40} />{text ?? CHOICE_LABEL[choice]}
+      <Icon name={STAMP_ICON[choice]} size={40} />
+      {text ?? CHOICE_LABEL[choice]}
     </span>
   );
 }
 
 /** A real photo where one is licensed; otherwise a plainly drawn placeholder that claims to be nothing else. */
-export function Art({ idea, children, className = '', credit = true }: {
-  idea: Pick<IdeaContent, 'image' | 'title' | 'category'>; children?: ReactNode; className?: string; credit?: boolean;
-}) {
+export function Art({ idea, children, className = '', credit = true }: { idea: Pick<IdeaContent, 'image' | 'title' | 'category'>; children?: ReactNode; className?: string; credit?: boolean }) {
   const h = hash(idea.title);
   const hue = { food: 14, shopping: 320, nature: 160, culture: 245, places: 215, activities: 280, other: 35 }[idea.category];
   const src = safeUrl(idea.image?.url);
@@ -203,10 +260,27 @@ export function Art({ idea, children, className = '', credit = true }: {
         <path d={`M0 ${70 + (h % 9)}Q25 ${46 + ((h >> 3) % 16)} 50 ${68}T100 ${60 + ((h >> 6) % 14)}V100H0z`} fill={`hsl(${hue} 42% 58%)`} />
         <path d={`M0 84Q30 ${68 + ((h >> 9) % 12)} 62 85T100 82V100H0z`} fill={`hsl(${hue} 45% 34%)`} />
       </svg>
-      {src && <img src={src} alt={idea.image!.illustrative ? 'Illustrative image' : idea.title} loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }} />}
-      {credit && text && (page
-        ? <a className="credit" href={page} target="_blank" rel="noreferrer">{text}</a>
-        : <span className="credit">{text}</span>)}
+      {src && (
+        <img
+          src={src}
+          alt={idea.image!.illustrative ? 'Illustrative image' : idea.title}
+          loading="lazy"
+          draggable={false}
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            e.currentTarget.hidden = true;
+          }}
+        />
+      )}
+      {credit &&
+        text &&
+        (page ? (
+          <a className="credit" href={page} target="_blank" rel="noreferrer">
+            {text}
+          </a>
+        ) : (
+          <span className="credit">{text}</span>
+        ))}
       {children}
     </div>
   );
@@ -216,25 +290,39 @@ export function Art({ idea, children, className = '', credit = true }: {
 export function FactBlocks({ idea, max }: { idea: IdeaContent; max?: number }) {
   const f = idea.facts;
   const pick = (k: keyof typeof FACT_CHOICES) => (f[k] ? (FACT_CHOICES[k] as Record<string, string>)[f[k]] : null);
-  const blocks = ([
-    ['price', `${f.priceBasis && f.priceMax !== 0 ? `Per ${f.priceBasis}` : 'Cost'}${idea.verification === 'estimate' ? ', about' : ''}`, priceLabel({ ...f, priceBasis: undefined })?.replace(/^EUR /, '¥')],
-    ['clock', 'Time', f.durationHours ? `About ${f.durationHours < 1 ? `${Math.round(f.durationHours * 60)} min` : `${f.durationHours} h`}` : null],
-    ['ticket', 'Booking', f.booking === 'required' ? 'Book ahead' : f.booking === 'recommended' ? 'Advised' : null],
-    ['sun', 'Best time', pick('bestTime')],
-    ['pin', 'Station', f.station],
-    ['clock', 'Open', f.openingHours],
-    ['ticket', 'Book by', f.bookAhead],
-    ['bolt', 'Effort', pick('effort')],
-    ['price', 'Paying', pick('payment')],
-    ['calendar', 'Season', f.season],
-    ['check', 'Access', f.accessibility],
-    ['people', 'Group', f.groupSize],
-    ['star', 'Good to know', f.tip],
-  ] as [IconName, string, string | null | undefined][]).filter((b) => b[2]).slice(0, max);
+  const blocks = (
+    [
+      [
+        'price',
+        `${f.priceBasis && f.priceMax !== 0 ? `Per ${f.priceBasis}` : 'Cost'}${idea.verification === 'estimate' ? ', about' : ''}`,
+        priceLabel({ ...f, priceBasis: undefined })?.replace(/^EUR /, '¥'),
+      ],
+      ['clock', 'Time', f.durationHours ? `About ${f.durationHours < 1 ? `${Math.round(f.durationHours * 60)} min` : `${f.durationHours} h`}` : null],
+      ['ticket', 'Booking', f.booking === 'required' ? 'Book ahead' : f.booking === 'recommended' ? 'Advised' : null],
+      ['sun', 'Best time', pick('bestTime')],
+      ['pin', 'Station', f.station],
+      ['clock', 'Open', f.openingHours],
+      ['ticket', 'Book by', f.bookAhead],
+      ['bolt', 'Effort', pick('effort')],
+      ['price', 'Paying', pick('payment')],
+      ['calendar', 'Season', f.season],
+      ['check', 'Access', f.accessibility],
+      ['people', 'Group', f.groupSize],
+      ['star', 'Good to know', f.tip],
+    ] as [IconName, string, string | null | undefined][]
+  )
+    .filter((b) => b[2])
+    .slice(0, max);
   if (!blocks.length) return null;
   return (
     <dl className="facts">
-      {blocks.map(([icon, label, value]) => <div key={label}><Icon name={icon} size={18} /><dt>{label}</dt><dd>{value}</dd></div>)}
+      {blocks.map(([icon, label, value]) => (
+        <div key={label}>
+          <Icon name={icon} size={18} />
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -246,7 +334,12 @@ export function SourceLinks({ idea }: { idea: IdeaContent }) {
   if (!links.length) return <p className="small soft">No source link yet.</p>;
   return (
     <div className="sources">
-      {links.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer noopener"><Icon name="out" size={18} /><span>{host(u)}</span></a>)}
+      {links.map((u) => (
+        <a key={u} href={u} target="_blank" rel="noreferrer noopener">
+          <Icon name="out" size={18} />
+          <span>{host(u)}</span>
+        </a>
+      ))}
     </div>
   );
 }
@@ -263,7 +356,10 @@ export function download(name: string, type: string, body: string) {
 export function AnswerBar({ value, onPick }: { value?: Choice; onPick: (c: Choice) => void }) {
   const key = (c: Choice, icon: IconName, label: string, size: number) => (
     <button type="button" className={c} aria-pressed={value === c} onClick={() => onPick(c)}>
-      <span className="disc"><Icon name={icon} size={size} /></span>{label}
+      <span className="disc">
+        <Icon name={icon} size={size} />
+      </span>
+      {label}
     </button>
   );
   return (
@@ -295,17 +391,35 @@ export function Modal({ label, onClose, footer, focus, children }: { label: stri
   // A drag that starts inside, say selecting text, must not close it when it ends on the backdrop.
   const outside = useRef(false);
   return (
-    <dialog ref={ref} className="modal" aria-label={label} tabIndex={-1}
-      onPointerDown={(e) => { outside.current = e.target === e.currentTarget; }}
+    <dialog
+      ref={ref}
+      className="modal"
+      aria-label={label}
+      tabIndex={-1}
+      onPointerDown={(e) => {
+        outside.current = e.target === e.currentTarget;
+      }}
       // Stops Escape and the phone's back gesture as well.
       {...(onClose ? {} : { closedby: 'none' })}
-      onCancel={(e) => { e.preventDefault(); onClose?.(); }}
-      onClick={(e) => { if (outside.current && e.target === e.currentTarget) onClose?.(); }}>
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose?.();
+      }}
+      onClick={(e) => {
+        if (outside.current && e.target === e.currentTarget) onClose?.();
+      }}
+    >
       <div className="modal-box" ref={box} data-title={label}>
-        {onClose && <>
-          <div className="modal-grab" aria-hidden="true"><i /></div>
-          <button type="button" className="icon-btn modal-close" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
-        </>}
+        {onClose && (
+          <>
+            <div className="modal-grab" aria-hidden="true">
+              <i />
+            </div>
+            <button type="button" className="icon-btn modal-close" aria-label="Close" onClick={onClose}>
+              <Icon name="x" size={20} />
+            </button>
+          </>
+        )}
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
@@ -315,7 +429,9 @@ export function Modal({ label, onClose, footer, focus, children }: { label: stri
 
 /** Grows into place and folds away again, so nothing ever jumps. */
 export const Unfold = ({ open, children }: { open: boolean; children: ReactNode }) => (
-  <div className={`unfold ${open ? 'open' : ''}`} inert={!open}><div>{children}</div></div>
+  <div className={`unfold ${open ? 'open' : ''}`} inert={!open}>
+    <div>{children}</div>
+  </div>
 );
 
 /** A long text cut short, which grows to its full height and back. */
@@ -329,5 +445,9 @@ export function Clip({ open, children }: { open: boolean; children: ReactNode })
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  return <div className={`clip ${open ? 'open' : ''}`}><div ref={inner}>{children}</div></div>;
+  return (
+    <div className={`clip ${open ? 'open' : ''}`}>
+      <div ref={inner}>{children}</div>
+    </div>
+  );
 }

@@ -11,8 +11,9 @@ const INSTALL = 20_000;
 async function arriving(): Promise<() => Promise<number>> {
   // The new worker's own list of files; what is not stored yet is what it has to fetch.
   const script = await (await fetch('/sw.js', { cache: 'no-store' })).text();
-  const wanted = [...script.matchAll(/url:"([^"]+)",revision:(null|"[^"]*")/g)]
-    .map(([, url, revision]) => new URL(revision === 'null' ? url : `${url}?__WB_REVISION__=${revision.slice(1, -1)}`, location.origin + '/').href);
+  const wanted = [...script.matchAll(/url:"([^"]+)",revision:(null|"[^"]*")/g)].map(
+    ([, url, revision]) => new URL(revision === 'null' ? url : `${url}?__WB_REVISION__=${revision.slice(1, -1)}`, location.origin + '/').href,
+  );
   const missing = async () => {
     const names = (await caches.keys()).filter((n) => n.includes('precache'));
     const stored = new Set((await Promise.all(names.map(async (n) => (await (await caches.open(n)).keys()).map((r) => r.url)))).flat());
@@ -27,7 +28,8 @@ const PACE = 70;
 
 /** Fills the ring from nothing while the update installs, then reloads into it. Returns only if that will not happen. */
 async function install(splash: HTMLElement, { registration, old }: Update) {
-  let shown = 0, target = 0;
+  let shown = 0,
+    target = 0;
   const draw = () => {
     splash.style.setProperty('--done', shown.toFixed(2));
     splash.classList.toggle('empty', shown < 0.5);
@@ -48,9 +50,7 @@ async function install(splash: HTMLElement, { registration, old }: Update) {
     // It waits to be told; at launch there is nothing to interrupt.
     if (next?.state === 'installed') takeOver(next);
     // Fetching is nearly all of it; taking over is the rest. A slow file never looks like a standstill.
-    const real = !next && active?.state === 'activated' ? 100
-      : next?.state === 'installing' ? 90 * (part ? await part().catch(() => 0) : 0)
-      : 94;
+    const real = !next && active?.state === 'activated' ? 100 : next?.state === 'installing' ? 90 * (part ? await part().catch(() => 0) : 0) : 94;
     target = Math.max(target, real, Math.min(85, (now - began) / 250));
     // Quick while far behind, easing as it closes in.
     const seconds = Math.min(0.1, (now - last) / 1000);
@@ -72,7 +72,10 @@ async function install(splash: HTMLElement, { registration, old }: Update) {
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /** A newer version on its way: where it is registered, and the worker it replaces. */
-interface Update { registration: ServiceWorkerRegistration; old: ServiceWorker }
+interface Update {
+  registration: ServiceWorkerRegistration;
+  old: ServiceWorker;
+}
 
 /** The update waiting to be taken, if there is one. A first visit has nothing to update. */
 async function newer(): Promise<Update | null> {

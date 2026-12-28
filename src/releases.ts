@@ -3,19 +3,18 @@
 // a fix release may have one. An entry stays hidden until its version is the one running.
 import type { IconName } from './ui/bits.tsx';
 
-export interface Release { version: string; items: { icon: IconName; title: string; text: string }[] }
+export interface Release {
+  version: string;
+  items: { icon: IconName; title: string; text: string }[];
+}
 
 export const RELEASES: Release[] = [
   {
     version: '1.2.0',
-    items: [
-      { icon: 'sun', title: 'Choose a theme', text: 'Automatic, Light, Dark, Retro or Pixel art. Open the menu under your picture and tap Theme. Each device keeps its own.' },
-    ],
+    items: [{ icon: 'sun', title: 'Choose a theme', text: 'Automatic, Light, Dark, Retro or Pixel art. Open the menu under your picture and tap Theme. Each device keeps its own.' }],
   },
   {
     version: '1.1.0',
-    items: [
-      { icon: 'star', title: 'See what’s new', text: 'After a bigger update, this sheet shows you what changed.' },
-    ],
+    items: [{ icon: 'star', title: 'See what’s new', text: 'After a bigger update, this sheet shows you what changed.' }],
   },
 ];

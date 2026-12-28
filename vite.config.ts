@@ -7,7 +7,11 @@ import pkg from './package.json' with { type: 'json' };
 
 // The release number, the day of the build and the commit it was built from.
 const commit = () => {
-  try { return execSync('git rev-parse --short HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; }
+  try {
+    return execSync('git rev-parse --short HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
 };
 const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Zurich' });
 const version = `${pkg.version} (${[day, commit()].filter(Boolean).join(', ')})`;
@@ -31,11 +35,19 @@ export default defineConfig(({ mode }) => {
         registerType: 'prompt',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
-          id: '/', name: 'Trip Journal', short_name: 'Trips', lang: 'en', categories: ['travel'], description: 'A private journal for planning a group holiday.',
+          id: '/',
+          name: 'Trip Journal',
+          short_name: 'Trips',
+          lang: 'en',
+          categories: ['travel'],
+          description: 'A private journal for planning a group holiday.',
           related_applications: sites.map((site) => ({ platform: 'webapp', url: `${site}/manifest.webmanifest` })),
           // Installed on Android, theme_color paints the system's bottom bar on every screen: the page cannot change it.
           // The status bar follows the page's own theme-color tag, and background_color matches the splash.
-          display: 'standalone', start_url: '/', background_color: '#fbe9e1', theme_color: '#232a5c',
+          display: 'standalone',
+          start_url: '/',
+          background_color: '#fbe9e1',
+          theme_color: '#232a5c',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -49,22 +61,28 @@ export default defineConfig(({ mode }) => {
           // Photos are fetched with CORS: an opaque copy would be counted as megabytes each against the storage quota.
           // A theme's own typefaces are kept once a device uses that theme; everyone else is spared the download.
           globIgnores: ['**/{dotgothic16,jersey,open-sans}*'],
-          runtimeCaching: [{
-            urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === 'font',
-            handler: 'CacheFirst',
-            options: { cacheName: 'theme-fonts', expiration: { maxEntries: 30 }, cacheableResponse: { statuses: [200] } },
-          }, {
-            urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'photos', fetchOptions: { mode: 'cors', credentials: 'omit' },
-              expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 90, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] },
+          runtimeCaching: [
+            {
+              urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === 'font',
+              handler: 'CacheFirst',
+              options: { cacheName: 'theme-fonts', expiration: { maxEntries: 30 }, cacheableResponse: { statuses: [200] } },
             },
-          }, {
-            urlPattern: ({ request }) => request.destination === 'image',
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'other-images', expiration: { maxEntries: 30, purgeOnQuotaError: true } },
-          }],
+            {
+              urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'photos',
+                fetchOptions: { mode: 'cors', credentials: 'omit' },
+                expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 90, purgeOnQuotaError: true },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
+              urlPattern: ({ request }) => request.destination === 'image',
+              handler: 'StaleWhileRevalidate',
+              options: { cacheName: 'other-images', expiration: { maxEntries: 30, purgeOnQuotaError: true } },
+            },
+          ],
         },
       }),
     ],

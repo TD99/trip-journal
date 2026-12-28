@@ -19,4 +19,11 @@ navigator.storage?.persist?.().catch(() => {});
 listenForTaps();
 setUpNative();
 await startTheme();
-createRoot(document.getElementById('root')!).render(<StrictMode><Backdrop /><App /><Petals /><ScrollRail /></StrictMode>);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Backdrop />
+    <App />
+    <Petals />
+    <ScrollRail />
+  </StrictMode>,
+);

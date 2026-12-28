@@ -10,7 +10,8 @@ export function Fab({ label, icon = 'plus', onClick }: { label: string; icon?: '
     <Afloat when="(max-width: 899px)">
       {(floating) => (
         <button type="button" className={floating ? 'fab' : 'btn solid small'} aria-label={label} title={label} onClick={onClick}>
-          <Icon name={icon} size={floating ? 24 : 18} />{!floating && label}
+          <Icon name={icon} size={floating ? 24 : 18} />
+          {!floating && label}
         </button>
       )}
     </Afloat>

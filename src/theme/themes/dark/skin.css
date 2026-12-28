@@ -1,11 +1,38 @@
 /* Dark needs little beyond its tokens: outlines where the light theme relies on shadow, and photos turned down a touch. */
 :root[data-theme='dark'] {
-  .folks li, .option, .detail-group, .rich { border-color: #ffffff14; }
-  .gantt li .track::before { background: #ffffff0d; }
-  .top.scrolled, .page-head.stick.scrolled { box-shadow: 0 1px 0 #ffffff14; }
-  .swipe, .modal-box, .morph-box, .answer { outline: 1px solid #ffffff12; outline-offset: -1px; }
-  .seat:not(.yes, .must, .no, .maybe, .skip) { background: var(--sunken); }
-  .cover, .art > img { filter: brightness(0.92); }
-  .btn.solid:hover:not(:disabled), .ask-yes:hover:not(:disabled) { filter: brightness(1.07); }
-  .modal-close, .icon-btn { border-color: #ffffff1f; }
+  .folks li,
+  .option,
+  .detail-group,
+  .rich {
+    border-color: #ffffff14;
+  }
+  .gantt li .track::before {
+    background: #ffffff0d;
+  }
+  .top.scrolled,
+  .page-head.stick.scrolled {
+    box-shadow: 0 1px 0 #ffffff14;
+  }
+  .swipe,
+  .modal-box,
+  .morph-box,
+  .answer {
+    outline: 1px solid #ffffff12;
+    outline-offset: -1px;
+  }
+  .seat:not(.yes, .must, .no, .maybe, .skip) {
+    background: var(--sunken);
+  }
+  .cover,
+  .art > img {
+    filter: brightness(0.92);
+  }
+  .btn.solid:hover:not(:disabled),
+  .ask-yes:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+  .modal-close,
+  .icon-btn {
+    border-color: #ffffff1f;
+  }
 }

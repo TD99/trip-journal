@@ -31,7 +31,10 @@ export function useAutosave(stored: string, write: (text: string, before: string
     // A phone can drop a tab in the background without warning.
     const hidden = () => document.visibilityState === 'hidden' && flush();
     document.addEventListener('visibilitychange', hidden);
-    return () => { document.removeEventListener('visibilitychange', hidden); flush(); };
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      flush();
+    };
   }, [flush]);
   return { text, setText, saved, flush };
 }

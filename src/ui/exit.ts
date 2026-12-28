@@ -22,7 +22,11 @@ export function useExit(ref: RefObject<HTMLElement | null>) {
         // Another window still open sits in the top layer and would cover the copy, so it goes there too.
         const over = copy instanceof HTMLDialogElement && document.querySelector('dialog:modal');
         const layer = over ? Object.assign(document.createElement('div'), { className: 'ghost-layer', popover: 'manual' }) : null;
-        if (layer) { layer.appendChild(copy); document.body.appendChild(layer); layer.showPopover(); } else parent.appendChild(copy);
+        if (layer) {
+          layer.appendChild(copy);
+          document.body.appendChild(layer);
+          layer.showPopover();
+        } else parent.appendChild(copy);
         const body = copy.querySelector('.modal-body');
         if (body) body.scrollTop = scrolled;
         setTimeout(() => (layer ?? copy).remove(), 200);

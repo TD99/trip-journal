@@ -18,10 +18,17 @@ export const mix = (a: string, b: string, share: number) => {
 };
 
 /** The colour let through: `opacity` from 0 to 1. */
-export const fade = (colour: string, opacity: number) => hex(parse(colour)) + Math.round(opacity * 255).toString(16).padStart(2, '0');
+export const fade = (colour: string, opacity: number) =>
+  hex(parse(colour)) +
+  Math.round(opacity * 255)
+    .toString(16)
+    .padStart(2, '0');
 
 const luminance = (colour: string) => {
-  const [r, g, b] = parse(colour).map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const [r, g, b] = parse(colour).map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 

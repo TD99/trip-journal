@@ -16,9 +16,7 @@ const isOn = (command: string) => (command === 'formatBlock' ? document.queryCom
  * Type and format in place; what comes out is Markdown, as before.
  * `execCommand` is marked old, but every browser still does it and it keeps undo working.
  */
-export function RichEditor({ label, initial, max, onChange, onBlur }: {
-  label: string; initial: string; max: number; onChange: (markdown: string) => void; onBlur?: () => void;
-}) {
+export function RichEditor({ label, initial, max, onChange, onBlur }: { label: string; initial: string; max: number; onChange: (markdown: string) => void; onBlur?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const source = useRef<HTMLDivElement>(null);
   const [first] = useState(initial);
@@ -58,15 +56,35 @@ export function RichEditor({ label, initial, max, onChange, onBlur }: {
         <div className="rich-bar" role="toolbar" aria-label="Formatting">
           {TOOLS.map((t) => (
             // Keeping the press from moving focus keeps the selection it applies to.
-            <button key={t.command} type="button" aria-label={t.label} title={t.label} aria-pressed={on.includes(t.command)} onPointerDown={(e) => e.preventDefault()} onClick={() => run(t.command)}>{t.face}</button>
+            <button key={t.command} type="button" aria-label={t.label} title={t.label} aria-pressed={on.includes(t.command)} onPointerDown={(e) => e.preventDefault()} onClick={() => run(t.command)}>
+              {t.face}
+            </button>
           ))}
         </div>
-        <div ref={box} className="rich-text md" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label}
-          onInput={changed} onBlur={onBlur}
-          onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); }} />
+        <div
+          ref={box}
+          className="rich-text md"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-label={label}
+          onInput={changed}
+          onBlur={onBlur}
+          onPaste={(e) => {
+            e.preventDefault();
+            document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+          }}
+        />
       </div>
-      {full && <p className="notice bad" role="alert">Too long to save. Shorten it a little.</p>}
-      <div ref={source} hidden><Markdown text={first} /></div>
+      {full && (
+        <p className="notice bad" role="alert">
+          Too long to save. Shorten it a little.
+        </p>
+      )}
+      <div ref={source} hidden>
+        <Markdown text={first} />
+      </div>
     </>
   );
 }

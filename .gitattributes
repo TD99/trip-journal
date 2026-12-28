@@ -1,2 +1,5 @@
 .githooks/* text eol=lf
 *.sh text eol=lf
+
+# One line ending everywhere, so the format check agrees on every machine.
+* text=auto eol=lf

@@ -7,13 +7,25 @@ import './picker.css';
 // The menu that opens the picker is gone by the time it shows, so whether it is open is kept out here.
 let open = false;
 const listeners = new Set<() => void>();
-const show = (next: boolean) => { open = next; listeners.forEach((l) => l()); };
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const show = (next: boolean) => {
+  open = next;
+  listeners.forEach((l) => l());
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 
 /** The row in the account menu. */
 export function ThemeSetting() {
   const { choice, theme } = useTheme();
-  return <button type="button" className="pop-item theme-setting" onClick={() => show(true)}>Theme<span>{choice === AUTO ? 'Automatic' : theme.name}</span></button>;
+  return (
+    <button type="button" className="pop-item theme-setting" onClick={() => show(true)}>
+      Theme<span>{choice === AUTO ? 'Automatic' : theme.name}</span>
+    </button>
+  );
 }
 
 /** One line each, like any other menu. A theme is put on at once, so the page behind is the preview. */
@@ -22,7 +34,8 @@ export function ThemePicker() {
   if (!useSyncExternalStore(subscribe, () => open)) return null;
   const row = (id: string, name: string, dot: string) => (
     <button key={id} type="button" aria-pressed={choice === id} className="pop-item theme-row" onClick={() => chooseTheme(id)}>
-      <i style={{ background: dot }} aria-hidden="true" />{name}
+      <i style={{ background: dot }} aria-hidden="true" />
+      {name}
       {choice === id && <Icon name="check" size={18} />}
     </button>
   );

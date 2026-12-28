@@ -5,7 +5,10 @@ import { createPortal } from 'react-dom';
 export const BarSlot = createContext<HTMLElement | null>(null);
 
 const narrow = matchMedia('(max-width: 899px)');
-const watch = (on: () => void) => { narrow.addEventListener('change', on); return () => narrow.removeEventListener('change', on); };
+const watch = (on: () => void) => {
+  narrow.addEventListener('change', on);
+  return () => narrow.removeEventListener('change', on);
+};
 
 /**
  * A page's title and the tools for the whole page. Phones and tablets have them
