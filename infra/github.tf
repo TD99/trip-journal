@@ -19,7 +19,7 @@ locals {
   ]
 
   # The checks of ci.yml, by job name.
-  required_checks = ["Commit message", "Types, tests and build", "Database rules", "Format", "Infrastructure plan"]
+  required_checks = ["Commit message", "Types, tests and build", "Database rules", "Format", "Dependency review", "Infrastructure plan"]
 }
 
 resource "github_repository" "this" {
@@ -28,7 +28,7 @@ resource "github_repository" "this" {
   visibility                  = "public"
   has_issues                  = true
   has_projects                = false
-  has_wiki                    = false
+  has_wiki                    = true # its first page can only be made on the site
   has_discussions             = false
   allow_auto_merge            = false
   allow_squash_merge          = true
@@ -141,9 +141,13 @@ resource "github_workflow_repository_permissions" "this" {
   can_approve_pull_request_reviews = true
 }
 
+# A release is deployed only after the owner presses Approve on the run.
 resource "github_repository_environment" "production" {
   repository  = github_repository.this.name
   environment = "application"
+  reviewers {
+    users = [data.github_user.owner.id]
+  }
   deployment_branch_policy {
     protected_branches     = false
     custom_branch_policies = true
