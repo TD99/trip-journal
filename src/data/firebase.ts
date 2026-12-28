@@ -7,7 +7,7 @@ import {
   clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore,
   memoryLocalCache, persistentLocalCache, persistentMultipleTabManager, persistentSingleTabManager, terminate, waitForPendingWrites, disableNetwork, enableNetwork,
 } from 'firebase/firestore';
-import { followLeftOver, forgetWaiting } from './sync.ts';
+import { followLeftOver, forgetWaiting, notify } from './sync.ts';
 import { ask } from './ask.ts';
 
 const env = import.meta.env;
@@ -50,6 +50,12 @@ export function loadWithoutSaved() {
 // The copy that would not open is thrown away, so the next start builds a fresh one. Not while
 // it may still hold changes that never reached the server.
 if (withoutSaved && (localStorage.getItem('waiting') ?? '[]') === '[]') indexedDB.deleteDatabase(`firestore/[DEFAULT]/${app.options.projectId}/main`);
+// A sign-out that could not remove the copy leaves it to the next start, before anything opens it.
+const FORGET_SAVED = 'forget-saved-data';
+if (localStorage.getItem(FORGET_SAVED)) {
+  indexedDB.deleteDatabase(`firestore/[DEFAULT]/${app.options.projectId}/main`);
+  localStorage.removeItem(FORGET_SAVED);
+}
 
 // Shared between tabs, one of them talks to the server for all, and the rest wait on it. A phone
 // freezes what is out of sight, so there the newest window takes the copy over instead.
@@ -108,20 +114,33 @@ export async function clearStorage() {
   location.reload();
 }
 
+/** Whether it finished well in time. A phone's storage can leave a request unanswered for good. */
+const within = (step: Promise<unknown>, ms: number) => Promise.race([
+  step.then(() => true, () => false),
+  new Promise<boolean>((r) => setTimeout(() => r(false), ms)),
+]);
+
+let leaving = false;
 export async function signOut() {
+  if (leaving) return;
+  leaving = true;
+  notify('Signing out…');
   // Clearing the cache would discard votes still waiting to be sent, so ask first.
-  const sent = await Promise.race([
-    waitForPendingWrites(db).then(() => true),
-    new Promise<boolean>((r) => setTimeout(() => r(false), 2500)),
-  ]);
-  if (!sent && !await ask({ title: 'Sign out and lose changes?', text: 'Some changes have not reached the server yet. Signing out discards them.', yes: 'Sign out', danger: true })) return;
+  const sent = await within(waitForPendingWrites(db), 2500) || (localStorage.getItem('waiting') ?? '[]') === '[]';
+  if (!sent && !await ask({ title: 'Sign out and lose changes?', text: 'Some changes have not reached the server yet. Signing out discards them.', yes: 'Sign out', danger: true })) {
+    leaving = false;
+    return;
+  }
   rememberSignIn(false);
   forgetWaiting();
-  await authSignOut(auth);
+  // Where signing out does not come through, the stored sign-in is removed by hand.
+  if (!await within(authSignOut(auth), 4000)) {
+    indexedDB.deleteDatabase('firebaseLocalStorageDb');
+    for (const store of [localStorage, sessionStorage]) Object.keys(store).filter((k) => k.startsWith('firebase:')).forEach((k) => store.removeItem(k));
+  }
   // Private notes must not stay readable on a shared device.
-  await terminate(db);
-  await clearIndexedDbPersistence(db).catch(() => {});
-  location.assign('/');
+  if (!await within(terminate(db).then(() => clearIndexedDbPersistence(db)), 3000)) localStorage.setItem(FORGET_SAVED, '1');
+  location.replace('/');
 }
 
 /** Drops the connection and makes a new one, so what is waiting goes now rather than after the next back-off. */
