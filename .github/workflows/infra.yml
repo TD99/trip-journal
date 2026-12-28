@@ -31,7 +31,7 @@ jobs:
       TF_VAR_infra_app_client_id: ${{ vars.INFRA_APP_CLIENT_ID }}
       TF_VAR_github_owner: ${{ github.repository_owner }}
       TF_VAR_github_repository: ${{ github.event.repository.name }}
-      TERRASTATE_ADDRESS: ${{ vars.TERRASTATE_ADDRESS }}
+      TERRASTATE_ADDRESS: ${{ secrets.TERRASTATE_ADDRESS }}
       TERRASTATE_ACCESS_USERNAME: ${{ secrets.TERRASTATE_ACCESS_USERNAME }}
       TERRASTATE_ACCESS_PASSWORD: ${{ secrets.TERRASTATE_ACCESS_PASSWORD }}
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}

@@ -255,7 +255,7 @@ What has to be done by hand, once:
 2. **DNS** for a custom domain: the records Firebase Hosting asks for.
 3. **Release app.** So release pull requests run their checks without waiting for approval, [create a GitHub App](https://github.com/settings/apps/new) with repository permissions **Contents**, **Issues** and **Pull requests** (read and write), install it on the repository, put its Client ID in `release_app_client_id` and set the secret `RELEASE_APP_PRIVATE_KEY`.
 4. **Infrastructure app.** A second app with repository permissions **Administration**, **Environments** and **Variables** (read and write) and **Actions** (read only), installed on the repository. Put its Client ID in `infra_app_client_id`.
-5. **Secrets** on the `infrastructure` environment: `TF_STATE_PASSPHRASE`, `INFRA_APP_PRIVATE_KEY`, `TERRASTATE_ACCESS_USERNAME`, `TERRASTATE_ACCESS_PASSWORD`, `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`.
+5. **Secrets** on the `infrastructure` environment: `TF_STATE_PASSPHRASE`, `INFRA_APP_PRIVATE_KEY`, `TERRASTATE_ADDRESS`, `TERRASTATE_ACCESS_USERNAME`, `TERRASTATE_ACCESS_PASSWORD`, `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`.
 
 A brand new project must first exist in Google Cloud, and `serviceusage.googleapis.com` and `cloudresourcemanager.googleapis.com` must be enabled on it.
 

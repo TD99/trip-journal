@@ -4,11 +4,12 @@ import { execFileSync } from 'node:child_process';
 // The names the server and Cloudflare use, handed on under the names OpenTofu reads.
 const need = (name) => process.env[name] || (console.error(`${name} is not set (mise.local.toml, or the secrets on GitHub).`), process.exit(1));
 const address = need('TERRASTATE_ADDRESS');
+// The log is public. The whole address is masked as a secret; an error may still name the server alone.
+if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${new URL(address).host}`);
 Object.assign(process.env, {
   TF_HTTP_ADDRESS: address, TF_HTTP_LOCK_ADDRESS: address, TF_HTTP_UNLOCK_ADDRESS: address,
   TF_HTTP_USERNAME: need('TERRASTATE_ACCESS_USERNAME'), TF_HTTP_PASSWORD: need('TERRASTATE_ACCESS_PASSWORD'),
   TF_VAR_cf_access_client_id: need('CF_ACCESS_CLIENT_ID'), TF_VAR_cf_access_client_secret: need('CF_ACCESS_CLIENT_SECRET'),
-  TF_VAR_terrastate_address: address,
 });
 
 const tofu = (args, stdio = 'inherit') => execFileSync('tofu', ['-chdir=infra', ...args], { encoding: 'utf8', stdio, maxBuffer: 64 * 1024 * 1024 });
