@@ -5,11 +5,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const outdated = JSON.parse(execFileSync('mise', ['outdated', '--bump', '--json'], { encoding: 'utf8' }) || '{}');
 let file = readFileSync('mise.toml', 'utf8');
+/** Text as a pattern that matches exactly that text. */
+const literal = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 for (const [name, { requested, bump }] of Object.entries(outdated)) {
   if (!bump || bump === requested) continue;
   // Only the number changes, so the comment on the line stays.
-  const line = new RegExp(`^("?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"?\\s*=\\s*")${requested.replace(/\./g, '\\.')}(")`, 'm');
+  const line = new RegExp(`^("?${literal(name)}"?\\s*=\\s*")${literal(requested)}(")`, 'm');
   if (!line.test(file)) continue;
   file = file.replace(line, (_, before, after) => `${before}${bump}${after}`);
   console.log(`- \`${name}\` ${requested} → ${bump}`);
