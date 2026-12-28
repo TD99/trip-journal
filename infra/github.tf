@@ -87,7 +87,6 @@ resource "github_actions_repository_permissions" "this" {
 # `main` changes only through a pull request that passed its checks. No approval is asked for,
 # since nobody can approve their own.
 resource "github_repository_ruleset" "main" {
-  count       = local.public ? 1 : 0
   repository  = github_repository.this.name
   name        = "main"
   target      = "branch"
@@ -118,7 +117,6 @@ resource "github_repository_ruleset" "main" {
 
 # A release tag is what gets deployed: once made it stays where it is.
 resource "github_repository_ruleset" "release_tags" {
-  count       = local.public ? 1 : 0
   repository  = github_repository.this.name
   name        = "release tags"
   target      = "tag"
@@ -190,7 +188,6 @@ resource "github_actions_variable" "release_app" {
 
 # Anyone else's pull request needs the owner's approval, as the code owner. The owner may merge without one.
 resource "github_repository_ruleset" "review" {
-  count       = local.public ? 1 : 0
   repository  = github_repository.this.name
   name        = "owner review"
   target      = "branch"
@@ -216,7 +213,6 @@ resource "github_repository_ruleset" "review" {
 
 # What another person's infrastructure plan waits for before it is given any sign-in (infra-plan.yml).
 resource "github_repository_environment" "plan_approval" {
-  count       = local.public ? 1 : 0
   repository  = github_repository.this.name
   environment = "plan-approval"
   reviewers {
