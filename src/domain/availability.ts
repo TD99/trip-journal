@@ -39,9 +39,13 @@ export function memberFit(memberId: string, a: Availability | undefined, days: D
   const r: MemberFit = { memberId, fit: 'unsure', overlap: [], conflicts: [], missing: [], yesDays: 0, maybeDays: 0 };
   for (const d of days) {
     const s = statusOn(a, d);
-    if (s === 'yes') { r.yesDays++; r.overlap.push(d); }
-    else if (s === 'maybe') { r.maybeDays++; r.overlap.push(d); }
-    else if (s === 'no') r.conflicts.push(d);
+    if (s === 'yes') {
+      r.yesDays++;
+      r.overlap.push(d);
+    } else if (s === 'maybe') {
+      r.maybeDays++;
+      r.overlap.push(d);
+    } else if (s === 'no') r.conflicts.push(d);
     else r.missing.push(d);
   }
   if (r.conflicts.length) r.fit = r.overlap.length ? 'partial' : 'away';
@@ -50,7 +54,13 @@ export function memberFit(memberId: string, a: Availability | undefined, days: D
   return r;
 }
 
-export interface DayCount { day: Day; yes: number; maybe: number; no: number; unknown: number }
+export interface DayCount {
+  day: Day;
+  yes: number;
+  maybe: number;
+  no: number;
+  unknown: number;
+}
 
 export function dayCounts(ids: string[], avail: Record<string, Availability>, days: Day[]): DayCount[] {
   return days.map((day) => {

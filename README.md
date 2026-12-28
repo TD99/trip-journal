@@ -6,7 +6,6 @@
 
 **A neat planner for group holidays.**
 
-
 ![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
 ![React](https://img.shields.io/badge/React-087EA4?style=flat-square&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -125,30 +124,31 @@ mise run dev
 The demo trip is the made-up one in `seed/sample.json`. If `seed/sample.local.json` exists, it is used instead. Git ignores it.
 
 Here are some more commands:
-| Command | What it does |
-|:---|:---|
-| `mise run check` | Everything CI checks, apart from the database rules |
-| `mise run rules` | Database rules against their own emulator (stop the running ones first) |
-| `npm run seed -- --organizer you@example.com` | Fill the local emulator again |
+
+| Command                                       | What it does                                                            |
+| :-------------------------------------------- | :---------------------------------------------------------------------- |
+| `mise run check`                              | Everything CI checks, apart from the database rules                     |
+| `mise run rules`                              | Database rules against their own emulator (stop the running ones first) |
+| `npm run seed -- --organizer you@example.com` | Fill the local emulator again                                           |
 
 ## How it works
 
 ### Voting
 
-| | |
-|:---|:---|
+|                           |                                                                                                                                       |
+| :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------ |
 | **One vote, always open** | Everyone swipes the same list: yes, no, must-do (swipe up) or skip. New ideas appear in every deck. There are no rounds or deadlines. |
-| **Support** | (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no. |
-| **Ready to discuss** | At least 75% answered and 60% said yes, must-do or no, rounded up. |
-| **Changed ideas** | A change to price, booking, season, area or category makes a new idea version, which puts the card back in people's decks. |
+| **Support**               | (yes + must-do) / people counted. Must-do breaks ties, then fewer noes. A missing answer is never a no.                               |
+| **Ready to discuss**      | At least 75% answered and 60% said yes, must-do or no, rounded up.                                                                    |
+| **Changed ideas**         | A change to price, booking, season, area or category makes a new idea version, which puts the card back in people's decks.            |
 
 ### People and dates
 
-| | |
-|:---|:---|
+|                                     |                                                                                                                                                                                            |
+| :---------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Not coming hides, never deletes** | That traveller's days, votes and notes leave the group views and return if the answer changes. Until then they cannot add new ones in the app. This is a display rule, not a security one. |
-| **Groups** | Only change who is counted. "There for" a route stop means at least one free or flexible day in that block. |
-| **Dates** | Stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home. |
+| **Groups**                          | Only change who is counted. "There for" a route stop means at least one free or flexible day in that block.                                                                                |
+| **Dates**                           | Stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home.                                                      |
 
 ### Themes
 
@@ -156,9 +156,9 @@ Automatic (light or dark, like the device; the default), Light, Dark, Retro and 
 
 ### Sharing
 
-| | |
-|:---|:---|
-| **No approval step** | Organizers and editors can add, edit, remove and restore ideas. |
+|                                  |                                                                                              |
+| :------------------------------- | :------------------------------------------------------------------------------------------- |
+| **No approval step**             | Organizers and editors can add, edit, remove and restore ideas.                              |
 | **Everything written is shared** | Notes are visible to everyone on the trip; the planning notes are also editable by everyone. |
 
 ## Data and security
@@ -166,11 +166,11 @@ Automatic (light or dark, like the device; the default), Light, Dark, Retro and 
 > [!IMPORTANT]
 > Everything is denied unless `firestore.rules` allows it: a verified Google identity that is on the trip's allowlist, or a website admin.
 
-| Per trip | Organizer | Editor | Viewer |
-|:---|:---:|:---:|:---:|
-| Take part: days, votes and notes | ✅ | ✅ | ✅ |
-| Edit route, ideas, decisions and planning notes | ✅ | ✅ | — |
-| Manage people, roles and trip details | ✅ | — | — |
+| Per trip                                        | Organizer | Editor | Viewer |
+| :---------------------------------------------- | :-------: | :----: | :----: |
+| Take part: days, votes and notes                |    ✅     |   ✅   |   ✅   |
+| Edit route, ideas, decisions and planning notes |    ✅     |   ✅   |   —    |
+| Manage people, roles and trip details           |    ✅     |   —    |   —    |
 
 - **Website admins** (`admins/{email}`, written only from the console or a trusted script) have organizer rights on every trip and are the only ones who can start one.
 - **Your answers are yours.** Nobody can write another person's availability, votes or notes. Organizers can set another person's role, RSVP and sign-in email.
@@ -196,12 +196,12 @@ flowchart LR
   pr["Pull request<br>types, tests, rules"]:::step --> main["Push to main<br>release PR updated"]:::step --> rel["Release merged<br>tagged and logged"]:::step --> live["Deployed<br>to the live site"]:::live
 ```
 
-| Event | What happens |
-|---|---|
-| Pull request | Types, tests, build and rules tests |
-| Push to `main` | The same checks, then the release pull request is updated |
-| Release pull request merged | Version tagged, changelog written, deployed to the **application** environment |
-| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback) |
+| Event                           | What happens                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| Pull request                    | Types, tests, build and rules tests                                            |
+| Push to `main`                  | The same checks, then the release pull request is updated                      |
+| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment |
+| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                          |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -227,12 +227,15 @@ Planning runs the pull request's code with the infrastructure sign-ins. The owne
 ```powershell
 gcloud auth application-default login
 ```
+
 ```powershell
 gh auth login
 ```
+
 ```powershell
 mise run infra:plan
 ```
+
 ```powershell
 mise run infra:apply
 ```
@@ -273,8 +276,8 @@ A brand new project must first exist in Google Cloud, and `serviceusage.googleap
 
 [PolyForm Noncommercial 1.0.0](LICENSE)
 
-| You may | You must | You may not |
-|:---|:---|:---|
+| You may                                                | You must                                                          | You may not         |
+| :----------------------------------------------------- | :---------------------------------------------------------------- | :------------------ |
 | Use, change and share it for any noncommercial purpose | Carry the license and its `Required Notice` credit line on copies | Use it commercially |
 
 Photos, fonts and third-party libraries keep their own licenses.

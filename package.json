@@ -14,7 +14,9 @@
     "prepare": "git config core.hooksPath .githooks",
     "typecheck": "tsc --noEmit",
     "check:private": "node scripts/check-private.mjs",
-    "check": "npm run check:private && npm run typecheck && npm test && npm run build"
+    "check": "npm run check:private && npm run format:check && npm run typecheck && npm test && npm run build",
+    "format": "prettier --write . && tofu fmt -recursive infra",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
@@ -39,6 +41,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "firebase-admin": "^14.7.0",
     "firebase-tools": "^16.0.1",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",

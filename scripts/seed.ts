@@ -22,8 +22,12 @@ const PRIVATE = 'seed/sample.local.json';
 
 const { values: args } = parseArgs({
   options: {
-    organizer: { type: 'string' }, name: { type: 'string' }, project: { type: 'string' }, file: { type: 'string', default: existsSync(PRIVATE) ? PRIVATE : 'seed/sample.json' },
-    'dry-run': { type: 'boolean' }, demo: { type: 'boolean' },
+    organizer: { type: 'string' },
+    name: { type: 'string' },
+    project: { type: 'string' },
+    file: { type: 'string', default: existsSync(PRIVATE) ? PRIVATE : 'seed/sample.json' },
+    'dry-run': { type: 'boolean' },
+    demo: { type: 'boolean' },
   },
 });
 const email = args.organizer?.trim().toLowerCase();
@@ -50,7 +54,12 @@ const db = getFirestore();
 const idFor = (address: string) => createHash('sha256').update(address).digest('hex');
 let written = 0;
 const create = async (ref: DocumentReference, data: object) => {
-  try { await ref.create(data); written++; } catch (e) { if ((e as { code?: number }).code !== 6) throw e; } // 6 = already exists
+  try {
+    await ref.create(data);
+    written++;
+  } catch (e) {
+    if ((e as { code?: number }).code !== 6) throw e;
+  } // 6 = already exists
 };
 
 const trip = db.collection('trips').doc(seed.tripId);
@@ -79,8 +88,7 @@ if (args.demo) {
     const id = await addMember(`${name.toLowerCase()}@example.com`, name, 'editor', { rsvp: (['coming', 'coming', 'maybe'] as const)[i], joined: true });
     voters.push(id);
     const dates = range(seed.trip.windowStart, seed.trip.windowEnd);
-    const days = Object.fromEntries(dates.map((day, d) => [day,
-      (i === 2 && d < 5) || (i === 1 && d >= dates.length - 8) ? 'no' : i === 2 ? 'maybe' : 'yes']));
+    const days = Object.fromEntries(dates.map((day, d) => [day, (i === 2 && d < 5) || (i === 1 && d >= dates.length - 8) ? 'no' : i === 2 ? 'maybe' : 'yes']));
     await create(trip.collection('availability').doc(id), { days });
   }
   const sample: string[] = seed.sample;

@@ -2,38 +2,84 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  collection, collectionGroup, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc,
-  Timestamp, updateDoc, where, writeBatch, deleteDoc, type Firestore, type WriteBatch,
+  collection,
+  collectionGroup,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+  deleteDoc,
+  type Firestore,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
 const id = (email: string) => createHash('sha256').update(email).digest('hex');
-const ANA = 'ana@example.com', BEN = 'ben@example.com', EVE = 'eve@example.com', OTTO = 'otto@example.com';
-const VERA = 'vera@example.com', ROOT = 'root@example.com';
+const ANA = 'ana@example.com',
+  BEN = 'ben@example.com',
+  EVE = 'eve@example.com',
+  OTTO = 'otto@example.com';
+const VERA = 'vera@example.com',
+  ROOT = 'root@example.com';
 
 /** One instance per identity, so that a batch and the references in it always belong together. */
 const clients = new Map<string, Firestore>();
 const as = (email: string, extra: Record<string, unknown> = {}) => {
   const key = email + JSON.stringify(extra);
-  const db = clients.get(key) ?? env.authenticatedContext(email.split('@')[0], {
-    email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...extra,
-  }).firestore() as unknown as Firestore;
+  const db =
+    clients.get(key) ??
+    (env
+      .authenticatedContext(email.split('@')[0], {
+        email,
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+        ...extra,
+      })
+      .firestore() as unknown as Firestore);
   clients.set(key, db);
   return db;
 };
 
 const trip = (createdBy: string) => ({
-  name: 'Alps', description: '', countries: ['Alps'], timezone: 'Pacific/Auckland',
+  name: 'Alps',
+  description: '',
+  countries: ['Alps'],
+  timezone: 'Pacific/Auckland',
   cover: { image: '', credit: '', creditUrl: '', accent: '#000' },
-  windowStart: '2027-08-22', windowEnd: '2027-09-19', confirmedStart: null, confirmedEnd: null, route: [], createdBy,
+  windowStart: '2027-08-22',
+  windowEnd: '2027-09-19',
+  confirmedStart: null,
+  confirmedEnd: null,
+  route: [],
+  createdBy,
 });
 const member = (name: string, role = 'editor') => ({ name, role, rsvp: 'none', joined: false, removed: false });
 const access = (tripId: string, email: string, role = 'editor') => ({ email, tripId, role, memberId: id(email) });
 const idea = (by: string, over: Record<string, unknown> = {}) => ({
-  title: 'Night boat', summary: 'A cruise on the canal.', category: 'activities', tags: [], region: 'Eastvale', facts: {},
-  sources: [], verification: 'unchecked', lastChecked: null, image: null, provenance: 'member',
-  version: 1, status: 'published', createdBy: id(by), updatedBy: id(by), ...over,
+  title: 'Night boat',
+  summary: 'A cruise on the canal.',
+  category: 'activities',
+  tags: [],
+  region: 'Eastvale',
+  facts: {},
+  sources: [],
+  verification: 'unchecked',
+  lastChecked: null,
+  image: null,
+  provenance: 'member',
+  version: 1,
+  status: 'published',
+  createdBy: id(by),
+  updatedBy: id(by),
+  ...over,
 });
 const vote = (ideaId: string, c = 'yes', v = 1) => ({ votes: { [ideaId]: { c, v, t: serverTimestamp() } }, last: ideaId });
 const ballot = (db: Firestore, email: string) => doc(db, 'trips/alps/ballots', id(email));
@@ -59,7 +105,17 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore() as unknown as Firestore;
     await setDoc(doc(db, 'admins', ROOT), {});
-    for (const [t, people] of [['alps', [[ANA, 'organizer'], [BEN, 'editor'], [VERA, 'viewer']]], ['italy', [[OTTO, 'organizer']]]] as const) {
+    for (const [t, people] of [
+      [
+        'alps',
+        [
+          [ANA, 'organizer'],
+          [BEN, 'editor'],
+          [VERA, 'viewer'],
+        ],
+      ],
+      ['italy', [[OTTO, 'organizer']]],
+    ] as const) {
       await setDoc(doc(db, 'trips', t), trip('seed'));
       for (const [email, role] of people) {
         await setDoc(doc(db, 'trips', t, 'access', email), access(t, email, role));
@@ -161,10 +217,12 @@ describe('roles', () => {
     await assertSucceeds(setDoc(doc(as(EVE), 'trips/alps/availability/pending'), { days: { '2027-08-22': 'yes' } }));
     await assertFails(setDoc(doc(as(EVE), 'trips/alps/availability', id(EVE)), { days: {} }));
     // Changing the email hands the same person to the new account and locks out the old one.
-    await assertSucceeds(withLog(db, ANA, 'person', (move) => {
-      move.delete(doc(db, 'trips/alps/access', EVE));
-      move.set(doc(db, 'trips/alps/access', OTTO), { ...access('alps', OTTO), memberId: 'pending' });
-    }));
+    await assertSucceeds(
+      withLog(db, ANA, 'person', (move) => {
+        move.delete(doc(db, 'trips/alps/access', EVE));
+        move.set(doc(db, 'trips/alps/access', OTTO), { ...access('alps', OTTO), memberId: 'pending' });
+      }),
+    );
     await assertFails(getDoc(doc(as(EVE), 'trips/alps')));
     await assertSucceeds(setDoc(doc(as(OTTO), 'trips/alps/availability/pending'), { days: { '2027-08-23': 'yes' } }, { merge: true }));
   });
@@ -195,11 +253,19 @@ describe('roles', () => {
     await assertSucceeds(withLog(db, ANA, 'person', (b) => b.set(doc(db, 'trips/alps/members', id(EVE)), member('Eve'))));
     await assertSucceeds(withLog(db, ANA, 'person', (b) => b.set(doc(db, 'trips/alps/access', EVE), access('alps', EVE))));
     const root = as(ROOT);
-    await assertSucceeds(withLog(root, ROOT, 'trip', (b) => {
-      b.set(doc(root, 'trips/peru'), trip('root'));
-      b.set(doc(root, 'trips/peru/access', ROOT), access('peru', ROOT, 'organizer'));
-      b.set(doc(root, 'trips/peru/members', id(ROOT)), member('Root', 'organizer'));
-    }, 'peru'));
+    await assertSucceeds(
+      withLog(
+        root,
+        ROOT,
+        'trip',
+        (b) => {
+          b.set(doc(root, 'trips/peru'), trip('root'));
+          b.set(doc(root, 'trips/peru/access', ROOT), access('peru', ROOT, 'organizer'));
+          b.set(doc(root, 'trips/peru/members', id(ROOT)), member('Root', 'organizer'));
+        },
+        'peru',
+      ),
+    );
     await assertFails(setDoc(doc(as(ANA), 'trips/chile'), trip('ana')));
   });
   it('does not let others create trips or take one over', async () => {

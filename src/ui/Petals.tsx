@@ -10,13 +10,21 @@ function Scene() {
 
 // Cherry blossom is on unless switched off, and the choice is remembered on this device.
 const listeners = new Set<() => void>();
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 const isOn = () => localStorage.getItem('petals') !== 'off';
 const useBlossom = () => useSyncExternalStore(subscribe, isOn);
 
 // Only offered where there is room for the tree beside the content.
 const wide = matchMedia('(min-width: 1280px)');
-const subscribeWide = (l: () => void) => { wide.addEventListener('change', l); return () => wide.removeEventListener('change', l); };
+const subscribeWide = (l: () => void) => {
+  wide.addEventListener('change', l);
+  return () => wide.removeEventListener('change', l);
+};
 const useWide = () => useSyncExternalStore(subscribeWide, () => wide.matches);
 
 /** The scene itself, always behind the content. */
@@ -31,7 +39,10 @@ export function BlossomSetting() {
   const on = useBlossom();
   const fits = useWide();
   const { theme } = useTheme();
-  const toggle = () => { localStorage.setItem('petals', on ? 'off' : 'on'); listeners.forEach((l) => l()); };
+  const toggle = () => {
+    localStorage.setItem('petals', on ? 'off' : 'on');
+    listeners.forEach((l) => l());
+  };
   if (!fits || !theme.blossom) return null;
   return (
     <button type="button" role="switch" aria-checked={on} className="pop-item blossom-setting" onClick={toggle}>

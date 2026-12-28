@@ -13,7 +13,8 @@ export default function PixelScene() {
     clouds(air.current!);
     let last = '';
     const draw = () => {
-      const w = Math.ceil(innerWidth / SCALE), h = Math.ceil(innerHeight / SCALE);
+      const w = Math.ceil(innerWidth / SCALE),
+        h = Math.ceil(innerHeight / SCALE);
       if (last === (last = `${w}x${h}`)) return;
       landscape(ground.current!, w, h);
     };
@@ -21,5 +22,10 @@ export default function PixelScene() {
     addEventListener('resize', draw);
     return () => removeEventListener('resize', draw);
   }, []);
-  return <><canvas ref={ground} className="pixel-ground" /><canvas ref={air} className="pixel-clouds" /></>;
+  return (
+    <>
+      <canvas ref={ground} className="pixel-ground" />
+      <canvas ref={air} className="pixel-clouds" />
+    </>
+  );
 }

@@ -11,7 +11,11 @@ export const takeOver = (worker: ServiceWorker) => worker.postMessage({ type: 'S
 export async function checkForUpdate(): Promise<'new' | 'latest' | 'failed'> {
   const registration = await navigator.serviceWorker?.getRegistration();
   if (!registration) return 'latest';
-  try { await registration.update(); } catch { return 'failed'; }
+  try {
+    await registration.update();
+  } catch {
+    return 'failed';
+  }
   return registration.installing || registration.waiting ? 'new' : 'latest';
 }
 
@@ -33,14 +37,22 @@ export function useUpdate(): ServiceWorker | null {
       const check = () => setWaiting(navigator.serviceWorker.controller ? registration.waiting : null);
       const follow = () => registration.installing?.addEventListener('statechange', check);
       // An app left open for days still hears about it when it is picked up again.
-      const ask = () => { if (document.visibilityState === 'visible') registration.update().catch(() => {}); };
+      const ask = () => {
+        if (document.visibilityState === 'visible') registration.update().catch(() => {});
+      };
       registration.addEventListener('updatefound', follow);
       document.addEventListener('visibilitychange', ask);
       follow();
       check();
-      stop = () => { registration.removeEventListener('updatefound', follow); document.removeEventListener('visibilitychange', ask); };
+      stop = () => {
+        registration.removeEventListener('updatefound', follow);
+        document.removeEventListener('visibilitychange', ask);
+      };
     });
-    return () => { gone = true; stop(); };
+    return () => {
+      gone = true;
+      stop();
+    };
   }, []);
   return waiting;
 }

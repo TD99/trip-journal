@@ -7,9 +7,8 @@ export const compare = (a: string, b: string) => {
 };
 
 /** The releases someone has not been told about yet, newest first. */
-export const unseen = (releases: Release[], seen: string, running: string) => releases
-  .filter((r) => compare(r.version, seen) > 0 && compare(r.version, running) <= 0)
-  .sort((a, b) => compare(b.version, a.version));
+export const unseen = (releases: Release[], seen: string, running: string) =>
+  releases.filter((r) => compare(r.version, seen) > 0 && compare(r.version, running) <= 0).sort((a, b) => compare(b.version, a.version));
 
 /** The entry a version cannot go without: the one for its x.y.0. The first release had nothing before it. */
 export const required = (version: string) => {

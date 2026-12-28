@@ -19,24 +19,43 @@ function inline(n: RichNode): string {
   if (n.nodeType !== 1) return '';
   const inner = kids(n).map(inline).join('');
   switch (n.nodeName) {
-    case 'BR': return '\n';
-    case 'B': case 'STRONG': return wrap('**', inner);
-    case 'I': case 'EM': return wrap('*', inner);
-    case 'DEL': case 'S': case 'STRIKE': return wrap('~~', inner);
-    case 'CODE': return `\`${n.textContent ?? ''}\``;
-    case 'A': { const href = n.getAttribute?.('href'); return href ? `[${inner}](${href})` : inner; }
-    default: return inner;
+    case 'BR':
+      return '\n';
+    case 'B':
+    case 'STRONG':
+      return wrap('**', inner);
+    case 'I':
+    case 'EM':
+      return wrap('*', inner);
+    case 'DEL':
+    case 'S':
+    case 'STRIKE':
+      return wrap('~~', inner);
+    case 'CODE':
+      return `\`${n.textContent ?? ''}\``;
+    case 'A': {
+      const href = n.getAttribute?.('href');
+      return href ? `[${inner}](${href})` : inner;
+    }
+    default:
+      return inner;
   }
 }
 
 function list(n: RichNode, indent: string): string {
-  let number = 0, out = '';
+  let number = 0,
+    out = '';
   for (const li of kids(n)) {
-    if (/^(UL|OL)$/.test(li.nodeName)) { out += list(li, indent + '  '); continue; }
+    if (/^(UL|OL)$/.test(li.nodeName)) {
+      out += list(li, indent + '  ');
+      continue;
+    }
     if (li.nodeName !== 'LI') continue;
     const mark = n.nodeName === 'OL' ? `${++number}. ` : '- ';
     const nested = kids(li).filter((c) => /^(UL|OL)$/.test(c.nodeName));
-    const text = blocks(kids(li).filter((c) => !nested.includes(c))).replace(/\n+/g, '\n').trim();
+    const text = blocks(kids(li).filter((c) => !nested.includes(c)))
+      .replace(/\n+/g, '\n')
+      .trim();
     out += `${indent}${mark}${text.replace(/\n/g, `\n${indent}  `)}\n` + nested.map((c) => list(c, indent + ' '.repeat(mark.length))).join('');
   }
   return out;
@@ -45,18 +64,34 @@ function list(n: RichNode, indent: string): string {
 function blocks(nodes: RichNode[]): string {
   const out: string[] = [];
   let run = '';
-  const flush = () => { const t = run.replace(/\n+$/, ''); if (t.trim()) out.push(t.split('\n').map(guard).join('\n')); run = ''; };
+  const flush = () => {
+    const t = run.replace(/\n+$/, '');
+    if (t.trim()) out.push(t.split('\n').map(guard).join('\n'));
+    run = '';
+  };
   for (const n of nodes) {
-    if (n.nodeType !== 1 || !BLOCK.test(n.nodeName)) { run += inline(n); continue; }
+    if (n.nodeType !== 1 || !BLOCK.test(n.nodeName)) {
+      run += inline(n);
+      continue;
+    }
     flush();
     const name = n.nodeName;
     if (name === 'UL' || name === 'OL') out.push(list(n, '').replace(/\n$/, ''));
     else if (/^H\d$/.test(name)) out.push(`${'#'.repeat(+name[1])} ${kids(n).map(inline).join('').trim()}`);
-    else if (name === 'BLOCKQUOTE') out.push(blocks(kids(n)).split('\n').map((l) => `> ${l}`).join('\n'));
+    else if (name === 'BLOCKQUOTE')
+      out.push(
+        blocks(kids(n))
+          .split('\n')
+          .map((l) => `> ${l}`)
+          .join('\n'),
+      );
     else if (name === 'PRE') out.push(`\`\`\`\n${(n.textContent ?? '').replace(/\n$/, '')}\n\`\`\``);
     else if (name === 'HR') out.push('---');
     else if (name === 'TABLE') out.push(table(n));
-    else { const t = blocks(kids(n)); if (t) out.push(t); }
+    else {
+      const t = blocks(kids(n));
+      if (t) out.push(t);
+    }
   }
   flush();
   return out.join('\n\n');
@@ -65,7 +100,12 @@ function blocks(nodes: RichNode[]): string {
 function table(n: RichNode): string {
   const rows: string[][] = [];
   const walk = (x: RichNode) => {
-    if (x.nodeName === 'TR') rows.push(kids(x).filter((c) => /^T[HD]$/.test(c.nodeName)).map((c) => kids(c).map(inline).join('').trim().replace(/\|/g, '\\|')));
+    if (x.nodeName === 'TR')
+      rows.push(
+        kids(x)
+          .filter((c) => /^T[HD]$/.test(c.nodeName))
+          .map((c) => kids(c).map(inline).join('').trim().replace(/\|/g, '\\|')),
+      );
     else kids(x).forEach(walk);
   };
   walk(n);

@@ -29,6 +29,23 @@ jobs:
             exit 1
           fi
 
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node opentofu
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+      - run: npm run format:check
+      - run: tofu fmt -check -recursive -diff infra
+
   verify:
     name: Types, tests and build
     runs-on: ubuntu-latest

@@ -13,8 +13,13 @@ function drop() {
   flight = null;
 }
 
-const place = (r: { left: number; top: number; width: number; height: number }, radius: string) =>
-  ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: radius });
+const place = (r: { left: number; top: number; width: number; height: number }, radius: string) => ({
+  left: `${r.left}px`,
+  top: `${r.top}px`,
+  width: `${r.width}px`,
+  height: `${r.height}px`,
+  borderRadius: radius,
+});
 
 type Words = NonNullable<ReturnType<typeof words>[number]>;
 
@@ -27,14 +32,23 @@ function words(cover: HTMLElement) {
     const css = getComputedStyle(el);
     const size = parseFloat(css.fontSize);
     return {
-      text: el.textContent ?? '', size, left: r.left - box.left, bottom: box.bottom - r.bottom,
+      text: el.textContent ?? '',
+      size,
+      left: r.left - box.left,
+      bottom: box.bottom - r.bottom,
       style: {
-        fontFamily: css.fontFamily, fontWeight: css.fontWeight, fontStretch: css.fontStretch, fontSize: css.fontSize,
-        letterSpacing: css.letterSpacing, lineHeight: css.lineHeight,
+        fontFamily: css.fontFamily,
+        fontWeight: css.fontWeight,
+        fontStretch: css.fontStretch,
+        fontSize: css.fontSize,
+        letterSpacing: css.letterSpacing,
+        lineHeight: css.lineHeight,
         // One line stays one line all the way, however narrow the box is in between.
         whiteSpace: r.height > parseFloat(css.lineHeight) * 1.5 ? 'normal' : 'nowrap',
         // A pixel to spare, so rounding never breaks a line.
-        width: `${r.width + 1}px`, left: `${r.left - box.left}px`, bottom: `${box.bottom - r.bottom}px`,
+        width: `${r.width + 1}px`,
+        left: `${r.left - box.left}px`,
+        bottom: `${box.bottom - r.bottom}px`,
       },
     };
   });
@@ -136,7 +150,9 @@ function land(id: string, el: HTMLElement) {
   // A frame later the page has its scroll position. Landing twice, as React does in development,
   // must still fly only once, or the darkening is laid on twice over.
   cancelAnimationFrame(mine.frame ?? 0);
-  mine.frame = requestAnimationFrame(() => { if (flight === mine) fly(); });
+  mine.frame = requestAnimationFrame(() => {
+    if (flight === mine) fly();
+  });
 }
 
 /**

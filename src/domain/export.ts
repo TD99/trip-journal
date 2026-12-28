@@ -12,23 +12,31 @@ export interface ExportInput {
 
 const state = (r: ItemResult) => (!r.ready ? 'needs input' : inBucket(r, 'split') ? 'split' : inBucket(r, 'agreed') ? 'broad agreement' : 'ready to discuss');
 
-const rows = ({ results, notes, memberNames }: ExportInput) => results.map((r) => ({
-  id: r.ideaId,
-  title: r.item.title,
-  category: categoryLabel(r.item.category),
-  region: r.item.region,
-  eligible: r.eligible,
-  yes: r.yes, mustDo: r.must, no: r.no, skipped: r.skip, unanswered: r.unanswered,
-  changedSinceVoting: r.stale,
-  support: `${r.positive}/${r.eligible}`,
-  decisiveSupport: r.decisive ? `${r.positive}/${r.decisive}` : '',
-  participation: `${r.responses}/${r.eligible}`,
-  state: state(r),
-  sourceStatus: r.item.verification,
-  lastChecked: r.item.lastChecked ?? '',
-  sources: r.item.sources.join(' '),
-  notes: notes.filter((n) => n.ideaId === r.ideaId).map((n) => `${memberNames[n.memberId] ?? 'Former member'}: ${n.text}`).join(' | '),
-}));
+const rows = ({ results, notes, memberNames }: ExportInput) =>
+  results.map((r) => ({
+    id: r.ideaId,
+    title: r.item.title,
+    category: categoryLabel(r.item.category),
+    region: r.item.region,
+    eligible: r.eligible,
+    yes: r.yes,
+    mustDo: r.must,
+    no: r.no,
+    skipped: r.skip,
+    unanswered: r.unanswered,
+    changedSinceVoting: r.stale,
+    support: `${r.positive}/${r.eligible}`,
+    decisiveSupport: r.decisive ? `${r.positive}/${r.decisive}` : '',
+    participation: `${r.responses}/${r.eligible}`,
+    state: state(r),
+    sourceStatus: r.item.verification,
+    lastChecked: r.item.lastChecked ?? '',
+    sources: r.item.sources.join(' '),
+    notes: notes
+      .filter((n) => n.ideaId === r.ideaId)
+      .map((n) => `${memberNames[n.memberId] ?? 'Former member'}: ${n.text}`)
+      .join(' | '),
+  }));
 
 // A leading =, +, - or @ would run as a formula in a spreadsheet.
 const cell = (v: unknown) => {
@@ -45,12 +53,16 @@ export function toCsv(input: ExportInput) {
 }
 
 export function toJson(input: ExportInput) {
-  return JSON.stringify({
-    trip: input.tripName,
-    cohort: { name: input.cohortName, size: input.results[0]?.eligible ?? 0 },
-    analysedOn: input.analysedOn,
-    ideas: rows(input),
-  }, null, 2);
+  return JSON.stringify(
+    {
+      trip: input.tripName,
+      cohort: { name: input.cohortName, size: input.results[0]?.eligible ?? 0 },
+      analysedOn: input.analysedOn,
+      ideas: rows(input),
+    },
+    null,
+    2,
+  );
 }
 
 export function toMarkdown(input: ExportInput) {

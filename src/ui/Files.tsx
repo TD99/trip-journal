@@ -29,29 +29,55 @@ export function Files() {
   return (
     <div className="stack files">
       <PageHead title="Files">
-        {id && !narrow && <a className="icon-btn" href={url(id)} target="_blank" rel="noreferrer noopener" aria-label="Open in Drive" title="Open in Drive"><Icon name="out" size={18} /></a>}
+        {id && !narrow && (
+          <a className="icon-btn" href={url(id)} target="_blank" rel="noreferrer noopener" aria-label="Open in Drive" title="Open in Drive">
+            <Icon name="out" size={18} />
+          </a>
+        )}
         {canEdit && <Fab label="Edit folders" icon="pen" onClick={() => setEditing(true)} />}
       </PageHead>
-      {!folders.length ? <div className="panel empty"><h2>No folders yet</h2></div>
-        : narrow ? (
-          <ul className="panel folder-list">
+      {!folders.length ? (
+        <div className="panel empty">
+          <h2>No folders yet</h2>
+        </div>
+      ) : narrow ? (
+        <ul className="panel folder-list">
+          {folders.map((f) => (
+            <li key={f.id}>
+              <a href={url(driveFolder(f.link) ?? '')} target="_blank" rel="noreferrer noopener">
+                <Icon name="folder" />
+                <span>{f.name}</span>
+                <Icon name="out" size={16} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <div className="chips scroll" role="group" aria-label="Folders">
             {folders.map((f) => (
-              <li key={f.id}>
-                <a href={url(driveFolder(f.link) ?? '')} target="_blank" rel="noreferrer noopener">
-                  <Icon name="folder" /><span>{f.name}</span><Icon name="out" size={16} />
-                </a>
-              </li>
+              <button
+                key={f.id}
+                type="button"
+                className="chip"
+                aria-pressed={f.id === open?.id}
+                onClick={() => {
+                  if (f.id !== open?.id) setParams({ folder: f.id });
+                }}
+              >
+                {f.name}
+              </button>
             ))}
-          </ul>
-        ) : (
-          <>
-            <div className="chips scroll" role="group" aria-label="Folders">
-              {folders.map((f) => <button key={f.id} type="button" className="chip" aria-pressed={f.id === open?.id} onClick={() => { if (f.id !== open?.id) setParams({ folder: f.id }); }}>{f.name}</button>)}
+          </div>
+          {!online ? (
+            <div className="panel empty">
+              <h2>Files need a connection</h2>
             </div>
-            {!online ? <div className="panel empty"><h2>Files need a connection</h2></div>
-              : id && <iframe key={id} title={`Files in ${open!.name}`} src={`https://drive.google.com/embeddedfolderview?id=${id}#grid`} />}
-          </>
-        )}
+          ) : (
+            id && <iframe key={id} title={`Files in ${open!.name}`} src={`https://drive.google.com/embeddedfolderview?id=${id}#grid`} />
+          )}
+        </>
+      )}
       {editing && <FolderEditor onClose={() => setEditing(false)} />}
     </div>
   );
@@ -66,30 +92,44 @@ function FolderEditor({ onClose }: { onClose: () => void }) {
   const set = (id: string, patch: Partial<Folder>) => setDraft((d) => d.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   const discard = async () => {
     const untouched = JSON.stringify(draft) === before || draft.every((f) => !f.name && !f.link);
-    if (untouched || await ask({ title: 'Discard your changes?', text: 'The folders stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true })) onClose();
+    if (untouched || (await ask({ title: 'Discard your changes?', text: 'The folders stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true }))) onClose();
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (draft.some((f) => !f.name.trim())) return reportError('Each folder needs a name.');
     if (draft.some((f) => !driveFolder(f.link))) return reportError('Each folder needs a Google Drive folder link.');
-    if (JSON.stringify(trip.folders ?? []) !== before && !await ask({ title: 'Replace their folders?', text: 'Someone else changed the folders while you were editing.', yes: 'Replace with mine' })) return;
+    if (JSON.stringify(trip.folders ?? []) !== before && !(await ask({ title: 'Replace their folders?', text: 'Someone else changed the folders while you were editing.', yes: 'Replace with mine' })))
+      return;
     updateTrip(trip, { folders: draft.map((f) => ({ ...f, name: f.name.trim(), link: f.link.trim() })) });
     onClose();
   };
   return (
-    <Modal label="Edit folders" onClose={discard} footer={<button className="btn solid block" form="folder-form">Save folders</button>}>
+    <Modal
+      label="Edit folders"
+      onClose={discard}
+      footer={
+        <button className="btn solid block" form="folder-form">
+          Save folders
+        </button>
+      }
+    >
       <h2>Edit folders</h2>
       <form id="folder-form" className="form" onSubmit={submit}>
         {draft.map((f) => (
           <fieldset key={f.id} className="stop">
             <div className="stop-name">
               <input aria-label="Folder name" placeholder="Folder name" required maxLength={40} value={f.name} onChange={(e) => set(f.id, { name: e.target.value })} />
-              <button type="button" className="icon-btn" aria-label={`Remove ${f.name || 'folder'}`} title="Remove folder" onClick={() => setDraft(draft.filter((x) => x.id !== f.id))}><Icon name="x" size={18} /></button>
+              <button type="button" className="icon-btn" aria-label={`Remove ${f.name || 'folder'}`} title="Remove folder" onClick={() => setDraft(draft.filter((x) => x.id !== f.id))}>
+                <Icon name="x" size={18} />
+              </button>
             </div>
             <input type="url" aria-label={`${f.name} Drive link`} placeholder="Drive folder link" required value={f.link} onChange={(e) => set(f.id, { link: e.target.value })} />
           </fieldset>
         ))}
-        <button type="button" className="btn quiet" disabled={draft.length >= 20} onClick={() => setDraft([...draft, blank()])}><Icon name="plus" size={18} />Add a folder</button>
+        <button type="button" className="btn quiet" disabled={draft.length >= 20} onClick={() => setDraft([...draft, blank()])}>
+          <Icon name="plus" size={18} />
+          Add a folder
+        </button>
       </form>
     </Modal>
   );

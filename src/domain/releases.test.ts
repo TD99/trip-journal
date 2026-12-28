@@ -8,7 +8,11 @@ const release = (version: string): Release => ({ version, items: [] });
 describe('what’s new', () => {
   it('covers this major or minor release', () => {
     const needed = required(pkg.version);
-    if (needed) expect(RELEASES.map((r) => r.version), `Add a ${needed} entry to src/releases.ts`).toContain(needed);
+    if (needed)
+      expect(
+        RELEASES.map((r) => r.version),
+        `Add a ${needed} entry to src/releases.ts`,
+      ).toContain(needed);
   });
 
   it('has complete entries, once per version', () => {

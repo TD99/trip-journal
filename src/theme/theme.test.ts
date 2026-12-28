@@ -58,7 +58,10 @@ describe('the stylesheet and the tokens', () => {
 
 describe.each(THEMES.map((t) => [t.name, t] as const))('%s', (_, theme) => {
   const t = theme.tokens;
-  const plain = (name: Token) => { expect(t[name], name).toMatch(/^#[\da-f]{6}$/i); return t[name]; };
+  const plain = (name: Token) => {
+    expect(t[name], name).toMatch(/^#[\da-f]{6}$/i);
+    return t[name];
+  };
 
   it('is complete', () => {
     expect(Object.keys(t).sort()).toEqual([...TOKENS].sort());
@@ -68,10 +71,27 @@ describe.each(THEMES.map((t) => [t.name, t] as const))('%s', (_, theme) => {
 
   it('can be read: text at 4.5 to 1', () => {
     const pairs: [Token, Token][] = [
-      ['ink', 'paper'], ['ink', 'card'], ['ink', 'field'], ['ink', 'sunken'], ['soft', 'paper'], ['soft', 'card'], ['on-ink', 'ink'],
-      ['on-tone', 'pine'], ['on-tone', 'red'], ['on-tone', 'plum'], ['on-gold', 'gold'], ['on-gold', 'must-edge'], ['on-night', 'night'], ['on-night-soft', 'night'],
-      ['good-ink', 'card'], ['bad-ink', 'card'], ['warn-ink', 'stripe-b'],
-      ['ink', 'good-wash'], ['ink', 'warn-wash'], ['ink', 'bad-wash'], ['ink', 'notice'],
+      ['ink', 'paper'],
+      ['ink', 'card'],
+      ['ink', 'field'],
+      ['ink', 'sunken'],
+      ['soft', 'paper'],
+      ['soft', 'card'],
+      ['on-ink', 'ink'],
+      ['on-tone', 'pine'],
+      ['on-tone', 'red'],
+      ['on-tone', 'plum'],
+      ['on-gold', 'gold'],
+      ['on-gold', 'must-edge'],
+      ['on-night', 'night'],
+      ['on-night-soft', 'night'],
+      ['good-ink', 'card'],
+      ['bad-ink', 'card'],
+      ['warn-ink', 'stripe-b'],
+      ['ink', 'good-wash'],
+      ['ink', 'warn-wash'],
+      ['ink', 'bad-wash'],
+      ['ink', 'notice'],
     ];
     const poor = pairs.map(([a, b]) => `${a} on ${b}: ${contrast(plain(a), plain(b)).toFixed(2)}`).filter((s) => parseFloat(s.split(': ')[1]) < 4.5);
     expect(poor).toEqual([]);
@@ -87,10 +107,20 @@ describe.each(THEMES.map((t) => [t.name, t] as const))('%s', (_, theme) => {
     const file = new URL(`themes/${theme.id}/skin.css`, here);
     if (!existsSync(file)) return;
     // Outside imports, keyframes and comments there is one block, scoped to this theme.
-    const rest = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]+;/g, '');
+    const rest = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@import[^;]+;/g, '');
     const top: string[] = [];
-    let depth = 0, head = '';
-    for (const c of rest) { if (c === '{') { if (!depth++) top.push(head.trim()); } else if (c === '}') { depth--; head = ''; } else if (!depth) head += c; }
+    let depth = 0,
+      head = '';
+    for (const c of rest) {
+      if (c === '{') {
+        if (!depth++) top.push(head.trim());
+      } else if (c === '}') {
+        depth--;
+        head = '';
+      } else if (!depth) head += c;
+    }
     expect(depth).toBe(0);
     expect(top.filter((h) => !h.startsWith('@keyframes'))).toEqual([`:root[data-theme='${theme.id}']`]);
   });

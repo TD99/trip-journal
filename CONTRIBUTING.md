@@ -8,12 +8,16 @@ Titles and commits are [Conventional Commits](https://www.conventionalcommits.or
 
 `npm ci` installs a git hook that rejects any other message.
 
-| Prefix | Use for | Version |
-|---|---|---|
-| `fix:` | Something broken now works | patch |
-| `feat:` | Something new for the user | minor |
-| `feat!:` or `BREAKING CHANGE:` | Data or behaviour that older copies cannot handle | major |
-| `docs:` `refactor:` `test:` `build:` `ci:` `chore:` | Everything else | none |
+| Prefix                                              | Use for                                           | Version |
+| --------------------------------------------------- | ------------------------------------------------- | ------- |
+| `fix:`                                              | Something broken now works                        | patch   |
+| `feat:`                                             | Something new for the user                        | minor   |
+| `feat!:` or `BREAKING CHANGE:`                      | Data or behaviour that older copies cannot handle | major   |
+| `docs:` `refactor:` `test:` `build:` `ci:` `chore:` | Everything else                                   | none    |
+
+## Formatting
+
+[Prettier](https://prettier.io) formats the code and `tofu fmt` the infrastructure; pull requests are checked for both. `npm run format` does it for you.
 
 ## Releasing
 

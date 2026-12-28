@@ -26,7 +26,7 @@ locals {
   ]
 
   # The checks of ci.yml, by job name.
-  required_checks = ["Commit message", "Types, tests and build", "Database rules", "Infrastructure plan"]
+  required_checks = ["Commit message", "Types, tests and build", "Database rules", "Format", "Infrastructure plan"]
 }
 
 resource "github_repository" "this" {

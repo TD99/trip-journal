@@ -16,20 +16,40 @@ localStorage.setItem(KEY, seen);
 export function WhatsNew() {
   const [news, setNews] = useState(() => unseen(RELEASES, localStorage.getItem(KEY) ?? seen, running));
   const clear = useSplashGone();
-  const done = () => { localStorage.setItem(KEY, running); setNews([]); };
+  const done = () => {
+    localStorage.setItem(KEY, running);
+    setNews([]);
+  };
   // Fix releases without an entry pass quietly.
-  useEffect(() => { if (!news.length) localStorage.setItem(KEY, running); }, [news.length]);
+  useEffect(() => {
+    if (!news.length) localStorage.setItem(KEY, running);
+  }, [news.length]);
   if (!clear || !news.length) return null;
   return (
-    <Modal label="What’s new" onClose={done} footer={<button type="button" className="btn solid block" onClick={done}>Continue</button>}>
+    <Modal
+      label="What’s new"
+      onClose={done}
+      footer={
+        <button type="button" className="btn solid block" onClick={done}>
+          Continue
+        </button>
+      }
+    >
       <h2>What’s new</h2>
       <ul className="news">
-        {news.flatMap((r) => r.items.map((item) => (
-          <li key={`${r.version} ${item.title}`}>
-            <span aria-hidden="true"><Icon name={item.icon} /></span>
-            <div><h3>{item.title}</h3><p>{item.text}</p></div>
-          </li>
-        )))}
+        {news.flatMap((r) =>
+          r.items.map((item) => (
+            <li key={`${r.version} ${item.title}`}>
+              <span aria-hidden="true">
+                <Icon name={item.icon} />
+              </span>
+              <div>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </div>
+            </li>
+          )),
+        )}
       </ul>
     </Modal>
   );
@@ -40,7 +60,9 @@ function useSplashGone() {
   const [gone, setGone] = useState(() => !document.getElementById('splash'));
   useEffect(() => {
     if (gone) return;
-    const watch = new MutationObserver(() => { if (!document.getElementById('splash')) setGone(true); });
+    const watch = new MutationObserver(() => {
+      if (!document.getElementById('splash')) setGone(true);
+    });
     watch.observe(document.body, { childList: true });
     return () => watch.disconnect();
   }, [gone]);

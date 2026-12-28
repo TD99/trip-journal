@@ -4,14 +4,28 @@ export default function Aurora() {
     <svg width="100%" height="100%" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="aero-ground" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#072c44" /><stop offset="0.45" stopColor="#0f7a8c" /><stop offset="0.7" stopColor="#1b8f7d" /><stop offset="1" stopColor="#06324a" />
+          <stop offset="0" stopColor="#072c44" />
+          <stop offset="0.45" stopColor="#0f7a8c" />
+          <stop offset="0.7" stopColor="#1b8f7d" />
+          <stop offset="1" stopColor="#06324a" />
         </linearGradient>
         <linearGradient id="aero-ribbon" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#d8f27a" stopOpacity="0" /><stop offset="0.35" stopColor="#c6ec72" stopOpacity="0.85" /><stop offset="0.7" stopColor="#6fe0c8" stopOpacity="0.6" /><stop offset="1" stopColor="#8fe8ff" stopOpacity="0" />
+          <stop offset="0" stopColor="#d8f27a" stopOpacity="0" />
+          <stop offset="0.35" stopColor="#c6ec72" stopOpacity="0.85" />
+          <stop offset="0.7" stopColor="#6fe0c8" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#8fe8ff" stopOpacity="0" />
         </linearGradient>
-        <radialGradient id="aero-glow"><stop offset="0" stopColor="#f2ffc4" stopOpacity="0.9" /><stop offset="0.4" stopColor="#a5e06a" stopOpacity="0.45" /><stop offset="1" stopColor="#3aa98c" stopOpacity="0" /></radialGradient>
-        <filter id="aero-soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="26" /></filter>
-        <filter id="aero-edge" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3" /></filter>
+        <radialGradient id="aero-glow">
+          <stop offset="0" stopColor="#f2ffc4" stopOpacity="0.9" />
+          <stop offset="0.4" stopColor="#a5e06a" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#3aa98c" stopOpacity="0" />
+        </radialGradient>
+        <filter id="aero-soft" x="-20%" y="-60%" width="140%" height="220%">
+          <feGaussianBlur stdDeviation="26" />
+        </filter>
+        <filter id="aero-edge" x="-20%" y="-60%" width="140%" height="220%">
+          <feGaussianBlur stdDeviation="3" />
+        </filter>
       </defs>
       <rect width="1600" height="1000" fill="url(#aero-ground)" />
       <ellipse cx="330" cy="960" rx="760" ry="420" fill="url(#aero-glow)" />
