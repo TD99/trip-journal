@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useTheme } from '../theme/engine.ts';
 import { blossom } from './blossom.ts';
 
 function Scene() {
@@ -21,15 +22,17 @@ const useWide = () => useSyncExternalStore(subscribeWide, () => wide.matches);
 /** The scene itself, always behind the content. */
 export function Petals() {
   const on = useBlossom();
-  return useWide() && on ? <Scene /> : null;
+  const { theme } = useTheme();
+  return useWide() && on && theme.blossom ? <Scene /> : null;
 }
 
 /** The switch for it, shown in the account menu. */
 export function BlossomSetting() {
   const on = useBlossom();
   const fits = useWide();
+  const { theme } = useTheme();
   const toggle = () => { localStorage.setItem('petals', on ? 'off' : 'on'); listeners.forEach((l) => l()); };
-  if (!fits) return null;
+  if (!fits || !theme.blossom) return null;
   return (
     <button type="button" role="switch" aria-checked={on} className="pop-item blossom-setting" onClick={toggle}>
       Cherry blossom<span aria-hidden="true">{on ? 'On' : 'Off'}</span>

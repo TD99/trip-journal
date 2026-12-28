@@ -1,0 +1,5 @@
+.scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+/* The signed-out pages paint a sky of their own. */
+:root:has(.landing, .ins) .scene { display: none; }
+/* Changing over is one soft cross-fade of the whole page. */
+:root[data-changing]::view-transition-old(root), :root[data-changing]::view-transition-new(root) { animation-duration: 0.35s; }

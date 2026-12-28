@@ -1,0 +1,4 @@
+.pixel-ground { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 100%; image-rendering: pixelated; }
+/* Drawn 1280 by 60 and shown four times that. It repeats after half its width, so the loop has no seam. */
+.pixel-clouds { position: absolute; top: 6%; left: 0; width: 5120px; height: 240px; image-rendering: pixelated; animation: pixel-drift 320s steps(640) infinite; }
+@keyframes pixel-drift { to { transform: translateX(-50%); } }

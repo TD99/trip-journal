@@ -1,5 +1,6 @@
 // What an installed app does that a web page does not do on its own.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { currentTheme, onTheme } from '../theme/engine.ts';
 import { buzz } from './haptics.ts';
 
 /** Finger rather than mouse. */
@@ -220,14 +221,17 @@ export function setUpNative() {
   // The system bar takes the colour of whatever lies right under it: the trip's picture, the paper,
   // or either one dimmed by a sheet or window.
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  new MutationObserver(() => {
+  const tint = () => {
+    const { bars, tokens } = currentTheme();
     const dimmed = !!document.querySelector('dialog[open]:not(.ghost)');
     const picture = innerWidth < 900 && !!document.querySelector('.app.on-home .top:not(.scrolled)');
     // The signed-out front page opens under a night sky, once the splash is out of the way.
     const night = !!document.querySelector('.landing') && !document.querySelector('#splash:not(.out)');
-    const colour = night ? '#232a5c' : picture ? (dimmed ? '#1b2348' : '#2b3a6b') : dimmed ? '#64607a' : '#fbe9e1';
+    const colour = night ? tokens.night : picture ? (dimmed ? bars.photoDimmed : bars.photo) : dimmed ? bars.dimmed : bars.page;
     if (meta && meta.content !== colour) meta.content = colour;
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class'] });
+  };
+  onTheme(tint);
+  new MutationObserver(tint).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class'] });
 
   // An installed app can stay open for days: look for a new version whenever it comes back to the front.
   document.addEventListener('visibilitychange', () => {

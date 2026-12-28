@@ -199,7 +199,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
         <div className="deck">
           {nextId && <Card key={nextId} item={cards[nextId]} className="under" />}
           <Card key={id} item={item} onDetails={openDetails} changed={!leaving && !!ballot?.[item.id] && ballot[item.id].v < item.version}
-            className={`${drag.on ? '' : 'moving'} ${returning?.id === id ? 'returning' : ''}`}
+            className={`${drag.on ? 'held' : 'moving'} ${leaving ? 'leaving' : ''} ${returning?.id === id ? 'returning' : ''}`}
             style={{
               '--from': returning ? AWAY[returning.choice] : 'none',
               transform: leaving ? AWAY[leaving.choice] : `translate(${drag.x}px, ${Math.min(0, drag.y)}px) rotate(${drag.x / 18}deg)`,
@@ -208,7 +208,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
             stamp={leaving?.choice ?? hint} stampOpacity={leaving ? 1 : Math.min(1, Math.max(Math.abs(drag.x), -drag.y) / 100)}
             handlers={{
               onPointerDown: (e) => {
-                if (leaving || e.button !== 0 || (e.target as HTMLElement).closest('a, button')) return;
+                if (leaving || e.button !== 0 || (e.target as HTMLElement).closest('a:not(.card-title), button')) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
                 start.current = { x: e.clientX, y: e.clientY };
                 setDrag({ x: 0, y: 0, on: true });
@@ -299,7 +299,7 @@ function Card({ item, className, style, stamp, stampOpacity, handlers, changed, 
       </Art>
       <div className="info">
         {changed && <p className="tag warn">Changed since you answered, have another look</p>}
-        <h2><Link className="card-title" to={`/t/${trip.id}/idea/${item.id}`} onClick={(e) => { e.preventDefault(); onDetails?.(); }}>{item.title}</Link></h2>
+        <h2><Link className="card-title" draggable={false} to={`/t/${trip.id}/idea/${item.id}`} onClick={(e) => { e.preventDefault(); onDetails?.(); }}>{item.title}</Link></h2>
         <p className="small clamp">{item.summary}</p>
         <FactBlocks idea={item} max={4} />
       </div>
