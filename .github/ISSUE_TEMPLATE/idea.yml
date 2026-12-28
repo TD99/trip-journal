@@ -1,0 +1,13 @@
+name: Idea
+description: A new feature or a better one
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What you want to do
+      description: The situation on a trip, and what is hard about it today.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How it could work

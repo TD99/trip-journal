@@ -33,6 +33,22 @@ function settings(write) {
     if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
     else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
   }
+  labels(write, repo);
+}
+
+/** Issue labels. Those listed are made to match; others are left alone. */
+function labels(write, repo) {
+  // The infrastructure app may not touch issues. On GitHub the workflow's own token does this part.
+  const env = process.env.LABELS_TOKEN ? { ...process.env, GH_TOKEN: process.env.LABELS_TOKEN } : process.env;
+  const run = (args) => execFileSync('gh', args, { env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+  const now = new Map(JSON.parse(run(['api', `${repo}/labels?per_page=100`])).map((l) => [l.name, l]));
+  for (const want of JSON.parse(readFileSync('infra/labels.json', 'utf8'))) {
+    const is = now.get(want.name);
+    if (is && is.color === want.color && is.description === want.description) continue;
+    console.log(`Label ${want.name}: ${write ? 'setting' : 'will be set'}.`);
+    // gh fills `{owner}/{repo}` in for `api` only, so the label command is left to find the repository itself.
+    if (write) run(['label', 'create', want.name, '--force', '--color', want.color, '--description', want.description]);
+  }
 }
 
 /** OpenTofu only says "invalid auth". This says who said no: Cloudflare, or the server behind it. */
@@ -51,7 +67,7 @@ async function reach() {
 await reach();
 if (step === 'plan') {
   tofu(['init', '-input=false']);
-  tofu(['plan', '-input=false', '-out=next.tfplan']);
+  tofu(['plan', '-input=false', `-lock=${process.env.PLAN_LOCK ?? 'true'}`, '-out=next.tfplan']);
   settings(false);
 } else if (step === 'apply') {
   const plan = JSON.parse(tofu(['show', '-json', 'next.tfplan'], 'pipe'));

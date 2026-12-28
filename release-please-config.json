@@ -6,11 +6,60 @@
       "skip-changelog": true,
       "include-component-in-tag": false,
       "changelog-sections": [
-        { "type": "feat", "section": "Features" },
-        { "type": "fix", "section": "Fixes" },
-        { "type": "perf", "section": "Performance" },
-        { "type": "revert", "section": "Reverts" }
-      ]
+        {
+          "type": "feat",
+          "section": "Features"
+        },
+        {
+          "type": "fix",
+          "section": "Fixes"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        },
+        {
+          "type": "revert",
+          "section": "Reverts"
+        },
+        {
+          "type": "build",
+          "section": "Other",
+          "hidden": true
+        },
+        {
+          "type": "chore",
+          "section": "Other",
+          "hidden": true
+        },
+        {
+          "type": "ci",
+          "section": "Other",
+          "hidden": true
+        },
+        {
+          "type": "docs",
+          "section": "Other",
+          "hidden": true
+        },
+        {
+          "type": "refactor",
+          "section": "Other",
+          "hidden": true
+        },
+        {
+          "type": "style",
+          "section": "Other",
+          "hidden": true
+        },
+        {
+          "type": "test",
+          "section": "Other",
+          "hidden": true
+        }
+      ],
+      "pull-request-title-pattern": "chore${scope}: release${component} ${version}",
+      "pull-request-header": "The next release. Merging it tags the version, publishes the notes below and deploys."
     }
   }
 }
