@@ -223,7 +223,9 @@ export function setUpNative() {
   new MutationObserver(() => {
     const dimmed = !!document.querySelector('dialog[open]:not(.ghost)');
     const picture = innerWidth < 900 && !!document.querySelector('.app.on-home .top:not(.scrolled)');
-    const colour = picture ? (dimmed ? '#1b2348' : '#2b3a6b') : dimmed ? '#64607a' : '#fbe9e1';
+    // The signed-out front page opens under a night sky, once the splash is out of the way.
+    const night = !!document.querySelector('.landing') && !document.querySelector('#splash:not(.out)');
+    const colour = night ? '#232a5c' : picture ? (dimmed ? '#1b2348' : '#2b3a6b') : dimmed ? '#64607a' : '#fbe9e1';
     if (meta && meta.content !== colour) meta.content = colour;
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class'] });
 
