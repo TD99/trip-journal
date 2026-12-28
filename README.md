@@ -150,6 +150,10 @@ Here are some more commands:
 | **Groups** | Only change who is counted. "There for" a route stop means at least one free or flexible day in that block. |
 | **Dates** | Stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home. |
 
+### Themes
+
+Automatic (light or dark, like the device; the default), Light, Dark, Retro and Pixel art, chosen per device in the account menu. All of them come out of one theme engine; [docs/theming.md](docs/theming.md) shows how to add another.
+
 ### Sharing
 
 | | |

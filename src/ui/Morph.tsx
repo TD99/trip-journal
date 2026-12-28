@@ -28,8 +28,12 @@ export function Morph({ from, label, head, onClose, children }: {
     const options = { ...timing, fill: back ? 'forwards' as const : 'none' as const };
     // The shape opens first, so no text is ever seen cut in half.
     for (const child of el.children) child.animate(back ? { opacity: [1, 0] } : { opacity: [0, 0, 1], offset: [0, 0.55, 1] }, { ...options, easing: 'linear', duration: back ? 100 : 420 });
-    dialog.current!.animate(order({ backgroundColor: 'transparent' }, { backgroundColor: '#151a3da8' }), options);
-    return el.animate(order({ ...onTile(), backgroundColor: (colours as Record<string, string>)['--tile'] }, { translate: '0px 0px', clipPath: `inset(0px 0px round ${getComputedStyle(el).borderRadius})`, backgroundColor: '#fffaf7' }), options);
+    dialog.current!.animate(order({ backgroundColor: 'transparent' }, { backgroundColor: getComputedStyle(dialog.current!).backgroundColor }), options);
+    const own = getComputedStyle(el);
+    const rest = own.boxShadow === 'none' ? '' : `, ${own.boxShadow}`;
+    // The tile's colour goes on as an inner shadow, over whatever the theme paints the box with.
+    const wash = (colour: string) => `inset 0 0 0 100vmax ${colour}${rest}`;
+    return el.animate(order({ ...onTile(), boxShadow: wash((colours as Record<string, string>)['--tile']) }, { translate: '0px 0px', clipPath: `inset(0px 0px round ${own.borderRadius})`, boxShadow: wash('transparent') }), options);
   };
 
   useLayoutEffect(() => {

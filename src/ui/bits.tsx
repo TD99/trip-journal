@@ -96,10 +96,16 @@ export function Popover({ button, label, className = '', children }: { button: R
   const shut = useRef(() => setOpen(false)).current;
   const ref = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
-  // Nudge the panel back inside the screen when its button sits near an edge.
+  // Nudge the panel back inside the screen when its button sits near an edge, and open it upwards where there is no room below.
   const fit = (el: HTMLDivElement | null) => {
     if (!el) return;
     el.style.marginLeft = '';
+    const button = el.parentElement!.getBoundingClientRect();
+    // `offsetHeight`, since the panel is still growing into its size.
+    const needed = el.offsetHeight + 14;
+    if (!ref.current!.classList.contains('up') && button.bottom + needed > innerHeight && button.top >= needed) {
+      Object.assign(el.style, { top: 'auto', bottom: 'calc(100% + 6px)', transformOrigin: 'bottom left' });
+    }
     const { left, right } = el.getBoundingClientRect();
     const shift = Math.min(0, document.documentElement.clientWidth - 8 - right) || Math.max(0, 8 - left);
     if (shift) el.style.marginLeft = `${shift}px`;
@@ -295,7 +301,7 @@ export function Modal({ label, onClose, footer, focus, children }: { label: stri
       {...(onClose ? {} : { closedby: 'none' })}
       onCancel={(e) => { e.preventDefault(); onClose?.(); }}
       onClick={(e) => { if (outside.current && e.target === e.currentTarget) onClose?.(); }}>
-      <div className="modal-box" ref={box}>
+      <div className="modal-box" ref={box} data-title={label}>
         {onClose && <>
           <div className="modal-grab" aria-hidden="true"><i /></div>
           <button type="button" className="icon-btn modal-close" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>

@@ -1,0 +1,7 @@
+/* The theme setting and its list. */
+.theme-setting span { margin-left: auto; color: var(--soft); }
+.modal-box:has(.theme-list) { max-width: 360px; }
+.theme-list { display: grid; gap: 2px; margin-inline: -0.5rem; }
+.theme-row { width: 100%; color: inherit; }
+.theme-row > i { flex: none; width: 24px; height: 24px; border-radius: var(--r-round); box-shadow: 0 0 0 1px var(--line); }
+.theme-row[aria-pressed='true'] { background: var(--paper); font-weight: 700; }

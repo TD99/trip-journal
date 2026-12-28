@@ -62,7 +62,7 @@ function useStops() {
 /** Ink on light stop colours, white on dark ones. */
 const readable = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#232a5c' : '#fff';
+  return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? 'var(--on-gold)' : 'var(--on-tone)';
 };
 
 function City({ stop }: { stop: ReturnType<ReturnType<typeof useStops>> }) {

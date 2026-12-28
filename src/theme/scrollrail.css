@@ -1,0 +1,5 @@
+/* Where it lies and how it leaves; what it looks like is the skin's. */
+:root.rail-scroll { scrollbar-width: none; scrollbar-gutter: auto; }
+.scrollrail { position: fixed; z-index: 45; top: 0; right: 0; bottom: 0; width: var(--rail, 14px); touch-action: none; transition: translate var(--move) var(--ease), visibility var(--move); }
+.scrollrail > i { display: block; }
+.scrollrail[data-idle] { translate: 100% 0; visibility: hidden; }

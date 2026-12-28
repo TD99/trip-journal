@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
 import { VitePWA } from 'vite-plugin-pwa';
+import { bootScript } from './src/theme/boot.ts';
 import pkg from './package.json' with { type: 'json' };
 
 // The release number, the day of the build and the commit it was built from.
@@ -24,6 +25,8 @@ export default defineConfig(({ mode }) => {
     define: { __APP_VERSION__: JSON.stringify(version) },
     plugins: [
       react(),
+      // Before the app has loaded, the page already has the colours of the theme this device uses.
+      { name: 'theme-boot', transformIndexHtml: (html) => html.replace(/<!-- theme:.*?-->/, () => `<script>${bootScript()}</script>`) },
       VitePWA({
         registerType: 'prompt',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -44,7 +47,13 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           navigateFallbackDenylist: [/^\/__/],
           // Photos are fetched with CORS: an opaque copy would be counted as megabytes each against the storage quota.
+          // A theme's own typefaces are kept once a device uses that theme; everyone else is spared the download.
+          globIgnores: ['**/{dotgothic16,jersey,open-sans}*'],
           runtimeCaching: [{
+            urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === 'font',
+            handler: 'CacheFirst',
+            options: { cacheName: 'theme-fonts', expiration: { maxEntries: 30 }, cacheableResponse: { statuses: [200] } },
+          }, {
             urlPattern: ({ url }) => url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org',
             handler: 'CacheFirst',
             options: {

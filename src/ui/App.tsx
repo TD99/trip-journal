@@ -33,6 +33,7 @@ import { dismissSplash } from './splash.ts';
 import { UpdateNotice } from './UpdateNotice.tsx';
 import { Install } from './Install.tsx';
 import { WhatsNew } from './WhatsNew.tsx';
+import { ThemePicker, ThemeSetting } from '../theme/ThemePicker.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -60,6 +61,7 @@ export function App() {
       </Routes>
       <Toast />
       <Asker />
+      <ThemePicker />
       <WhatsNew />
       <UpdateNotice />
       <KeepOffline email={email} />
@@ -137,6 +139,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
       {how === 'prompt' && <button className="pop-item" onClick={install}>Install app</button>}
       {how === 'share' && <p className="pop-note"><strong>Install app</strong><br />Share, then Add to Home Screen</p>}
       {children}
+      <ThemeSetting />
       <BlossomSetting />
       <button className="pop-item" onClick={clearStorage}>Clear offline data</button>
       <button className="pop-item" onClick={signOut}>Sign out</button>
@@ -165,7 +168,7 @@ function Trips({ email, user }: { email: string; user: User }) {
   const tab = tabs.some(([id]) => id === chosen) ? chosen : 'upcoming';
   const shown = tab === 'deleted' ? deleted : tab === 'past' ? live.filter((t) => ended(t.trip)).reverse() : live.filter((t) => !ended(t.trip));
   return (
-    <main className="page stack" ref={swipe}>
+    <main className="page stack" ref={swipe} data-title="Your trips">
       <div className={`page-head stick ${scrolled ? 'scrolled' : ''}`}><h1>Your trips</h1><div className="head-end"><NetStatus /><UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} /></div></div>
       <div className="segment" role="group" aria-label="Which trips">
         {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => choose(id)}>{label}</button>)}
@@ -296,7 +299,7 @@ function Shell({ email, user }: { email: string; user: User }) {
         <div className="head-end"><NetStatus />{userMenu('right')}</div>
       </header>
       <BarSlot.Provider value={slot}>
-        <main className={`page ${shown.current.from}`} key={screen}>
+        <main className={`page ${shown.current.from}`} key={screen} data-title={trip.name}>
           <Routes location={dialog ? page.current : location}>
             <Route index element={<Home />} />
             <Route path="calendar" element={<Calendar />} />
