@@ -1,0 +1,2 @@
+# Who must approve a pull request. Enforced by the "owner review" ruleset in infra/github.tf.
+* @TD99

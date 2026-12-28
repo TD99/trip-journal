@@ -2,6 +2,10 @@
 # by the first apply after publishing. Settings this provider cannot express are in github-settings.json.
 # The secret RELEASE_APP_PRIVATE_KEY is set by hand, so the key never reaches the state file.
 
+data "github_user" "owner" {
+  username = var.github_owner
+}
+
 data "github_repository" "current" {
   name = var.github_repository
 }
@@ -15,13 +19,14 @@ locals {
 
   # Only these may run in a workflow, besides GitHub's own.
   third_party_actions = [
+    "borchero/terraform-plan-comment@*",
     "google-github-actions/auth@*",
     "googleapis/release-please-action@*",
     "jdx/mise-action@*",
   ]
 
   # The checks of ci.yml, by job name.
-  required_checks = ["Commit message", "Types, tests and build", "Database rules"]
+  required_checks = ["Commit message", "Types, tests and build", "Database rules", "Infrastructure plan"]
 }
 
 resource "github_repository" "this" {
@@ -192,4 +197,40 @@ resource "github_actions_variable" "release_app" {
   repository    = github_repository.this.name
   variable_name = "RELEASE_APP_CLIENT_ID"
   value         = var.release_app_client_id
+}
+
+# Anyone else's pull request needs the owner's approval, as the code owner. The owner may merge without one.
+resource "github_repository_ruleset" "review" {
+  count       = local.public ? 1 : 0
+  repository  = github_repository.this.name
+  name        = "owner review"
+  target      = "branch"
+  enforcement = "active"
+  bypass_actors {
+    actor_id    = 5 # the admin role, which only the owner has
+    actor_type  = "RepositoryRole"
+    bypass_mode = "pull_request"
+  }
+  conditions {
+    ref_name {
+      include = ["~DEFAULT_BRANCH"]
+      exclude = []
+    }
+  }
+  rules {
+    pull_request {
+      required_approving_review_count = 1
+      require_code_owner_review       = true
+    }
+  }
+}
+
+# What another person's infrastructure plan waits for before it is given any sign-in (infra-plan.yml).
+resource "github_repository_environment" "plan_approval" {
+  count       = local.public ? 1 : 0
+  repository  = github_repository.this.name
+  environment = "plan-approval"
+  reviewers {
+    users = [data.github_user.owner.id]
+  }
 }

@@ -2,7 +2,7 @@
 
 ## Branches and commits
 
-`main` is always releasable. Work on a short-lived branch and open a pull request; it is squashed, so its title becomes the commit.
+`main` is always releasable. Work on a short-lived branch and open a pull request; it is squashed, so its title becomes the commit. Pull requests are open to collaborators, need their checks to pass, and need the owner's approval. Ideas and bugs from anyone else are welcome as issues.
 
 Titles and commits are [Conventional Commits](https://www.conventionalcommits.org):
 
@@ -20,6 +20,10 @@ Titles and commits are [Conventional Commits](https://www.conventionalcommits.or
 Nothing is tagged or edited by hand. Merge the open **release** pull request: that sets the version in `package.json`, publishes the release notes on GitHub, creates the tag and the GitHub release, and deploys.
 
 To roll back, run the **Deploy** workflow with an earlier tag. Hosting and rules both return to that version; data in the database does not change.
+
+## Infrastructure
+
+Change [`infra/`](infra) through a pull request: the plan is posted on it, and merging applies it.
 
 ## Dependencies
 

@@ -1,0 +1,16 @@
+[
+  { "name": "bug", "color": "d73a4a", "description": "Something does not work" },
+  { "name": "enhancement", "color": "a2eeef", "description": "A new feature or a better one" },
+  { "name": "question", "color": "d876e3", "description": "Needs an answer before anything is built" },
+  { "name": "documentation", "color": "0075ca", "description": "README and docs" },
+  { "name": "theme", "color": "f2c14e", "description": "Looks and theming" },
+  { "name": "infrastructure", "color": "5319e7", "description": "infra/, workflows and deployment" },
+  { "name": "needs info", "color": "fbca04", "description": "Waiting for the person who reported it" },
+  { "name": "duplicate", "color": "cfd3d7", "description": "Already reported" },
+  { "name": "wontfix", "color": "ffffff", "description": "Will not be changed" },
+  { "name": "dependencies", "color": "0366d6", "description": "Updates a dependency" },
+  { "name": "javascript", "color": "168700", "description": "Updates JavaScript code" },
+  { "name": "github_actions", "color": "000000", "description": "Updates an action" },
+  { "name": "autorelease: pending", "color": "ededed", "description": "The next release, not yet tagged" },
+  { "name": "autorelease: tagged", "color": "ededed", "description": "Released" }
+]

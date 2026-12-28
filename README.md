@@ -218,7 +218,9 @@ That covers who has access, what Actions may run, and security scanning. Branch 
 
 The state is kept on a [Terrastate](https://github.com/webhippie/terrastate) server behind Cloudflare Access, and encrypted before it is sent.
 
-**On GitHub.** A push to `main` that touches `infra/` runs the **Infrastructure** workflow, which shows the plan. To apply, read it, then press **Run workflow**. A plan that destroys something is refused.
+**On GitHub.** A pull request that touches `infra/` gets the plan posted as a comment (**Infrastructure plan**), and merging it applies the change (**Infrastructure**, which can also be run by hand). A plan that destroys something is refused.
+
+Planning runs the pull request's code with the infrastructure sign-ins. The owner's pull requests go straight ahead; anyone else's wait until the owner approves them.
 
 **Locally.** The same state, the same commands:
 
@@ -249,7 +251,7 @@ CF_ACCESS_CLIENT_SECRET = ""
 
 The Cloudflare Access application needs a **Service Auth** policy for that service token. Set `adopt` to take over a project that already exists.
 
-The workflow signs in to Google as `github-infra`, which can change access grants and so can in effect do anything in the project. Only the `infrastructure` environment, which runs from `main` alone, may use it.
+The workflow signs in to Google as `github-infra`, which can change access grants and so can in effect do anything in the project. Only the `infrastructure` environment, which runs `main`'s workflows alone, may use it.
 
 What has to be done by hand, once:
 
