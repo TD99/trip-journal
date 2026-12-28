@@ -1,5 +1,28 @@
-# Visibility, who may open pull requests, and branch protection are set by hand on GitHub.
+# Visibility is set by hand on GitHub. What GitHub only offers free to a public repository is switched on
+# by the first apply after publishing. Settings this provider cannot express are in github-settings.json.
 # The secret RELEASE_APP_PRIVATE_KEY is set by hand, so the key never reaches the state file.
+
+data "github_repository" "current" {
+  name = var.github_repository
+}
+
+locals {
+  public = data.github_repository.current.visibility == "public"
+
+  # Everyone with access besides the owner, as username = "pull", "triage", "push", "maintain" or "admin".
+  # The list is complete: an apply removes whoever was added by hand.
+  collaborators = {}
+
+  # Only these may run in a workflow, besides GitHub's own.
+  third_party_actions = [
+    "google-github-actions/auth@*",
+    "googleapis/release-please-action@*",
+    "jdx/mise-action@*",
+  ]
+
+  # The checks of ci.yml, by job name.
+  required_checks = ["Commit message", "Types, tests and build", "Database rules"]
+}
 
 resource "github_repository" "this" {
   name                        = var.github_repository
@@ -8,6 +31,8 @@ resource "github_repository" "this" {
   has_issues                  = true
   has_projects                = false
   has_wiki                    = false
+  has_discussions             = false
+  allow_auto_merge            = false
   allow_squash_merge          = true
   allow_merge_commit          = false
   allow_rebase_merge          = false
@@ -15,9 +40,105 @@ resource "github_repository" "this" {
   squash_merge_commit_message = "PR_BODY"
   delete_branch_on_merge      = true
   archive_on_destroy          = true
+  dynamic "security_and_analysis" {
+    for_each = local.public ? [1] : []
+    content {
+      secret_scanning {
+        status = "enabled"
+      }
+      secret_scanning_push_protection {
+        status = "enabled"
+      }
+    }
+  }
   lifecycle {
     prevent_destroy = true
     ignore_changes  = [visibility] # publishing is decided by hand, and an apply must not undo it
+  }
+}
+
+resource "github_repository_vulnerability_alerts" "this" {
+  repository = github_repository.this.name
+  enabled    = true
+}
+
+resource "github_repository_dependabot_security_updates" "this" {
+  repository = github_repository.this.name
+  enabled    = true
+  depends_on = [github_repository_vulnerability_alerts.this]
+}
+
+resource "github_repository_collaborators" "this" {
+  repository = github_repository.this.name
+  dynamic "user" {
+    for_each = local.collaborators
+    content {
+      username   = user.key
+      permission = user.value
+    }
+  }
+}
+
+resource "github_actions_repository_permissions" "this" {
+  repository      = github_repository.this.name
+  enabled         = true
+  allowed_actions = "selected"
+  allowed_actions_config {
+    github_owned_allowed = true
+    verified_allowed     = false
+    patterns_allowed     = local.third_party_actions
+  }
+}
+
+# `main` changes only through a pull request that passed its checks. No approval is asked for,
+# since nobody can approve their own.
+resource "github_repository_ruleset" "main" {
+  count       = local.public ? 1 : 0
+  repository  = github_repository.this.name
+  name        = "main"
+  target      = "branch"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = ["~DEFAULT_BRANCH"]
+      exclude = []
+    }
+  }
+  rules {
+    deletion                = true
+    non_fast_forward        = true
+    required_linear_history = true
+    pull_request {
+      required_approving_review_count = 0
+    }
+    required_status_checks {
+      dynamic "required_check" {
+        for_each = local.required_checks
+        content {
+          context = required_check.value
+        }
+      }
+    }
+  }
+}
+
+# A release tag is what gets deployed: once made it stays where it is.
+resource "github_repository_ruleset" "release_tags" {
+  count       = local.public ? 1 : 0
+  repository  = github_repository.this.name
+  name        = "release tags"
+  target      = "tag"
+  enforcement = "active"
+  conditions {
+    ref_name {
+      include = ["refs/tags/v*"]
+      exclude = []
+    }
+  }
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    update           = true
   }
 }
 
