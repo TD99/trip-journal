@@ -23,4 +23,9 @@ describe('toMarkdownText', () => {
   it('leaves typed symbols as text', () => {
     expect(toMarkdownText(el('DIV', el('P', text('- not a list')), el('DIV', text('2 * 3_4'))))).toBe('\\- not a list\n\n2 \\* 3\\_4');
   });
+
+  it('keeps a pipe inside its table cell, also after a backslash', () => {
+    const row = (...cells: string[]) => el('TR', ...cells.map((c) => el('TD', el('CODE', text(c)))));
+    expect(toMarkdownText(el('DIV', el('TABLE', row('a|b', 'c\\'), row('d\\|e', 'f'))))).toBe('| `a\\|b` | `c\\` |\n| --- | --- |\n| `d\\|e` | `f` |');
+  });
 });

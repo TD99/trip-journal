@@ -104,7 +104,14 @@ function table(n: RichNode): string {
       rows.push(
         kids(x)
           .filter((c) => /^T[HD]$/.test(c.nodeName))
-          .map((c) => kids(c).map(inline).join('').trim().replace(/\|/g, '\\|')),
+          .map((c) =>
+            kids(c)
+              .map(inline)
+              .join('')
+              .trim()
+              // A pipe ends the cell unless an odd number of backslashes stands before it.
+              .replace(/(\\*)\|/g, (_, slashes: string) => `${slashes}${slashes.length % 2 ? '' : '\\'}|`),
+          ),
       );
     else kids(x).forEach(walk);
   };
