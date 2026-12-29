@@ -196,12 +196,12 @@ flowchart LR
   pr["Pull request<br>types, tests, rules"]:::step --> main["Push to main<br>release PR updated"]:::step --> rel["Release merged<br>tagged and logged"]:::step --> live["Deployed<br>to the live site"]:::live
 ```
 
-| Event                           | What happens                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| Pull request                    | Types, tests, build and rules tests                                            |
-| Push to `main`                  | The same checks, then the release pull request is updated                      |
-| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment |
-| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                          |
+| Event                           | What happens                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Pull request                    | Types, tests, build and rules tests                                                                    |
+| Push to `main`                  | The same checks, then the release pull request is updated                                              |
+| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment once the owner approves |
+| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                                                  |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -214,7 +214,7 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
-That covers who has access, what Actions may run, and security scanning. Branch protection and most scanning are free because the repository is public. A release waits on the **application** environment until the owner approves it. The few settings OpenTofu cannot express are in [`infra/github-settings.json`](infra/github-settings.json).
+That covers who has access, what Actions may run, and security scanning. Branch protection and most scanning are free because the repository is public. The few settings OpenTofu cannot express are in [`infra/github-settings.json`](infra/github-settings.json).
 
 The state is kept on a [Terrastate](https://github.com/webhippie/terrastate) server behind Cloudflare Access, and encrypted before it is sent.
 
