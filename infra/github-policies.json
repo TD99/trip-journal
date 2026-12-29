@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Infrastructure plan on pull requests",
+    "enforcement": "active",
+    "conditions": { "workflow_path": { "include": [".github/workflows/infra-plan.yml"], "exclude": [] } },
+    "rules": [{ "type": "restrict_action_events", "parameters": { "allowed_events": ["pull_request_target"] } }]
+  }
+]

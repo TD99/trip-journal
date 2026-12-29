@@ -13,7 +13,7 @@
 ![OpenTofu](https://img.shields.io/badge/IaC-FFDA18?style=flat-square&logo=opentofu&logoColor=black)
 [![License](https://img.shields.io/badge/PolyForm%20Noncommercial-2E7D32?style=flat-square&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzdjE4TTcgMjFoMTBNNCA3aDE2TTYgN2wtMyA3YTMgMyAwIDAgMCA2IDB6TTE4IDdsLTMgN2EzIDMgMCAwIDAgNiAweiIvPjwvc3ZnPg%3D%3D)](LICENSE)
 
-<img src="docs/readme-hero.jpg" alt="Three phones showing the calendar, the trip home screen and the swipe deck of a made-up trip">
+<img src=".assets/readme-hero.jpg" alt="Three phones showing the calendar, the trip home screen and the swipe deck of a made-up trip">
 
 </div>
 
@@ -23,7 +23,7 @@
 <tr>
 <td width="33%" align="center" valign="top">
 <br>
-<img src="docs/icons/discover.svg" width="36" height="36" alt="">
+<img src=".assets/icons/discover.svg" width="36" height="36" alt="">
 
 **Idea discovery**
 
@@ -32,7 +32,7 @@ Swipe or tap yes, no or must-do. Everyone works through the same deck, and edito
 </td>
 <td width="33%" align="center" valign="top">
 <br>
-<img src="docs/icons/calendar.svg" width="36" height="36" alt="">
+<img src=".assets/icons/calendar.svg" width="36" height="36" alt="">
 
 **Shared availability**
 
@@ -41,7 +41,7 @@ Mark days as free, flexible or unavailable, add arrival and departure dates, and
 </td>
 <td width="33%" align="center" valign="top">
 <br>
-<img src="docs/icons/results.svg" width="36" height="36" alt="">
+<img src=".assets/icons/results.svg" width="36" height="36" alt="">
 
 **Transparent results**
 
@@ -52,7 +52,7 @@ Group favourites, must-dos and split opinions, always with the underlying counts
 <tr>
 <td width="33%" align="center" valign="top">
 <br>
-<img src="docs/icons/trips.svg" width="36" height="36" alt="">
+<img src=".assets/icons/trips.svg" width="36" height="36" alt="">
 
 **Multiple trips and roles**
 
@@ -61,7 +61,7 @@ Separate trips with their own route stops, members, and organizer, editor and vi
 </td>
 <td width="33%" align="center" valign="top">
 <br>
-<img src="docs/icons/install.svg" width="36" height="36" alt="">
+<img src=".assets/icons/install.svg" width="36" height="36" alt="">
 
 **Installable**
 
@@ -70,7 +70,7 @@ Runs from the home screen, keeps an offline copy, and summarises what changed af
 </td>
 <td width="33%" align="center" valign="top">
 <br>
-<img src="docs/icons/private.svg" width="36" height="36" alt="">
+<img src=".assets/icons/private.svg" width="36" height="36" alt="">
 
 **Private by default**
 
@@ -196,12 +196,12 @@ flowchart LR
   pr["Pull request<br>types, tests, rules"]:::step --> main["Push to main<br>release PR updated"]:::step --> rel["Release merged<br>tagged and logged"]:::step --> live["Deployed<br>to the live site"]:::live
 ```
 
-| Event                           | What happens                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| Pull request                    | Types, tests, build and rules tests                                            |
-| Push to `main`                  | The same checks, then the release pull request is updated                      |
-| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment |
-| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                          |
+| Event                           | What happens                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Pull request                    | Types, tests, build and rules tests                                                                    |
+| Push to `main`                  | The same checks, then the release pull request is updated                                              |
+| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment once the owner approves |
+| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                                                  |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -214,7 +214,7 @@ Versions follow [Semantic Versioning](https://semver.org) and are worked out fro
 
 The Google project and the GitHub repository settings are declared in [`infra/`](infra), and managed with [OpenTofu](https://opentofu.org) through mise. Everything stays on the free Spark plan.
 
-That covers who has access, what Actions may run, and security scanning. Branch protection and most scanning are free only for a public repository, so the first apply after publishing switches them on. The few settings OpenTofu cannot express are in [`infra/github-settings.json`](infra/github-settings.json).
+That covers who has access, what Actions may run, and security scanning. Branch protection and most scanning are free because the repository is public. The few settings OpenTofu cannot express are in [`infra/github-settings.json`](infra/github-settings.json).
 
 The state is kept on a [Terrastate](https://github.com/webhippie/terrastate) server behind Cloudflare Access, and encrypted before it is sent.
 
