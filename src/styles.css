@@ -1,4 +1,4 @@
-/* A shared travel journal. Every colour, corner, shadow and typeface is a token: src/theme says what each one is. */
+/* A shared travel journal. Every colour, corner, shadow and typeface is a token: src/theming says what each one is. */
 * {
   box-sizing: border-box;
 }

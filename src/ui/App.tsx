@@ -33,7 +33,7 @@ import { dismissSplash } from './splash.ts';
 import { UpdateNotice } from './UpdateNotice.tsx';
 import { Install } from './Install.tsx';
 import { WhatsNew } from './WhatsNew.tsx';
-import { ThemePicker, ThemeSetting } from '../theme/ThemePicker.tsx';
+import { ThemePicker, ThemeSetting } from '../theming/ThemePicker.tsx';
 
 export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);

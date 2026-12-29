@@ -104,7 +104,7 @@ describe.each(THEMES.map((t) => [t.name, t] as const))('%s', (_, theme) => {
   });
 
   it('keeps its skin to itself', () => {
-    const file = new URL(`themes/${theme.id}/skin.css`, here);
+    const file = new URL(`../themes/${theme.id}/skin.css`, here);
     if (!existsSync(file)) return;
     // Outside imports, keyframes and comments there is one block, scoped to this theme.
     const rest = readFileSync(file, 'utf8')
@@ -127,5 +127,5 @@ describe.each(THEMES.map((t) => [t.name, t] as const))('%s', (_, theme) => {
 });
 
 it('has a folder for every theme and a theme for every folder', () => {
-  expect(readdirSync(new URL('themes', here)).sort()).toEqual(THEMES.map((t) => t.id).sort());
+  expect(readdirSync(new URL('../themes', here)).sort()).toEqual(THEMES.map((t) => t.id).sort());
 });
