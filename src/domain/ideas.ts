@@ -17,6 +17,8 @@ export function safeUrl(u: unknown): string | null {
 export const cleanText = (v: unknown, max: number) =>
   String(v ?? '')
     .replace(/<[^>]*>/g, '')
+    // What is left of a tag that was never closed, or was nested in another: no `<` may still open one.
+    .replace(/<+(?=[a-z!/?])/gi, '')
     .replace(/[\u0000-\u0008\u000b-\u001f]/g, '')
     .trim()
     .slice(0, max);
