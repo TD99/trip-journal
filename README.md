@@ -13,8 +13,6 @@
 ![OpenTofu](https://img.shields.io/badge/IaC-FFDA18?style=flat-square&logo=opentofu&logoColor=black)
 [![License](https://img.shields.io/badge/PolyForm%20Noncommercial-2E7D32?style=flat-square&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzdjE4TTcgMjFoMTBNNCA3aDE2TTYgN2wtMyA3YTMgMyAwIDAgMCA2IDB6TTE4IDdsLTMgN2EzIDMgMCAwIDAgNiAweiIvPjwvc3ZnPg%3D%3D)](LICENSE)
 
-**[📖 Read the wiki](https://github.com/TD99/trip-journal/wiki)** &nbsp;|&nbsp; [Get started](https://github.com/TD99/trip-journal/wiki/Getting-started) &nbsp;|&nbsp; [Organize a trip](https://github.com/TD99/trip-journal/wiki/Organizing-a-trip) &nbsp;|&nbsp; [Develop](https://github.com/TD99/trip-journal/wiki/Development)
-
 <img src=".assets/readme-hero.jpg" alt="Three phones showing the calendar, the trip home screen and the swipe deck of a made-up trip">
 
 </div>
