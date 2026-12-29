@@ -29,7 +29,7 @@ function settings(write) {
   const open = JSON.parse(gh([repo])).visibility === 'public';
   // Whether everything wanted is already so; GitHub answers with more than was asked about.
   const matches = (now, want) => (want && typeof want === 'object' ? Object.entries(want).every(([key, inner]) => matches(now?.[key], inner)) : now === want);
-  for (const { name, path, method, value, public: publicOnly, switch: toggle, optional } of JSON.parse(readFileSync('infra/github-settings.json', 'utf8'))) {
+  for (const { name, path, method, value, public: publicOnly, switch: toggle } of JSON.parse(readFileSync('infra/github-settings.json', 'utf8'))) {
     if (publicOnly && !open) {
       console.log(`${name}: waits until the repository is public.`);
       continue;
@@ -39,14 +39,8 @@ function settings(write) {
     if (matches(now, value)) continue;
     console.log(`${name}: ${write ? 'setting' : 'will be set to'} ${JSON.stringify(value)}`);
     if (!write) continue;
-    try {
-      if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
-      else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
-    } catch (error) {
-      // Optional: GitHub does not offer it to every account, and that must not fail the run.
-      if (!optional) throw error;
-      console.log(`${name}: GitHub refused it.`);
-    }
+    if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
+    else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
   }
   labels(write, repo);
   if (open) policies(write, gh, repo);
@@ -78,7 +72,7 @@ function labels(write, repo) {
   const env = process.env.LABELS_TOKEN ? { ...process.env, GH_TOKEN: process.env.LABELS_TOKEN } : process.env;
   const run = (args) => execFileSync('gh', args, { env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
   const now = new Map(JSON.parse(run(['api', `${repo}/labels?per_page=100`])).map((l) => [l.name, l]));
-  for (const want of JSON.parse(readFileSync('infra/labels.json', 'utf8'))) {
+  for (const want of JSON.parse(readFileSync('infra/github-labels.json', 'utf8'))) {
     const is = now.get(want.name);
     if (is && is.color === want.color && is.description === want.description) continue;
     console.log(`Label ${want.name}: ${write ? 'setting' : 'will be set'}.`);
@@ -90,14 +84,21 @@ function labels(write, repo) {
 /** OpenTofu only says "invalid auth". This says who said no: Cloudflare, or the server behind it. */
 async function reach() {
   const basic = Buffer.from(`${process.env.TF_HTTP_USERNAME}:${process.env.TF_HTTP_PASSWORD}`).toString('base64');
-  const answer = await fetch(address, {
-    redirect: 'manual',
-    headers: {
-      'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
-      'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
-      Authorization: `Basic ${basic}`,
-    },
-  });
+  let answer;
+  // Cloudflare has now and then refused a runner it lets through a minute later.
+  for (let attempt = 1; ; attempt++) {
+    answer = await fetch(address, {
+      redirect: 'manual',
+      headers: {
+        'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
+        'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
+        Authorization: `Basic ${basic}`,
+      },
+    });
+    if (answer.status !== 403 || attempt === 4) break;
+    console.log(`The state server's door said 403; trying again (${attempt}/3).`);
+    await new Promise((done) => setTimeout(done, attempt * 15_000));
+  }
   if (answer.ok || answer.status === 404) return; // 404: nothing stored yet
   const behind = [...answer.headers.keys()].some((name) => name.startsWith('x-terrastate'));
   console.error(
