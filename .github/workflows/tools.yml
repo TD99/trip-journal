@@ -1,0 +1,56 @@
+# The tools in mise.toml, which Dependabot cannot read: once a week, a pull request with the newer versions.
+name: Tool updates
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # Monday morning, with Dependabot
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tool-updates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update mise tools
+    if: vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The release app, so that the pull request runs its checks without waiting for approval.
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app.outputs.token }}
+      - uses: jdx/mise-action@v5
+        with:
+          install: false # only asking what is newest
+      - name: Open or refresh the pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+          BRANCH: build/mise-tools
+          TITLE: 'build(deps): update mise tools'
+        run: |
+          moved=$(node scripts/mise-outdated.mjs)
+          if git diff --quiet mise.toml; then echo "Everything is current."; exit 0; fi
+          git config user.name "$BOT"
+          git config user.email "$(gh api "users/$BOT" --jq .id)+$BOT@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -m "$TITLE" mise.toml
+          git push --force origin "$BRANCH" # the branch is this workflow's own
+          body=$(printf 'Newer releases of the tools in `mise.toml`:\n\n%s\n\nA new major version is worth reading about before merging.' "$moved")
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body "$body"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$body" --label dependencies
+          fi

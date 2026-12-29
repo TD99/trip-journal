@@ -25,6 +25,8 @@ locals {
 resource "github_repository" "this" {
   name                        = var.github_repository
   description                 = var.repository_description
+  homepage_url                = ""
+  topics                      = var.repository_topics
   visibility                  = "public"
   has_issues                  = true
   has_projects                = false
