@@ -17,6 +17,8 @@
 
 </div>
 
+The [wiki](https://github.com/TD99/trip-journal/wiki) has the full guide: for [travellers](https://github.com/TD99/trip-journal/wiki/Getting-started), [organizers](https://github.com/TD99/trip-journal/wiki/Organizing-a-trip) and [developers](https://github.com/TD99/trip-journal/wiki/Development).
+
 ## Features
 
 <table>
@@ -152,7 +154,7 @@ Here are some more commands:
 
 ### Themes
 
-Automatic (light or dark, like the device; the default), Light, Dark, Retro and Pixel art, chosen per device in the account menu. All of them come out of one theme engine; [docs/theming.md](docs/theming.md) shows how to add another.
+Automatic (light or dark, like the device; the default), Light, Dark, Retro and Pixel art, chosen per device in the account menu. All of them come out of one theme engine; [the wiki](https://github.com/TD99/trip-journal/wiki/Theming) shows how to add another.
 
 ### Sharing
 

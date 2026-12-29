@@ -1,4 +1,4 @@
-// Every theme there is, in the order the picker shows them. A new one is added here; see docs/theming.md.
+// Every theme there is, in the order the picker shows them. A new one is added here; see the wiki, https://github.com/TD99/trip-journal/wiki/Theming.
 import type { Theme } from './contract.ts';
 import { light } from '../themes/light/index.ts';
 import { dark } from '../themes/dark/index.ts';
