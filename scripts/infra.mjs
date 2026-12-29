@@ -41,6 +41,21 @@ function settings(write) {
     else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
   }
   labels(write, repo);
+  if (open) policies(write, gh, repo);
+}
+
+/**
+ * Actions policies, matched by name. GitHub blocks `pull_request_target` in a public repository unless a
+ * policy allows it, and the plan on pull requests needs it: only for that one workflow file.
+ */
+function policies(write, gh, repo) {
+  const api = ['-H', 'X-GitHub-Api-Version: 2026-03-10'];
+  const now = JSON.parse(gh([...api, `${repo}/actions/policies`])).policies;
+  for (const want of JSON.parse(readFileSync('infra/github-policies.json', 'utf8'))) {
+    if (now.some((p) => p.name === want.name)) continue;
+    console.log(`Actions policy "${want.name}": ${write ? 'creating' : 'will be created'}.`);
+    if (write) gh([...api, '-X', 'POST', `${repo}/actions/policies`, '--input', '-'], JSON.stringify(want));
+  }
 }
 
 /** Issue labels. Those listed are made to match; others are left alone. */
