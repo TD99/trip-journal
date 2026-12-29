@@ -1,8 +1,8 @@
 # Every tool this project needs, and the usual commands. `mise install`, then `mise run`.
 [tools]
-node = "24"
+node = "26"
 java = "temurin-25" # the Firebase emulators
-opentofu = "1.13.0"
+opentofu = "1.13.13"
 gcloud = "596.0.2"  # infra/ and project administration
 gh = "2"
 
