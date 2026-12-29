@@ -4,12 +4,12 @@
 resource "github_repository" "this" {
   name                        = var.github_repository
   description                 = var.repository_description
-  homepage_url                = "" # the site is for invited travellers, so it is not advertised
+  homepage_url                = ""
   topics                      = var.repository_topics
   visibility                  = "public"
   has_issues                  = true
   has_projects                = false
-  has_wiki                    = true # its first page can only be made on the site
+  has_wiki                    = true
   has_discussions             = false
   allow_auto_merge            = false
   allow_squash_merge          = true
