@@ -13,11 +13,11 @@
 ![OpenTofu](https://img.shields.io/badge/IaC-FFDA18?style=flat-square&logo=opentofu&logoColor=black)
 [![License](https://img.shields.io/badge/PolyForm%20Noncommercial-2E7D32?style=flat-square&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzdjE4TTcgMjFoMTBNNCA3aDE2TTYgN2wtMyA3YTMgMyAwIDAgMCA2IDB6TTE4IDdsLTMgN2EzIDMgMCAwIDAgNiAweiIvPjwvc3ZnPg%3D%3D)](LICENSE)
 
+**[📖 Read the wiki](https://github.com/TD99/trip-journal/wiki)** &nbsp;|&nbsp; [Get started](https://github.com/TD99/trip-journal/wiki/Getting-started) &nbsp;|&nbsp; [Organize a trip](https://github.com/TD99/trip-journal/wiki/Organizing-a-trip) &nbsp;|&nbsp; [Develop](https://github.com/TD99/trip-journal/wiki/Development)
+
 <img src=".assets/readme-hero.jpg" alt="Three phones showing the calendar, the trip home screen and the swipe deck of a made-up trip">
 
 </div>
-
-The [wiki](https://github.com/TD99/trip-journal/wiki) has the full guide: for [travellers](https://github.com/TD99/trip-journal/wiki/Getting-started), [organizers](https://github.com/TD99/trip-journal/wiki/Organizing-a-trip) and [developers](https://github.com/TD99/trip-journal/wiki/Development).
 
 ## Features
 
@@ -78,6 +78,54 @@ Runs from the home screen, keeps an offline copy, and summarises what changed af
 
 Google sign-in plus a per-trip guest list, enforced by the database rules.
 <br>
+</td>
+</tr>
+</table>
+
+## Documentation
+
+The full guide, with screenshots, is in the **[wiki](https://github.com/TD99/trip-journal/wiki)**.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Travelling**
+
+Join a trip and have your say.
+
+- [Getting started](https://github.com/TD99/trip-journal/wiki/Getting-started)
+- [Calendar](https://github.com/TD99/trip-journal/wiki/Calendar)
+- [Discover and voting](https://github.com/TD99/trip-journal/wiki/Discover-and-voting)
+- [Results](https://github.com/TD99/trip-journal/wiki/Results)
+- [Troubleshooting](https://github.com/TD99/trip-journal/wiki/Troubleshooting)
+
+</td>
+<td width="33%" valign="top">
+
+**Organizing**
+
+Set up a trip and look after it.
+
+- [Organizing a trip](https://github.com/TD99/trip-journal/wiki/Organizing-a-trip)
+- [People and roles](https://github.com/TD99/trip-journal/wiki/People-and-roles)
+- [Managing ideas](https://github.com/TD99/trip-journal/wiki/Managing-ideas)
+- [History](https://github.com/TD99/trip-journal/wiki/History)
+
+</td>
+<td width="33%" valign="top">
+
+**Developing**
+
+Run it, understand it, change it.
+
+- [Development](https://github.com/TD99/trip-journal/wiki/Development)
+- [Architecture](https://github.com/TD99/trip-journal/wiki/Architecture)
+- [Security model](https://github.com/TD99/trip-journal/wiki/Security-model)
+- [Theming](https://github.com/TD99/trip-journal/wiki/Theming)
+- [Releases and deployment](https://github.com/TD99/trip-journal/wiki/Releases-and-deployment)
+- [Infrastructure](https://github.com/TD99/trip-journal/wiki/Infrastructure)
+
 </td>
 </tr>
 </table>
@@ -158,10 +206,10 @@ Automatic (light or dark, like the device; the default), Light, Dark, Retro and 
 
 ### Sharing
 
-|                                  |                                                                                              |
-| :------------------------------- | :------------------------------------------------------------------------------------------- |
-| **No approval step**             | Organizers and editors can add, edit, remove and restore ideas.                              |
-| **Everything written is shared** | Notes are visible to everyone on the trip; the planning notes are also editable by everyone. |
+|                                  |                                                                                                |
+| :------------------------------- | :--------------------------------------------------------------------------------------------- |
+| **No approval step**             | Organizers and editors can add, edit, remove and restore ideas.                                |
+| **Everything written is shared** | Notes are visible to everyone on the trip; organizers and editors can edit the planning notes. |
 
 ## Data and security
 
@@ -198,12 +246,12 @@ flowchart LR
   pr["Pull request<br>types, tests, rules"]:::step --> main["Push to main<br>release PR updated"]:::step --> rel["Release merged<br>tagged and logged"]:::step --> live["Deployed<br>to the live site"]:::live
 ```
 
-| Event                           | What happens                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Pull request                    | Types, tests, build and rules tests                                                                    |
-| Push to `main`                  | The same checks, then the release pull request is updated                                              |
-| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment once the owner approves |
-| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                                                  |
+| Event                           | What happens                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Pull request                    | Types, tests, build and rules tests                                                                        |
+| Push to `main`                  | The same checks, then the release pull request is updated                                                  |
+| Release pull request merged     | Version tagged, release notes written, deployed to the **application** environment once the owner approves |
+| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                                                      |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
