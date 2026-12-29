@@ -57,7 +57,7 @@ function labels(write, repo) {
   const env = process.env.LABELS_TOKEN ? { ...process.env, GH_TOKEN: process.env.LABELS_TOKEN } : process.env;
   const run = (args) => execFileSync('gh', args, { env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
   const now = new Map(JSON.parse(run(['api', `${repo}/labels?per_page=100`])).map((l) => [l.name, l]));
-  for (const want of JSON.parse(readFileSync('infra/labels.json', 'utf8'))) {
+  for (const want of JSON.parse(readFileSync('infra/github-labels.json', 'utf8'))) {
     const is = now.get(want.name);
     if (is && is.color === want.color && is.description === want.description) continue;
     console.log(`Label ${want.name}: ${write ? 'setting' : 'will be set'}.`);
