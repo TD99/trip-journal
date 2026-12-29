@@ -19,12 +19,12 @@ variable "github_repository" {
 
 variable "repository_description" {
   type    = string
-  default = "PWA for planning group holidays"
+  default = "A neat web-based planner for group holidays"
 }
 
 variable "repository_topics" {
   type    = list(string)
-  default = ["firebase", "group-travel", "pwa", "react", "travel", "trip-planner", "typescript", "vite"]
+  default = ["travel", "trip-planner", "group-travel", "react", "typescript", "pwa", "firebase"]
 }
 
 variable "web_app_name" {
