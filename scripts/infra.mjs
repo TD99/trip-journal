@@ -84,14 +84,21 @@ function labels(write, repo) {
 /** OpenTofu only says "invalid auth". This says who said no: Cloudflare, or the server behind it. */
 async function reach() {
   const basic = Buffer.from(`${process.env.TF_HTTP_USERNAME}:${process.env.TF_HTTP_PASSWORD}`).toString('base64');
-  const answer = await fetch(address, {
-    redirect: 'manual',
-    headers: {
-      'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
-      'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
-      Authorization: `Basic ${basic}`,
-    },
-  });
+  let answer;
+  // Cloudflare has now and then refused a runner it lets through a minute later.
+  for (let attempt = 1; ; attempt++) {
+    answer = await fetch(address, {
+      redirect: 'manual',
+      headers: {
+        'CF-Access-Client-Id': process.env.CF_ACCESS_CLIENT_ID,
+        'CF-Access-Client-Secret': process.env.CF_ACCESS_CLIENT_SECRET,
+        Authorization: `Basic ${basic}`,
+      },
+    });
+    if (answer.status !== 403 || attempt === 4) break;
+    console.log(`The state server's door said 403; trying again (${attempt}/3).`);
+    await new Promise((done) => setTimeout(done, attempt * 15_000));
+  }
   if (answer.ok || answer.status === 404) return; // 404: nothing stored yet
   const behind = [...answer.headers.keys()].some((name) => name.startsWith('x-terrastate'));
   console.error(
