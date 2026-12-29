@@ -33,6 +33,8 @@ Change [`infra/`](infra) through a pull request: the plan is posted on it, and m
 
 Dependabot proposes updates every Monday, grouped. Updates to what the app ships are `fix(deps):` and are released; updates to tooling are `build(deps-dev):` or `ci(deps):` and are not.
 
+Dependabot cannot read `mise.toml`, so the **Tool updates** workflow checks the tools in it every Monday and opens one `build(deps):` pull request. It does not propose a new Java release; change `temurin-25` by hand.
+
 ## What’s new
 
 After an update the app shows highlights from [`src/releases.ts`](src/releases.ts): an icon, a title and a short text each, written for travellers. Every major and minor release needs an entry; a fix release may have one.
