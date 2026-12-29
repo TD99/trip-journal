@@ -1,4 +1,4 @@
-import { defineTheme } from '../../define.ts';
+import { defineTheme } from '../../theming/define.ts';
 
 /** 2007: glass windows over an aurora, glossy black taskbar, buttons with a lit upper half. */
 export const retro = defineTheme({

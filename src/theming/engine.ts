@@ -5,8 +5,8 @@ import type { Theme, Tokens } from './contract.ts';
 import { AUTO, resolve, STORED } from './registry.ts';
 
 /** Found by their place: themes/<id>/skin.css and themes/<id>/Scene.tsx. Each is only fetched for a device that uses it. */
-const skins = import.meta.glob('./themes/*/skin.css');
-const scenes = import.meta.glob<{ default: ComponentType }>('./themes/*/Scene.tsx');
+const skins = import.meta.glob('../themes/*/skin.css');
+const scenes = import.meta.glob<{ default: ComponentType }>('../themes/*/Scene.tsx');
 
 const night = matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set<() => void>();
@@ -52,7 +52,7 @@ function paint({ id, scheme, tokens }: Theme) {
 
 /** What the theme brings along. Without a connection it may be missing; the tokens alone still make a whole theme. */
 async function fetchParts({ id }: Theme) {
-  const [, scene] = await Promise.all([skins[`./themes/${id}/skin.css`]?.().catch(() => undefined), scenes[`./themes/${id}/Scene.tsx`]?.().catch(() => undefined)]);
+  const [, scene] = await Promise.all([skins[`../themes/${id}/skin.css`]?.().catch(() => undefined), scenes[`../themes/${id}/Scene.tsx`]?.().catch(() => undefined)]);
   return scene?.default ?? null;
 }
 

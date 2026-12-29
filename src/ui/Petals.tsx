@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { useTheme } from '../theme/engine.ts';
+import { useTheme } from '../theming/engine.ts';
 import { blossom } from './blossom.ts';
 
 function Scene() {

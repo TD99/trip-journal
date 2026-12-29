@@ -1,9 +1,9 @@
 // Every theme there is, in the order the picker shows them. A new one is added here; see docs/theming.md.
 import type { Theme } from './contract.ts';
-import { light } from './themes/light/index.ts';
-import { dark } from './themes/dark/index.ts';
-import { retro } from './themes/retro/index.ts';
-import { pixel } from './themes/pixel/index.ts';
+import { light } from '../themes/light/index.ts';
+import { dark } from '../themes/dark/index.ts';
+import { retro } from '../themes/retro/index.ts';
+import { pixel } from '../themes/pixel/index.ts';
 
 export const THEMES = [light, dark, retro, pixel] as const satisfies readonly Theme[];
 
