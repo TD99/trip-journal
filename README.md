@@ -196,12 +196,12 @@ flowchart LR
   pr["Pull request<br>types, tests, rules"]:::step --> main["Push to main<br>release PR updated"]:::step --> rel["Release merged<br>tagged and logged"]:::step --> live["Deployed<br>to the live site"]:::live
 ```
 
-| Event                           | What happens                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| Pull request                    | Types, tests, build and rules tests                                            |
-| Push to `main`                  | The same checks, then the release pull request is updated                      |
-| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment |
-| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                          |
+| Event                           | What happens                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Pull request                    | Types, tests, build and rules tests                                                                    |
+| Push to `main`                  | The same checks, then the release pull request is updated                                              |
+| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment once the owner approves |
+| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                                                  |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
