@@ -1,4 +1,4 @@
-import { defineTheme } from '../../define.ts';
+import { defineTheme } from '../../theming/define.ts';
 
 /** The last train home: indigo night outside, lamplight on paper inside. */
 export const dark = defineTheme({

@@ -29,7 +29,7 @@ function settings(write) {
   const open = JSON.parse(gh([repo])).visibility === 'public';
   // Whether everything wanted is already so; GitHub answers with more than was asked about.
   const matches = (now, want) => (want && typeof want === 'object' ? Object.entries(want).every(([key, inner]) => matches(now?.[key], inner)) : now === want);
-  for (const { name, path, method, value, public: publicOnly, switch: toggle, optional } of JSON.parse(readFileSync('infra/github-settings.json', 'utf8'))) {
+  for (const { name, path, method, value, public: publicOnly, switch: toggle } of JSON.parse(readFileSync('infra/github-settings.json', 'utf8'))) {
     if (publicOnly && !open) {
       console.log(`${name}: waits until the repository is public.`);
       continue;
@@ -39,16 +39,31 @@ function settings(write) {
     if (matches(now, value)) continue;
     console.log(`${name}: ${write ? 'setting' : 'will be set to'} ${JSON.stringify(value)}`);
     if (!write) continue;
-    try {
-      if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
-      else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
-    } catch (error) {
-      // Optional: GitHub does not offer it to every account, and that must not fail the run.
-      if (!optional) throw error;
-      console.log(`${name}: GitHub refused it.`);
-    }
+    if (toggle) gh(['-X', value.enabled ? 'PUT' : 'DELETE', url]);
+    else gh(['-X', method, url, '--input', '-'], JSON.stringify(value));
   }
   labels(write, repo);
+  if (open) policies(write, gh, repo);
+}
+
+/**
+ * Actions policies, matched by name and made to match. GitHub blocks `pull_request_target` in a public
+ * repository unless a policy allows it, and the plan on pull requests needs it: for that one workflow only.
+ */
+function policies(write, gh, repo) {
+  const api = ['-H', 'X-GitHub-Api-Version: 2026-03-10'];
+  const read = (url) => JSON.parse(gh([...api, url]));
+  const now = read(`${repo}/actions/policies`).policies;
+  // The same content whatever order GitHub names the keys in.
+  const content = ({ enforcement, conditions, rules }) =>
+    JSON.stringify([enforcement, conditions, rules], (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+  for (const want of JSON.parse(readFileSync('infra/github-policies.json', 'utf8'))) {
+    const is = now.find((p) => p.name === want.name);
+    if (is && content(read(`${repo}/actions/policies/${is.id}`)) === content(want)) continue;
+    console.log(`Actions policy "${want.name}": ${write ? (is ? 'updating' : 'creating') : 'will be ' + (is ? 'updated' : 'created')}.`);
+    const url = `${repo}/actions/policies${is ? `/${is.id}` : ''}`;
+    if (write) gh([...api, '-X', is ? 'PUT' : 'POST', url, '--input', '-'], JSON.stringify(want));
+  }
 }
 
 /** Issue labels. Those listed are made to match; others are left alone. */

@@ -1,6 +1,6 @@
 // What an installed app does that a web page does not do on its own.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { currentTheme, onTheme } from '../theme/engine.ts';
+import { currentTheme, onTheme } from '../theming/engine.ts';
 import { buzz } from './haptics.ts';
 
 /** Finger rather than mouse. */

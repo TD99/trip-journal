@@ -2,7 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
 import { VitePWA } from 'vite-plugin-pwa';
-import { bootScript } from './src/theme/boot.ts';
+import { bootScript } from './src/theming/boot.ts';
 import pkg from './package.json' with { type: 'json' };
 
 // The release number, the day of the build and the commit it was built from.

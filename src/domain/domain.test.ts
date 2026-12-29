@@ -4,7 +4,7 @@ import { answeredShare, blockPresence, memberFit, statusOn } from './availabilit
 import { range, today } from './dates.ts';
 import { deckOrder, openCards } from './deck.ts';
 import { toCsv } from './export.ts';
-import { emptyContent, findDuplicates, parseImport, toContent, validate } from './ideas.ts';
+import { emptyContent, findDuplicates, parseImport, toContent, validate, cleanText } from './ideas.ts';
 import { ideaResults, inBucket, progress } from './results.ts';
 import { emptyAvailability, type Availability, type Ballots, type Choice, type Idea } from './types.ts';
 
@@ -151,4 +151,10 @@ describe('history', () => {
   it('lists only the fields that changed', () => {
     expect(diff({ title: 'Old', facts: { effort: 'easy' }, tags: ['a'] }, { title: 'New', facts: { effort: 'easy' }, tags: ['a'] })).toEqual([{ key: 'title', from: 'Old', to: 'New' }]);
   });
+});
+
+it('imported text keeps no markup, however it is broken', () => {
+  expect(cleanText('<b>Boat</b> night', 100)).toBe('Boat night');
+  for (const nasty of ['<script', '<<a>script>alert(1)', '<scr<b></b>ipt', '<!-- <<script', '</<x']) expect(cleanText(nasty, 100)).not.toMatch(/<[a-z!/?]/i);
+  expect(cleanText('under < 5 euros, rated <3', 100)).toBe('under < 5 euros, rated <3');
 });

@@ -6,11 +6,11 @@ import '@fontsource-variable/atkinson-hyperlegible-next';
 import './styles.css';
 import { App } from './ui/App.tsx';
 import { Petals } from './ui/Petals.tsx';
-import { ScrollRail } from './theme/ScrollRail.tsx';
+import { ScrollRail } from './theming/ScrollRail.tsx';
 import { listenForTaps } from './ui/haptics.ts';
 import { setUpNative } from './ui/native.ts';
-import { Backdrop } from './theme/Backdrop.tsx';
-import { startTheme } from './theme/engine.ts';
+import { Backdrop } from './theming/Backdrop.tsx';
+import { startTheme } from './theming/engine.ts';
 
 // Reloading is left to the launch screen and the update notice (see ui/update.ts).
 registerSW({ immediate: true, onNeedReload: () => {} });

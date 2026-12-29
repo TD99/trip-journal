@@ -2,18 +2,18 @@
 
 The app has one stylesheet, `src/styles.css`, which holds no colours, corners, shadows or typefaces of its own: it asks for **tokens** such as `var(--card)` or `var(--lift-menu)`. A **theme** answers them. The choice is kept in this browser's storage only, so every device has its own.
 
-| File                     | What it does                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------- |
-| `src/theme/contract.ts`  | The list of tokens, and the shape of a theme                                                 |
-| `src/theme/define.ts`    | `defineTheme`: works every token out from ten colours, then applies what the theme overrides |
-| `src/theme/registry.ts`  | The themes, in the order the picker shows them, and what “Automatic” means                   |
-| `src/theme/engine.ts`    | Puts the tokens on the page, loads skins and scenes, remembers the choice, tells React       |
-| `src/theme/boot.ts`      | The few inline lines the build writes into `index.html`, so the first paint is already right |
-| `src/theme/themes/<id>/` | One folder per theme                                                                         |
+| File                      | What it does                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `src/theming/contract.ts` | The list of tokens, and the shape of a theme                                                 |
+| `src/theming/define.ts`   | `defineTheme`: works every token out from ten colours, then applies what the theme overrides |
+| `src/theming/registry.ts` | The themes, in the order the picker shows them, and what “Automatic” means                   |
+| `src/theming/engine.ts`   | Puts the tokens on the page, loads skins and scenes, remembers the choice, tells React       |
+| `src/theming/boot.ts`     | The few inline lines the build writes into `index.html`, so the first paint is already right |
+| `src/themes/<id>/`        | One folder per theme                                                                         |
 
 ## Adding a theme
 
-1. Create `src/theme/themes/<id>/index.ts`. Ten colours are enough:
+1. Create `src/themes/<id>/index.ts`. Ten colours are enough:
 
    ```ts
    import { defineTheme } from '../../define.ts';
@@ -26,7 +26,7 @@ The app has one stylesheet, `src/styles.css`, which holds no colours, corners, s
    });
    ```
 
-2. Add it to `THEMES` in `src/theme/registry.ts`.
+2. Add it to `THEMES` in `src/theming/registry.ts`.
 3. Run `npm test`. It checks that the theme is complete, that text is readable on every ground (4.5 to 1), and that its skin touches no other theme.
 
 It then shows in the picker, in the first paint, in the phone's status bar and everywhere else.

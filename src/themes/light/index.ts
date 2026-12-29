@@ -1,4 +1,4 @@
-import { defineTheme } from '../../define.ts';
+import { defineTheme } from '../../theming/define.ts';
 
 const ink = '#232a5c';
 

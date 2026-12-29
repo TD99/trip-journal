@@ -1,4 +1,4 @@
-import { defineTheme } from '../../define.ts';
+import { defineTheme } from '../../theming/define.ts';
 
 const ink = '#1d2142';
 /** An outline of square pixels with its corners knocked out: four hard shadows, no blur. */
