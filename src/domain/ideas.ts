@@ -13,12 +13,19 @@ export function safeUrl(u: unknown): string | null {
   }
 }
 
+/** Tags, and any `<` that could still open one, until none is left: taking one out can leave another. */
+function untag(text: string) {
+  let before;
+  do {
+    before = text;
+    text = text.replace(/<[^<>]*>|<+(?=[a-z!/?])/gi, '');
+  } while (text !== before);
+  return text;
+}
+
 /** Imported text is untrusted: drop markup and control characters. React escapes the rest. */
 export const cleanText = (v: unknown, max: number) =>
-  String(v ?? '')
-    .replace(/<[^>]*>/g, '')
-    // What is left of a tag that was never closed, or was nested in another: no `<` may still open one.
-    .replace(/<+(?=[a-z!/?])/gi, '')
+  untag(String(v ?? ''))
     .replace(/[\u0000-\u0008\u000b-\u001f]/g, '')
     .trim()
     .slice(0, max);
