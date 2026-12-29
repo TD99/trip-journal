@@ -80,6 +80,54 @@ Google sign-in plus a per-trip guest list, enforced by the database rules.
 </tr>
 </table>
 
+## Documentation
+
+The full guide, with screenshots, is in the **[wiki](https://github.com/TD99/trip-journal/wiki)**.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Travelling**
+
+Join a trip and have your say.
+
+- [Getting started](https://github.com/TD99/trip-journal/wiki/Getting-started)
+- [Calendar](https://github.com/TD99/trip-journal/wiki/Calendar)
+- [Discover and voting](https://github.com/TD99/trip-journal/wiki/Discover-and-voting)
+- [Results](https://github.com/TD99/trip-journal/wiki/Results)
+- [Troubleshooting](https://github.com/TD99/trip-journal/wiki/Troubleshooting)
+
+</td>
+<td width="33%" valign="top">
+
+**Organizing**
+
+Set up a trip and look after it.
+
+- [Organizing a trip](https://github.com/TD99/trip-journal/wiki/Organizing-a-trip)
+- [People and roles](https://github.com/TD99/trip-journal/wiki/People-and-roles)
+- [Managing ideas](https://github.com/TD99/trip-journal/wiki/Managing-ideas)
+- [History](https://github.com/TD99/trip-journal/wiki/History)
+
+</td>
+<td width="33%" valign="top">
+
+**Developing**
+
+Run it, understand it, change it.
+
+- [Development](https://github.com/TD99/trip-journal/wiki/Development)
+- [Architecture](https://github.com/TD99/trip-journal/wiki/Architecture)
+- [Security model](https://github.com/TD99/trip-journal/wiki/Security-model)
+- [Theming](https://github.com/TD99/trip-journal/wiki/Theming)
+- [Releases and deployment](https://github.com/TD99/trip-journal/wiki/Releases-and-deployment)
+- [Infrastructure](https://github.com/TD99/trip-journal/wiki/Infrastructure)
+
+</td>
+</tr>
+</table>
+
 ## Architecture
 
 ```mermaid
@@ -152,14 +200,14 @@ Here are some more commands:
 
 ### Themes
 
-Automatic (light or dark, like the device; the default), Light, Dark, Retro and Pixel art, chosen per device in the account menu. All of them come out of one theme engine; [docs/theming.md](docs/theming.md) shows how to add another.
+Automatic (light or dark, like the device; the default), Light, Dark, Retro and Pixel art, chosen per device in the account menu. All of them come out of one theme engine; [the wiki](https://github.com/TD99/trip-journal/wiki/Theming) shows how to add another.
 
 ### Sharing
 
-|                                  |                                                                                              |
-| :------------------------------- | :------------------------------------------------------------------------------------------- |
-| **No approval step**             | Organizers and editors can add, edit, remove and restore ideas.                              |
-| **Everything written is shared** | Notes are visible to everyone on the trip; the planning notes are also editable by everyone. |
+|                                  |                                                                                                |
+| :------------------------------- | :--------------------------------------------------------------------------------------------- |
+| **No approval step**             | Organizers and editors can add, edit, remove and restore ideas.                                |
+| **Everything written is shared** | Notes are visible to everyone on the trip; organizers and editors can edit the planning notes. |
 
 ## Data and security
 
@@ -196,12 +244,12 @@ flowchart LR
   pr["Pull request<br>types, tests, rules"]:::step --> main["Push to main<br>release PR updated"]:::step --> rel["Release merged<br>tagged and logged"]:::step --> live["Deployed<br>to the live site"]:::live
 ```
 
-| Event                           | What happens                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Pull request                    | Types, tests, build and rules tests                                                                    |
-| Push to `main`                  | The same checks, then the release pull request is updated                                              |
-| Release pull request merged     | Version tagged, changelog written, deployed to the **application** environment once the owner approves |
-| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                                                  |
+| Event                           | What happens                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Pull request                    | Types, tests, build and rules tests                                                                        |
+| Push to `main`                  | The same checks, then the release pull request is updated                                                  |
+| Release pull request merged     | Version tagged, release notes written, deployed to the **application** environment once the owner approves |
+| **Deploy** workflow run by hand | Any earlier tag goes back to the live site (rollback)                                                      |
 
 Versions follow [Semantic Versioning](https://semver.org) and are worked out from [Conventional Commits](https://www.conventionalcommits.org). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
