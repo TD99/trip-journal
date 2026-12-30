@@ -1,4 +1,4 @@
-name: Issue titles
+name: Issues
 
 # GitHub cannot enforce a title format, so a wrong one is flagged here and unflagged once renamed.
 # This also covers issues made from the command line, which skip the forms.
@@ -44,3 +44,30 @@ jobs:
 
           For example: \`[Bug]: Photo link is refused\`. The label and this comment go away once the title fits."
           fi
+
+      # A form cannot set the Urgency field itself, so the choice made in it is copied over once, when the issue is
+      # opened. Only from people who work on the repository: anyone else's choice stays in the text, to be rated by hand.
+      - name: Urgency
+        if: github.event.action == 'opened' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.node_id }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          # The dropdown is last in every form, so the last such heading is the form's own.
+          level=$(tr -d '\r' <<< "$BODY" | awk '/^### Urgency$/ { want = 1; value = ""; next } want && NF { value = $0; want = 0 } END { print value }')
+          case "$level" in Urgent | High | Medium | Low) ;; *) exit 0 ;; esac
+          ids=$(gh api graphql -H 'GraphQL-Features: issue_fields' -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query='
+            query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) {
+                issueFields(first: 30) { nodes { ... on IssueFieldSingleSelect { id name options { id name } } } }
+              }
+            }' --jq ".data.repository.issueFields.nodes[] | select(.name == \"Urgency\") | .id + \" \" + (.options[] | select(.name == \"$level\") | .id)")
+          read -r field option <<< "$ids"
+          gh api graphql -H 'GraphQL-Features: issue_fields' -f issue="$ISSUE" -f field="$field" -f option="$option" -f query='
+            mutation($issue: ID!, $field: ID!, $option: ID!) {
+              setIssueFieldValue(input: { issueId: $issue, issueFields: [{ fieldId: $field, singleSelectOptionId: $option }] }) {
+                issue { number }
+              }
+            }'

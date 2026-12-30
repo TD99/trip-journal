@@ -1,4 +1,4 @@
-name: 'Bug'
+name: 'Bug report'
 description: 'Something does not work'
 title: '[Bug]: '
 labels: [bug]
@@ -49,3 +49,12 @@ body:
         - 'Dark'
         - 'Retro'
         - 'Pixel art'
+  - type: dropdown
+    attributes:
+      label: 'Urgency'
+      description: 'How soon this needs doing. Urgent: it hurts people using the app now.'
+      options:
+        - 'Urgent'
+        - 'High'
+        - 'Medium'
+        - 'Low'

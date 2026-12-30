@@ -6,7 +6,7 @@ Pick a form under **New issue**; it fills in the start of the title. A title is 
 
 `[Bug]:` `[Feature]:` `[Improvement]:` `[Theme]:` `[Accessibility]:` `[Infra]:` `[Docs]:` `[Question]:`
 
-The **Issue titles** workflow adds `needs info` and a comment to any other title, also on issues made from the command line, and takes both away once it is renamed.
+The **Issue titles** workflow adds `needs info` and a comment to any other title, also on issues made from the command line, and takes both away once it is renamed. A form also asks for the urgency; for people who work on the repository the workflow copies it into the `Urgency` field.
 
 ## Branches and commits
 

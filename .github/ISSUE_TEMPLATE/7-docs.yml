@@ -21,3 +21,12 @@ body:
   - type: textarea
     attributes:
       label: 'Suggested wording'
+  - type: dropdown
+    attributes:
+      label: 'Urgency'
+      description: 'How soon this needs doing. Urgent: it hurts people using the app now.'
+      options:
+        - 'Urgent'
+        - 'High'
+        - 'Medium'
+        - 'Low'
