@@ -16,7 +16,7 @@ import { RichEditor } from './RichEditor.tsx';
 import { phone, useInstall } from './native.ts';
 import { routeDates, Stops } from './Stops.tsx';
 import { useTripMorph } from './tripMorph.ts';
-import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
 import { useSheet } from './useSheet.ts';
 import { stable } from '../domain/drafts.ts';
 
@@ -147,6 +147,9 @@ function PlanningNotes() {
   );
 }
 
+const DISCARD_NOTES = discardQuestion(undefined, 'The notes stay as they were.');
+const DISCARD_ROUTE = discardQuestion(undefined, 'The route stays as it was.');
+
 /** Written as a draft and saved on purpose, like the route. */
 function PlanningEditor({ onClose }: { onClose: () => void }) {
   const { trip, planningNotes } = useTrip();
@@ -160,7 +163,7 @@ function PlanningEditor({ onClose }: { onClose: () => void }) {
     onClose();
   };
   const discard = async () => {
-    if (!typed || (await ask({ title: 'Discard your changes?', text: 'The notes stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true }))) close();
+    if (!typed || (await ask(DISCARD_NOTES))) close();
   };
   const submit = async () => {
     if (!typed) return close();
@@ -183,6 +186,7 @@ function PlanningEditor({ onClose }: { onClose: () => void }) {
       <h2>Notes</h2>
       <PickedUp
         draft={draft}
+        question={DISCARD_NOTES}
         onStartOver={() => {
           setBefore(planningNotes);
           setText(planningNotes);
@@ -259,7 +263,7 @@ function RouteEditor({ onClose }: { onClose: () => void }) {
     onClose();
   };
   const discard = async () => {
-    if (!typed || (await ask({ title: 'Discard your changes?', text: 'The route stays as it was.', yes: 'Discard', no: 'Keep editing', danger: true }))) close();
+    if (!typed || (await ask(DISCARD_ROUTE))) close();
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -284,6 +288,7 @@ function RouteEditor({ onClose }: { onClose: () => void }) {
       <h2>Edit the route</h2>
       <PickedUp
         draft={kept}
+        question={DISCARD_ROUTE}
         onStartOver={() => {
           setBefore(stable(trip.route));
           setStops(colored(trip.route));

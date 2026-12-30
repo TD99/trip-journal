@@ -9,7 +9,7 @@ import { useSwipeTabs } from './native.ts';
 import { History } from './History.tsx';
 import { notify, reportError } from '../data/sync.ts';
 import { ask } from '../data/ask.ts';
-import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
 import { useSheet } from './useSheet.ts';
 import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
@@ -101,6 +101,10 @@ function People() {
   );
 }
 
+const DISCARD_PERSON = discardQuestion('Discard this person?');
+const DISCARD_IMPORT = discardQuestion('Discard this import?');
+const DISCARD_DETAILS = discardQuestion(undefined, 'The trip details stay as they were.');
+
 function AddPerson({ onClose }: { onClose: () => void }) {
   const { trip } = useTrip();
   const draft = useDraft<Record<string, string>>(trip.id, 'person');
@@ -112,7 +116,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
     onClose();
   };
   const discard = async () => {
-    if (!typed || (await ask({ title: 'Discard this person?', yes: 'Discard', no: 'Keep editing', danger: true }))) close();
+    if (!typed || (await ask(DISCARD_PERSON))) close();
   };
   return (
     <Modal
@@ -125,7 +129,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
       }
     >
       <h2>Add a person</h2>
-      <PickedUp draft={draft} onStartOver={() => setFields({})} />
+      <PickedUp draft={draft} question={DISCARD_PERSON} onStartOver={() => setFields({})} />
       <form
         key={draft.round}
         id="add-person"
@@ -322,6 +326,7 @@ function Importer() {
       </div>
       <PickedUp
         draft={draft}
+        question={DISCARD_IMPORT}
         onStartOver={() => {
           setText('');
           setPreview(null);
@@ -448,7 +453,7 @@ function TripSettings() {
         }}
       >
         <h2>Trip details</h2>
-        <PickedUp draft={draft} onStartOver={() => setFields(null)} />
+        <PickedUp draft={draft} question={DISCARD_DETAILS} onStartOver={() => setFields(null)} />
         <label className="field">
           Name
           <input name="name" required maxLength={80} defaultValue={shown.name} />

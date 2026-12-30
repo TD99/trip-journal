@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { auth } from '../data/firebase.ts';
-import { ask } from '../data/ask.ts';
+import { ask, type Question } from '../data/ask.ts';
 import { useMyTrips } from '../data/trip.tsx';
 import { draftKey, draftPage, dropDraft, listDrafts, readDraft, stable, writeDraft } from '../domain/drafts.ts';
 import { Icon, Popover } from './bits.tsx';
@@ -85,23 +85,29 @@ export function useKeepDraft<T>(draft: Kept<T>, value: T | null) {
   }, []);
 }
 
-export function PickedUp<T>({ draft, onStartOver }: { draft: Kept<T>; onStartOver?: () => void }) {
+/** What closing a form with typing in it asks, and starting it over too. */
+export const discardQuestion = (title = 'Discard your changes?', text?: string): Question => ({ title, text, yes: 'Discard', no: 'Keep editing', danger: true });
+
+/** The strip on a form that was brought back: says so, and offers to throw the draft away. */
+export function PickedUp<T>({ draft, question = discardQuestion(), onStartOver }: { draft: Kept<T>; question?: Question; onStartOver?: () => void }) {
   if (draft.value === undefined) return null;
   const stale = draft.changed();
+  const startOver = async () => {
+    if (!(await ask(question))) return;
+    draft.startOver();
+    onStartOver?.();
+  };
   return (
-    <p className={stale ? 'notice' : 'small soft'} role="status">
-      {stale ? 'Picked up where you left off, but someone else has changed this since. ' : 'Picked up where you left off. '}
-      <button
-        type="button"
-        className="link small"
-        onClick={() => {
-          draft.startOver();
-          onStartOver?.();
-        }}
-      >
+    <div className={`picked-up ${stale ? 'stale' : ''}`} role="status">
+      <Icon name={stale ? 'alert' : 'clock'} size={18} />
+      <span>
+        Picked up where you left off
+        {stale && <small>Someone else has changed this since.</small>}
+      </span>
+      <button type="button" className="link small" onClick={startOver}>
         Start over
       </button>
-    </p>
+    </div>
   );
 }
 

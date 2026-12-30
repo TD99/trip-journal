@@ -305,6 +305,9 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
           </li>
         ))}
       </ol>
+      <h2 key={step.id} className="swap">
+        {step.title}
+      </h2>
       <PickedUp
         draft={draft}
         onStartOver={() => {
@@ -313,9 +316,6 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
           setErrors([]);
         }}
       />
-      <h2 key={step.id} className="swap">
-        {step.title}
-      </h2>
       <form id="idea-form" className="form" onSubmit={submit} noValidate>
         <div className="swap" key={step.id}>
           <Fields step={step.id} c={c} set={set} />

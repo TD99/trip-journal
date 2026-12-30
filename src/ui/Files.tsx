@@ -10,7 +10,7 @@ import { Icon, Modal } from './bits.tsx';
 import { phone } from './native.ts';
 import { Fab } from './Fab.tsx';
 import { PageHead } from './PageHead.tsx';
-import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
 import { useSheet } from './useSheet.ts';
 import { stable } from '../domain/drafts.ts';
 
@@ -86,6 +86,7 @@ export function Files() {
   );
 }
 
+const DISCARD = discardQuestion(undefined, 'The folders stay as they were.');
 const blank = () => ({ id: crypto.randomUUID(), name: '', link: '' });
 
 function FolderEditor({ onClose }: { onClose: () => void }) {
@@ -102,7 +103,7 @@ function FolderEditor({ onClose }: { onClose: () => void }) {
   };
   const set = (id: string, patch: Partial<Folder>) => setDraft((d) => d.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   const discard = async () => {
-    if (!typed || (await ask({ title: 'Discard your changes?', text: 'The folders stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true }))) close();
+    if (!typed || (await ask(DISCARD))) close();
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -125,6 +126,7 @@ function FolderEditor({ onClose }: { onClose: () => void }) {
       <h2>Edit folders</h2>
       <PickedUp
         draft={kept}
+        question={DISCARD}
         onStartOver={() => {
           setBefore(stable(trip.folders ?? []));
           setDraft(stored());

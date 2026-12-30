@@ -7,8 +7,10 @@ import { ask } from '../data/ask.ts';
 import { Modal } from './bits.tsx';
 import { newStop, routeDates, Stops } from './Stops.tsx';
 import { touch } from './native.ts';
-import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
 import type { RouteBlock } from '../domain/types.ts';
+
+const DISCARD = discardQuestion('Discard this new trip?');
 
 export function NewTrip({ email, name, onClose }: { email: string; name: string; onClose: () => void }) {
   const navigate = useNavigate();
@@ -19,7 +21,7 @@ export function NewTrip({ email, name, onClose }: { email: string; name: string;
   const typed = ['name', 'description', 'countries'].some((k) => fields[k]) || stops.some((b) => b.name || b.start);
   useKeepDraft(draft, typed ? { fields, stops } : null);
   const discard = async () => {
-    if (typed && !(await ask({ title: 'Discard this new trip?', yes: 'Discard', no: 'Keep editing', danger: true }))) return;
+    if (typed && !(await ask(DISCARD))) return;
     draft.clear();
     onClose();
   };
@@ -74,6 +76,7 @@ export function NewTrip({ email, name, onClose }: { email: string; name: string;
       <h2>New trip</h2>
       <PickedUp
         draft={draft}
+        question={DISCARD}
         onStartOver={() => {
           setStops([newStop([])]);
           setFields({});
