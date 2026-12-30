@@ -190,11 +190,15 @@ export function parseImport(text: string): Record<string, unknown>[] {
   return parseCsv(t);
 }
 
+// Currencies written with their symbol; every other code is shown as it is.
+const CURRENCY_SYMBOLS: Record<string, string> = { EUR: '€', JPY: '¥' };
+
 export function priceLabel(f: Facts) {
   if (f.priceMin === undefined && f.priceMax === undefined) return null;
   const n = (v: number) => v.toLocaleString('en-GB');
   const lo = f.priceMin ?? f.priceMax!,
     hi = f.priceMax ?? f.priceMin!;
   if (hi === 0) return 'Free';
-  return `${f.currency} ${lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`}${f.priceBasis ? ` per ${f.priceBasis}` : ''}`;
+  const unit = f.currency ? (CURRENCY_SYMBOLS[f.currency] ?? `${f.currency} `) : '';
+  return `${unit}${lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`}${f.priceBasis ? ` per ${f.priceBasis}` : ''}`;
 }

@@ -292,11 +292,7 @@ export function FactBlocks({ idea, max }: { idea: IdeaContent; max?: number }) {
   const pick = (k: keyof typeof FACT_CHOICES) => (f[k] ? (FACT_CHOICES[k] as Record<string, string>)[f[k]] : null);
   const blocks = (
     [
-      [
-        'price',
-        `${f.priceBasis && f.priceMax !== 0 ? `Per ${f.priceBasis}` : 'Cost'}${idea.verification === 'estimate' ? ', about' : ''}`,
-        priceLabel({ ...f, priceBasis: undefined })?.replace(/^EUR /, '¥'),
-      ],
+      ['price', `${f.priceBasis && f.priceMax !== 0 ? `Per ${f.priceBasis}` : 'Cost'}${idea.verification === 'estimate' ? ', about' : ''}`, priceLabel({ ...f, priceBasis: undefined })],
       ['clock', 'Time', f.durationHours ? `About ${f.durationHours < 1 ? `${Math.round(f.durationHours * 60)} min` : `${f.durationHours} h`}` : null],
       ['ticket', 'Booking', f.booking === 'required' ? 'Book ahead' : f.booking === 'recommended' ? 'Advised' : null],
       ['sun', 'Best time', pick('bestTime')],
