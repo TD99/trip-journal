@@ -1,0 +1,23 @@
+name: 'Documentation'
+description: 'Something is missing, wrong or unclear in the docs'
+title: '[Docs]: '
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this for the README, CONTRIBUTING and other written help. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: input
+    attributes:
+      label: 'Where'
+      placeholder: 'README, section "Run it locally"'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 'What is missing, wrong or unclear'
+      placeholder: 'The step for the test data is not mentioned.'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 'Suggested wording'

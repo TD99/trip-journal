@@ -1,0 +1,17 @@
+name: 'Question'
+description: 'Needs an answer before anything is built'
+title: '[Question]: '
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this when something needs deciding or explaining first. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: textarea
+    attributes:
+      label: 'Your question'
+      placeholder: 'Should people who are not coming still vote?'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 'What you already know or tried'

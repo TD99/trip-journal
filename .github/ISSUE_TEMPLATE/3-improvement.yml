@@ -1,0 +1,40 @@
+name: 'Improvement'
+description: 'Make something that exists better'
+title: '[Improvement]: '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this when something works, but could work better. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: textarea
+    attributes:
+      label: 'What it does today'
+      placeholder: 'The calendar always opens on the first month.'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 'What would be better'
+      placeholder: 'It opens on the month I looked at last.'
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: 'Screen'
+      multiple: true
+      options:
+        - 'Home'
+        - 'Calendar'
+        - 'Discover'
+        - 'Results'
+        - 'Files'
+        - 'Organize'
+        - 'Sign-in or install'
+        - 'Somewhere else'
+  - type: textarea
+    attributes:
+      label: 'Done when'
+      description: 'How we can tell it is finished.'
+      placeholder: |
+        - …
+        - …

@@ -1,0 +1,35 @@
+name: 'Infrastructure, CI and releases'
+description: 'Workflows, deployment, backups and infra/'
+title: '[Infra]: '
+labels: [infrastructure]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this for infra/, workflows, releases and deployment. Never paste a key or a token. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: textarea
+    attributes:
+      label: 'What should change, and why'
+      placeholder: 'The release needs a hand edit every time, which is easy to forget.'
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: 'Area'
+      multiple: true
+      options:
+        - 'CI checks'
+        - 'Releases'
+        - 'Deployment'
+        - 'Infrastructure (infra/)'
+        - 'Backups'
+        - 'Local development'
+  - type: textarea
+    attributes:
+      label: 'How it could work'
+  - type: textarea
+    attributes:
+      label: 'Done when'
+      description: 'How we can tell it is finished.'
+      placeholder: |
+        - …
+        - …

@@ -1,0 +1,46 @@
+name: Issue titles
+
+# GitHub cannot enforce a title format, so a wrong one is flagged here and unflagged once renamed.
+# This also covers issues made from the command line, which skip the forms.
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: issue-title-${{ github.event.issue.number }}
+
+jobs:
+  check:
+    name: Title format
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The title is someone else's text: it is only ever read from the environment, never pasted into the script.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          marker='<!-- issue-title -->'
+          # Our own comment, if the issue is flagged already.
+          comment=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if grep -qE '^\[(Bug|Feature|Improvement|Theme|Accessibility|Infra|Docs|Question)\]: [^[:space:]]' <<< "$TITLE"; then
+            # Only what this workflow added is taken away: someone may have set the label by hand.
+            if [ -n "$comment" ]; then
+              gh api -X DELETE "repos/$GH_REPO/issues/comments/$comment"
+              gh issue edit "$NUMBER" --remove-label 'needs info'
+            fi
+          elif [ -z "$comment" ]; then
+            gh issue edit "$NUMBER" --add-label 'needs info'
+            gh issue comment "$NUMBER" --body "$marker
+          Please rename this issue so its title starts with one of these, followed by what it is about:
+          \`[Bug]: \`, \`[Feature]: \`, \`[Improvement]: \`, \`[Theme]: \`, \`[Accessibility]: \`, \`[Infra]: \`, \`[Docs]: \`, \`[Question]: \`
+
+          For example: \`[Bug]: Photo link is refused\`. The label and this comment go away once the title fits."
+          fi

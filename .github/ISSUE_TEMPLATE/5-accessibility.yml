@@ -1,0 +1,49 @@
+name: 'Accessibility barrier'
+description: 'Something is hard or impossible to use'
+title: '[Accessibility]: '
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this when something is hard or impossible to use for you or someone on the trip. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: textarea
+    attributes:
+      label: 'What is in the way'
+      placeholder: 'I cannot reach the answer buttons with the keyboard.'
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: 'How you use the app'
+      options:
+        - label: 'Screen reader'
+        - label: 'Keyboard only'
+        - label: 'Zoom or large text'
+        - label: 'Reduced motion'
+        - label: 'High contrast or dark colours'
+        - label: 'Touch with limited dexterity'
+  - type: dropdown
+    attributes:
+      label: 'Screen'
+      multiple: true
+      options:
+        - 'Home'
+        - 'Calendar'
+        - 'Discover'
+        - 'Results'
+        - 'Files'
+        - 'Organize'
+        - 'Sign-in or install'
+        - 'Somewhere else'
+  - type: input
+    attributes:
+      label: 'Device, browser and app version'
+      description: 'The version is at the bottom of the menu under your picture.'
+      placeholder: 'Pixel 8, Chrome, 1.2.0, installed'
+  - type: textarea
+    attributes:
+      label: 'Done when'
+      description: 'How we can tell it is finished.'
+      placeholder: |
+        - …
+        - …
