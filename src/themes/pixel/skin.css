@@ -338,7 +338,8 @@
     background: var(--gold);
     box-shadow: 0 0 0 2px var(--ink);
   }
-  .side-foot .net > .pop-button {
+  .side-foot .net > .pop-button,
+  .side-foot .drafts > .pop-button {
     box-shadow: 0 0 0 2px var(--ink);
   }
   .modal-box {

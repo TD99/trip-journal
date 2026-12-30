@@ -6285,8 +6285,158 @@ input[type='date'] {
   }
 }
 
+/* A form brought back from its draft: one quiet strip, the way out at its end. */
+.picked-up {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.75rem;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--paper);
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.picked-up.stale {
+  border-color: var(--gold);
+  background: var(--notice);
+  color: var(--ink);
+}
+.picked-up > svg {
+  flex: none;
+}
+.picked-up > span {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.4rem;
+}
+.picked-up small {
+  display: block;
+}
+.picked-up > .link {
+  flex: none;
+}
+/* Typing that was never saved: a quieter chip than the connection's, beside it (ui/drafts.tsx). */
+.drafts {
+  flex: none;
+  animation: net-in 0.3s var(--ease);
+}
+.drafts > .pop-button {
+  min-height: 34px;
+  gap: 0.4rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.drafts > .pop-button b {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 0.75rem;
+}
+.drafts .pop-panel {
+  width: 320px;
+  color: var(--ink);
+  text-shadow: none;
+}
+.draft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.draft-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+/* The row carries on with the draft; the cross at its end dismisses it. */
+.draft-open,
+.draft-drop {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.draft-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 56px;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--r-control);
+  text-align: left;
+}
+.draft-open:hover {
+  background: var(--paper);
+}
+.draft-open > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-round);
+  background: var(--paper);
+}
+.draft-open:hover > i {
+  background: var(--card);
+}
+.draft-open > span {
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.draft-open small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.draft-drop {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--r-round);
+  color: var(--soft);
+}
+.draft-drop:hover {
+  background: var(--bad-wash);
+  color: var(--bad-ink);
+}
+
 /* Narrow bars keep the icon and the count. */
 @media (max-width: 599px) {
+  .drafts > .pop-button {
+    padding: 0 0.5rem;
+  }
+  .drafts > .pop-button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .drafts .pop-panel {
+    width: auto;
+  }
   .net > .pop-button {
     padding: 0 0.5rem;
     min-width: 34px;
@@ -6491,7 +6641,8 @@ input[type='date'] {
   .top > .switcher {
     margin-right: auto;
   }
-  .top .net {
+  .top .net,
+  .top .drafts {
     order: 1;
   }
   .top .head-tools {
@@ -6612,6 +6763,19 @@ input[type='date'] {
   .side-foot .net > .pop-button {
     background: var(--paper);
     color: var(--ink);
+    font-size: 0.9rem;
+  }
+  .side-foot .drafts > .pop-button > svg {
+    margin: 0 8px;
+  }
+  .side-foot .drafts > .pop-button b {
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+  }
+  .side-foot .drafts > .pop-button {
+    border: 0;
+    background: var(--paper);
     font-size: 0.9rem;
   }
   .side-foot .net.done > .pop-button {

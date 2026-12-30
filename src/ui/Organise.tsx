@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon, Modal } from './bits.tsx';
@@ -9,6 +9,8 @@ import { useSwipeTabs } from './native.ts';
 import { History } from './History.tsx';
 import { notify, reportError } from '../data/sync.ts';
 import { ask } from '../data/ask.ts';
+import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { useSheet } from './useSheet.ts';
 import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
 import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
@@ -24,7 +26,10 @@ export function Organise() {
         ['history', 'History'],
       ]
     : [['ideas', 'Ideas']];
-  const [chosen, setTab] = useState('trip');
+  // The section is part of the address, so a reload stays on it.
+  const [params, setParams] = useSearchParams();
+  const chosen = params.get('tab') ?? 'trip';
+  const setTab = (id: string) => setParams({ tab: id });
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0][0];
   const swipe = useSwipeTabs(
     tabs.map(([id]) => id),
@@ -83,11 +88,11 @@ const Roles = () => (
 function People() {
   const { trip, roster } = useTrip();
   const access = useAccessList(trip.id, true);
-  const [adding, setAdding] = useState(false);
+  const { sheet, show, hide } = useSheet();
   return (
     <>
-      <Fab label="Add person" onClick={() => setAdding(true)} />
-      {adding && <AddPerson onClose={() => setAdding(false)} />}
+      <Fab label="Add person" onClick={() => show('person')} />
+      {sheet === 'person' && <AddPerson onClose={hide} />}
       <section className="panel stack">
         <h2>People ({roster.length})</h2>
         <ul className="list">{access && roster.map((m) => <Person key={m.id} m={m} email={access.find((a) => a.memberId === m.id)?.email ?? ''} />)}</ul>
@@ -96,12 +101,27 @@ function People() {
   );
 }
 
+const DISCARD_PERSON = discardQuestion('Discard this person?');
+const DISCARD_IMPORT = discardQuestion('Discard this import?');
+const DISCARD_DETAILS = discardQuestion(undefined, 'The trip details stay as they were.');
+
 function AddPerson({ onClose }: { onClose: () => void }) {
   const { trip } = useTrip();
+  const draft = useDraft<Record<string, string>>(trip.id, 'person');
+  const [fields, setFields] = useState<Record<string, string>>(() => draft.value ?? {});
+  const typed = !!(fields.name || fields.email);
+  useKeepDraft(draft, typed ? fields : null);
+  const close = () => {
+    draft.clear();
+    onClose();
+  };
+  const discard = async () => {
+    if (!typed || (await ask(DISCARD_PERSON))) close();
+  };
   return (
     <Modal
       label="Add a person"
-      onClose={onClose}
+      onClose={discard}
       footer={
         <button className="btn solid block" form="add-person">
           Add to the trip
@@ -109,33 +129,36 @@ function AddPerson({ onClose }: { onClose: () => void }) {
       }
     >
       <h2>Add a person</h2>
+      <PickedUp draft={draft} question={DISCARD_PERSON} onStartOver={() => setFields({})} />
       <form
+        key={draft.round}
         id="add-person"
         className="form"
+        onChange={(e) => setFields(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>)}
         onSubmit={(e) => {
           const f = formData(e);
           if (!f.name.trim() && !f.email.trim()) return reportError('Give a name or an email.');
-          addPerson(trip.id, { name: f.name, email: f.email, role: f.role as Role, rsvp: f.rsvp as Rsvp }).then((ok) => ok && onClose());
+          addPerson(trip.id, { name: f.name, email: f.email, role: f.role as Role, rsvp: f.rsvp as Rsvp }).then((ok) => ok && close());
         }}
       >
         <label className="field">
           Name
-          <input name="name" maxLength={60} />
+          <input name="name" maxLength={60} defaultValue={fields.name} />
         </label>
         <label className="field">
           Google account email (optional)
-          <input type="email" name="email" />
+          <input type="email" name="email" defaultValue={fields.email} />
         </label>
         <div className="grid2">
           <label className="field">
             Role
-            <select name="role" defaultValue="editor">
+            <select name="role" defaultValue={fields.role ?? 'editor'}>
               <Roles />
             </select>
           </label>
           <label className="field">
             Coming?
-            <select name="rsvp">
+            <select name="rsvp" defaultValue={fields.rsvp}>
               <Answers />
             </select>
           </label>
@@ -251,7 +274,9 @@ function Ideas() {
 
 function Importer() {
   const { trip, me, ideas } = useTrip();
-  const [text, setText] = useState('');
+  const draft = useDraft<string>(trip.id, 'import');
+  const [text, setText] = useState(draft.value ?? '');
+  useKeepDraft(draft, text.trim() ? text : null);
   const [preview, setPreview] = useState<{ ok: IdeaContent[]; problems: string[] } | null>(null);
   const [done, setDone] = useState('');
   const run = () => {
@@ -299,6 +324,14 @@ function Importer() {
           />
         </label>
       </div>
+      <PickedUp
+        draft={draft}
+        question={DISCARD_IMPORT}
+        onStartOver={() => {
+          setText('');
+          setPreview(null);
+        }}
+      />
       <textarea
         aria-label="Or paste here"
         rows={2}
@@ -338,6 +371,7 @@ function Importer() {
               setDone(`${preview.ok.length} ideas added.`);
               setPreview(null);
               setText('');
+              draft.clear();
             }}
           >
             Add to the list
@@ -363,6 +397,21 @@ const Timezone = ({ value }: { value: string }) => (
 function TripSettings() {
   const { trip } = useTrip();
   const navigate = useNavigate();
+  const stored: Record<string, string> = {
+    name: trip.name,
+    description: trip.description,
+    timezone: trip.timezone,
+    countries: trip.countries.join(', '),
+    image: trip.cover.image,
+    credit: trip.cover.credit,
+    creditUrl: trip.cover.creditUrl,
+    accent: trip.cover.accent,
+  };
+  const draft = useDraft<Record<string, string>>(trip.id, 'trip', stored);
+  const [fields, setFields] = useState(() => draft.value ?? null);
+  const typed = !!fields && Object.keys(stored).some((k) => (fields[k] ?? '') !== stored[k]);
+  useKeepDraft(draft, typed ? fields : null);
+  const shown = fields ?? stored;
   const remove = async () => {
     if (!(await ask({ title: `Delete “${trip.name}”?`, text: 'Organizers can restore it from Deleted in your trips.', yes: 'Delete trip', danger: true }))) return;
     updateTrip(trip, { deleted: true }, 'remove');
@@ -381,11 +430,16 @@ function TripSettings() {
   return (
     <>
       <form
+        key={draft.round}
         className="panel form"
-        onSubmit={(e) => {
+        onChange={(e) => setFields(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>)}
+        onSubmit={async (e) => {
           const f = formData(e);
           if (f.creditUrl && !f.creditUrl.startsWith('https://')) return reportError('The photo source link must start with https://.');
           if (f.image && !f.image.startsWith('https://')) return reportError('The cover link must start with https://.');
+          if (draft.changed() && !(await ask({ title: 'Replace their changes?', text: 'Someone else changed the trip details since you started.', yes: 'Replace with mine' }))) return;
+          draft.clear();
+          setFields(null);
           updateTrip(trip, {
             name: f.name.trim(),
             description: f.description.trim(),
@@ -399,36 +453,37 @@ function TripSettings() {
         }}
       >
         <h2>Trip details</h2>
+        <PickedUp draft={draft} question={DISCARD_DETAILS} onStartOver={() => setFields(null)} />
         <label className="field">
           Name
-          <input name="name" required maxLength={80} defaultValue={trip.name} />
+          <input name="name" required maxLength={80} defaultValue={shown.name} />
         </label>
         <label className="field">
           Description
-          <textarea name="description" maxLength={600} defaultValue={trip.description} />
+          <textarea name="description" maxLength={600} defaultValue={shown.description} />
         </label>
         <label className="field">
           Countries or destinations
-          <input name="countries" defaultValue={trip.countries.join(', ')} />
+          <input name="countries" defaultValue={shown.countries} />
         </label>
-        <Timezone value={trip.timezone} />
+        <Timezone value={shown.timezone} />
         {dates}
         <label className="field">
           Cover photo link
-          <input type="url" name="image" defaultValue={trip.cover.image} />
+          <input type="url" name="image" defaultValue={shown.image} />
         </label>
         <div className="grid2">
           <label className="field">
             Photo credit
-            <input name="credit" defaultValue={trip.cover.credit} />
+            <input name="credit" defaultValue={shown.credit} />
           </label>
           <label className="field">
             Photo source page
-            <input type="url" name="creditUrl" defaultValue={trip.cover.creditUrl} />
+            <input type="url" name="creditUrl" defaultValue={shown.creditUrl} />
           </label>
           <label className="field">
             Cover colour
-            <input type="color" name="accent" defaultValue={trip.cover.accent} />
+            <input type="color" name="accent" defaultValue={shown.accent} />
           </label>
         </div>
         <button className="btn solid">Save trip</button>

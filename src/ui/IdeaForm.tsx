@@ -9,6 +9,8 @@ import { CATEGORIES, categoryLabel, FACT_CHOICES, type Facts, type IdeaContent }
 import { Art, FactBlocks, Icon, Modal } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { touch } from './native.ts';
+import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { stable } from '../domain/drafts.ts';
 
 export const missing = (onClose: () => void) => (
   <Modal label="Idea" onClose={onClose}>
@@ -222,16 +224,25 @@ export function IdeaEdit({ onClose }: { onClose: () => void }) {
   return <Wizard key={ideaId ?? 'new'} existing={existing} onClose={onClose} />;
 }
 
+/** The part of an idea this form edits. */
+const contentOf = (idea: IdeaContent) => Object.fromEntries(Object.keys(emptyContent()).map((k) => [k, idea[k as keyof IdeaContent]])) as unknown as IdeaContent;
+
 function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnType<typeof useTrip>['ideas'][number] }) {
   const { trip, me, ideas, canEdit } = useTrip();
   const navigate = useNavigate();
-  const [c, set] = useState<IdeaContent>(existing ?? emptyContent());
-  const [initial] = useState(() => JSON.stringify(c));
-  const [at, setAt] = useState(0);
+  const original = contentOf(existing ?? emptyContent());
+  const draft = useDraft<{ content: IdeaContent; at: number }>(trip.id, existing ? `idea.${existing.id}` : 'idea', original);
+  const [initial] = useState(original);
+  const [c, set] = useState<IdeaContent>(draft.value?.content ?? original);
+  const [at, setAt] = useState(draft.value?.at ?? 0);
+  const typed = stable(c) !== stable(initial);
+  useKeepDraft(draft, typed ? { content: c, at } : null);
   const [errors, setErrors] = useState<string[]>([]);
   // A stray tap outside the sheet should not throw away what was typed.
   const discard = async () => {
-    if (JSON.stringify(c) === initial || (await ask({ title: 'Discard your changes?', yes: 'Discard', no: 'Keep editing', danger: true }))) onClose();
+    if (typed && !(await ask({ title: 'Discard your changes?', yes: 'Discard', no: 'Keep editing', danger: true }))) return;
+    draft.clear();
+    onClose();
   };
   const dupes = !existing && c.title.length > 3 ? findDuplicates(c, ideas) : [];
   const step = STEPS[at];
@@ -249,15 +260,17 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
     setErrors([]);
     setAt(i);
   };
-  const save = () => {
+  const save = async () => {
     const b = blocked(STEPS.length - 1);
     if (b >= 0) return stopAt(b);
+    if (existing && draft.changed() && !(await ask({ title: 'Replace their changes?', text: 'Someone else changed this idea since you started.', yes: 'Replace with mine' }))) return;
+    draft.clear();
     const { ids } = saveIdeas(trip.id, me.id, [{ draft: c, existing }]);
     navigate(`/t/${trip.id}/idea/${ids[0]}`, { replace: true });
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (last) save();
+    if (last) void save();
     else goTo(at + 1);
   };
 
@@ -295,6 +308,14 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
       <h2 key={step.id} className="swap">
         {step.title}
       </h2>
+      <PickedUp
+        draft={draft}
+        onStartOver={() => {
+          set(original);
+          setAt(0);
+          setErrors([]);
+        }}
+      />
       <form id="idea-form" className="form" onSubmit={submit} noValidate>
         <div className="swap" key={step.id}>
           <Fields step={step.id} c={c} set={set} />
@@ -325,6 +346,7 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
               const removing = existing.status === 'published';
               if (removing && !(await ask({ title: `Remove “${existing.title}”?`, text: 'It leaves everyone’s list. You can restore it under Organize or History.', yes: 'Remove', danger: true })))
                 return;
+              draft.clear();
               archiveIdea(trip.id, me.id, existing, removing ? 'archived' : 'published');
               notify(removing ? 'Removed from the list' : 'Back on the list');
               onClose();

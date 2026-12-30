@@ -10,6 +10,9 @@ import { Icon, Modal } from './bits.tsx';
 import { phone } from './native.ts';
 import { Fab } from './Fab.tsx';
 import { PageHead } from './PageHead.tsx';
+import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { useSheet } from './useSheet.ts';
+import { stable } from '../domain/drafts.ts';
 
 /**
  * Folders are named and arranged here; only the files inside one are shown by
@@ -19,7 +22,7 @@ export function Files() {
   const { trip, canEdit } = useTrip();
   const { online } = useSync();
   const [params, setParams] = useSearchParams();
-  const [editing, setEditing] = useState(false);
+  const { sheet, show, hide } = useSheet();
   const folders = trip.folders ?? [];
   const open = folders.find((f) => f.id === params.get('folder')) ?? folders[0];
   const id = driveFolder(open?.link);
@@ -34,7 +37,7 @@ export function Files() {
             <Icon name="out" size={18} />
           </a>
         )}
-        {canEdit && <Fab label="Edit folders" icon="pen" onClick={() => setEditing(true)} />}
+        {canEdit && <Fab label="Edit folders" icon="pen" onClick={() => show('folders')} />}
       </PageHead>
       {!folders.length ? (
         <div className="panel empty">
@@ -78,30 +81,37 @@ export function Files() {
           )}
         </>
       )}
-      {editing && <FolderEditor onClose={() => setEditing(false)} />}
+      {sheet === 'folders' && canEdit && <FolderEditor onClose={hide} />}
     </div>
   );
 }
 
+const DISCARD = discardQuestion(undefined, 'The folders stay as they were.');
 const blank = () => ({ id: crypto.randomUUID(), name: '', link: '' });
 
 function FolderEditor({ onClose }: { onClose: () => void }) {
   const { trip } = useTrip();
-  const [before] = useState(() => JSON.stringify(trip.folders ?? []));
-  const [draft, setDraft] = useState<Folder[]>(() => (trip.folders?.length ? trip.folders : [blank()]));
+  const kept = useDraft<Folder[]>(trip.id, 'folders', trip.folders ?? []);
+  const [before, setBefore] = useState(() => kept.base());
+  const stored = () => (trip.folders?.length ? trip.folders : [blank()]);
+  const [draft, setDraft] = useState<Folder[]>(() => kept.value ?? stored());
+  const typed = stable(draft) !== before && draft.some((f) => f.name || f.link);
+  useKeepDraft(kept, typed ? draft : null);
+  const close = () => {
+    kept.clear();
+    onClose();
+  };
   const set = (id: string, patch: Partial<Folder>) => setDraft((d) => d.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   const discard = async () => {
-    const untouched = JSON.stringify(draft) === before || draft.every((f) => !f.name && !f.link);
-    if (untouched || (await ask({ title: 'Discard your changes?', text: 'The folders stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true }))) onClose();
+    if (!typed || (await ask(DISCARD))) close();
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (draft.some((f) => !f.name.trim())) return reportError('Each folder needs a name.');
     if (draft.some((f) => !driveFolder(f.link))) return reportError('Each folder needs a Google Drive folder link.');
-    if (JSON.stringify(trip.folders ?? []) !== before && !(await ask({ title: 'Replace their folders?', text: 'Someone else changed the folders while you were editing.', yes: 'Replace with mine' })))
-      return;
+    if (stable(trip.folders ?? []) !== before && !(await ask({ title: 'Replace their folders?', text: 'Someone else changed the folders while you were editing.', yes: 'Replace with mine' }))) return;
     updateTrip(trip, { folders: draft.map((f) => ({ ...f, name: f.name.trim(), link: f.link.trim() })) });
-    onClose();
+    close();
   };
   return (
     <Modal
@@ -114,6 +124,14 @@ function FolderEditor({ onClose }: { onClose: () => void }) {
       }
     >
       <h2>Edit folders</h2>
+      <PickedUp
+        draft={kept}
+        question={DISCARD}
+        onStartOver={() => {
+          setBefore(stable(trip.folders ?? []));
+          setDraft(stored());
+        }}
+      />
       <form id="folder-form" className="form" onSubmit={submit}>
         {draft.map((f) => (
           <fieldset key={f.id} className="stop">

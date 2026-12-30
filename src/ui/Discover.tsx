@@ -14,6 +14,7 @@ import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { useSwipeTabs } from './native.ts';
 import { AwayNotice, useAway } from './Away.tsx';
 import { NoteEditor, NoteList } from './Notes.tsx';
+import { useSheet } from './useSheet.ts';
 
 export function Discover() {
   const { trip, canEdit } = useTrip();
@@ -22,7 +23,14 @@ export function Discover() {
   useEffect(() => {
     localStorage.setItem('discover', view);
     // An idea open on top has its own address; leave that one alone.
-    if (location.pathname.endsWith('/discover') && params.get('view') !== view) setParams({ view }, { replace: true });
+    if (location.pathname.endsWith('/discover') && params.get('view') !== view)
+      setParams(
+        (p) => {
+          p.set('view', view);
+          return p;
+        },
+        { replace: true },
+      );
   }, [view, params, setParams]);
   const away = useAway();
   const navigate = useNavigate();
@@ -109,7 +117,9 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const { trip, me, cards, ballots, notes } = useTrip();
   const ballot = ballots[me.id];
   const seed = `${trip.id}:${me.id}`;
-  const [noting, setNoting] = useState(false);
+  const { sheet, show, hide } = useSheet();
+  const noting = sheet === 'note';
+  const setNoting = (open: boolean) => (open ? show('note') : hide());
   const [drag, setDrag] = useState({ x: 0, y: 0, on: false });
   const [leaving, setLeaving] = useState<{ id: string; choice: Choice; remote?: boolean } | null>(null);
   /** The card on top at the last look, to notice when it is answered somewhere else. */
