@@ -26,7 +26,7 @@ function RsvpControl() {
     <div className="segment" role="group" aria-label="Are you coming?">
       {(['coming', 'maybe', 'no'] as const).map((r) => (
         <button key={r} aria-pressed={me.rsvp === r} onClick={() => setRsvp(trip.id, me, me.rsvp === r ? 'none' : r)}>
-          {r === 'no' ? 'No' : RSVP_LABEL[r]}
+          {r === 'no' ? 'No' : r === 'coming' ? 'Yes' : RSVP_LABEL[r]}
         </button>
       ))}
     </div>
