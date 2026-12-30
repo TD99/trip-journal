@@ -6,7 +6,7 @@ import { auth } from '../data/firebase.ts';
 import { ask, type Question } from '../data/ask.ts';
 import { useMyTrips } from '../data/trip.tsx';
 import { draftKey, draftPage, dropDraft, listDrafts, readDraft, stable, writeDraft } from '../domain/drafts.ts';
-import { Icon, Popover } from './bits.tsx';
+import { Icon, Popover, type IconName } from './bits.tsx';
 import { ago } from './NetStatus.tsx';
 
 /** The same spelling of the address that the app itself uses. */
@@ -140,6 +140,8 @@ export function DraftNotice({ className = 'right' }: { className?: string }) {
   );
 }
 
+const DRAFT_ICON: Record<string, IconName> = { 'new-trip': 'plus', route: 'pin', notes: 'pen', folders: 'folder', person: 'people', idea: 'cards', trip: 'gear', import: 'share' };
+
 function DraftList({ waiting }: { waiting: (ReturnType<typeof listDrafts>[number] & NonNullable<ReturnType<typeof draftPage>>)[] }) {
   const navigate = useNavigate();
   const trips = useMyTrips(account());
@@ -151,21 +153,23 @@ function DraftList({ waiting }: { waiting: (ReturnType<typeof listDrafts>[number
   return (
     <>
       <p className="net-head">
-        <strong>Not saved yet</strong>
+        <strong>Unsaved drafts</strong>
       </p>
       <ul className="draft-list">
         {waiting.map((d) => (
           <li key={d.key}>
-            <span>
-              <b>{d.what}</b>
-              <small>{[trips?.find((t) => t.trip.id === d.trip)?.trip.name, ago(d.at)].filter(Boolean).join(', ')}</small>
-            </span>
             {/* Marked as opened from here, so that closing it comes back. */}
-            <button type="button" className="btn solid small" onClick={() => navigate(d.path, { state: { opened: d.sheet } })}>
-              Continue
+            <button type="button" className="draft-open" onClick={() => navigate(d.path, { state: { opened: d.sheet } })}>
+              <i>
+                <Icon name={DRAFT_ICON[d.form.split('.')[0]]} size={18} />
+              </i>
+              <span>
+                <b>{d.what}</b>
+                <small>{[trips?.find((t) => t.trip.id === d.trip)?.trip.name, ago(d.at)].filter(Boolean).join(' · ')}</small>
+              </span>
             </button>
-            <button type="button" className="link small danger" onClick={() => dismiss(d.key, d.what)}>
-              Dismiss
+            <button type="button" className="draft-drop" aria-label={`Dismiss ${d.what}`} title="Dismiss" onClick={() => dismiss(d.key, d.what)}>
+              <Icon name="x" size={16} />
             </button>
           </li>
         ))}

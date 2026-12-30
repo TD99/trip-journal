@@ -6290,7 +6290,6 @@ input[type='date'] {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin-block: 0.75rem;
   padding: 0 0.75rem;
   min-height: 44px;
   border: 1px solid var(--line);
@@ -6319,12 +6318,6 @@ input[type='date'] {
 .picked-up > .link {
   flex: none;
 }
-/* Where the form already spaces its parts, the strip adds nothing of its own. */
-.form > .picked-up,
-.stack > .picked-up {
-  margin-block: 0;
-}
-
 /* Typing that was never saved: a quieter chip than the connection's, beside it (ui/drafts.tsx). */
 .drafts {
   flex: none;
@@ -6361,29 +6354,72 @@ input[type='date'] {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  gap: 2px;
   max-height: 50vh;
   overflow-y: auto;
 }
 .draft-list li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding: 0.55rem 0.75rem;
+  gap: 0.25rem;
 }
-.draft-list li + li {
-  border-top: 1px solid var(--line);
+/* The row carries on with the draft; the cross at its end dismisses it. */
+.draft-open,
+.draft-drop {
+  border: 0;
+  background: none;
+  color: inherit;
 }
-.draft-list span {
-  flex-basis: 100%;
+.draft-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 56px;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--r-control);
+  text-align: left;
+}
+.draft-open:hover {
+  background: var(--paper);
+}
+.draft-open > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-round);
+  background: var(--paper);
+}
+.draft-open:hover > i {
+  background: var(--card);
+}
+.draft-open > span {
   min-width: 0;
   display: grid;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.draft-list small {
+.draft-open small {
   color: var(--soft);
+  font-size: 0.8125rem;
+}
+.draft-drop {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--r-round);
+  color: var(--soft);
+}
+.draft-drop:hover {
+  background: var(--bad-wash);
+  color: var(--bad-ink);
 }
 
 /* Narrow bars keep the icon and the count. */
