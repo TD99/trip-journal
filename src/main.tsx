@@ -8,6 +8,7 @@ import { App } from './ui/App.tsx';
 import { Petals } from './ui/Petals.tsx';
 import { ScrollRail } from './theming/ScrollRail.tsx';
 import { listenForTaps } from './ui/haptics.ts';
+import { watchKeyboard } from './ui/keyboard.ts';
 import { setUpNative } from './ui/native.ts';
 import { Backdrop } from './theming/Backdrop.tsx';
 import { startTheme } from './theming/engine.ts';
@@ -17,6 +18,7 @@ registerSW({ immediate: true, onNeedReload: () => {} });
 // Ask the browser not to clear the offline copy when storage runs low.
 navigator.storage?.persist?.().catch(() => {});
 listenForTaps();
+watchKeyboard();
 setUpNative();
 await startTheme();
 createRoot(document.getElementById('root')!).render(

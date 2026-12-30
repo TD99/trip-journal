@@ -4881,11 +4881,23 @@ body:has(> .brushes) .app .update {
     font-size: 1.6rem;
   }
 }
-/* While typing, the keyboard takes the bottom of the screen: the bars there step aside. */
+/* While the keyboard is up it takes the bottom of the screen: the bars there slide away (ui/keyboard.ts). */
 @media (pointer: coarse) and (max-width: 899px) {
-  .app:has(main :is(input:not([type='checkbox'], [type='color'], [type='date']), textarea, [contenteditable='true']):focus) .tabs,
-  body:has(main :is(input:not([type='checkbox'], [type='color'], [type='date']), textarea, [contenteditable='true']):focus) > :is(.brushes, .fab) {
-    display: none;
+  .app .tabs,
+  body > .brushes {
+    transition:
+      translate var(--move) var(--ease),
+      visibility var(--move);
+  }
+  body > .fab {
+    transition:
+      scale var(--move) var(--ease),
+      translate var(--move) var(--ease),
+      visibility var(--move);
+  }
+  html[data-keyboard] :is(.tabs, .brushes, .fab) {
+    translate: 0 calc(100% + 100px);
+    visibility: hidden;
   }
 }
 /* One line for the title beside its button, on the narrowest phones too. */
