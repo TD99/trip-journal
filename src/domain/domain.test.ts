@@ -4,7 +4,7 @@ import { answeredShare, blockPresence, memberFit, statusOn } from './availabilit
 import { range, today } from './dates.ts';
 import { deckOrder, openCards } from './deck.ts';
 import { toCsv } from './export.ts';
-import { emptyContent, findDuplicates, parseImport, toContent, validate, cleanText } from './ideas.ts';
+import { emptyContent, findDuplicates, parseImport, toContent, validate, cleanText, priceLabel } from './ideas.ts';
 import { ideaResults, inBucket, progress } from './results.ts';
 import { emptyAvailability, type Availability, type Ballots, type Choice, type Idea } from './types.ts';
 
@@ -144,6 +144,21 @@ describe('ideas', () => {
     const results = ideaResults({ A: item('=HYPERLINK("x")') }, {}, people);
     const csv = toCsv({ tripName: 'T', results, cohortName: 'All', memberNames: {}, notes: [], analysedOn: '2027-01-01' });
     expect(csv).toContain("'=HYPERLINK");
+  });
+});
+
+describe('prices', () => {
+  const range = { priceMin: 14, priceMax: 18 };
+  it('shows euros and yen with their own symbol', () => {
+    expect(priceLabel({ ...range, currency: 'EUR' })).toBe('€14–18');
+    expect(priceLabel({ ...range, currency: 'JPY' })).toBe('¥14–18');
+  });
+  it('shows any other currency by its code', () => {
+    expect(priceLabel({ ...range, currency: 'CHF' })).toBe('CHF 14–18');
+    expect(priceLabel({ priceMin: 1500, currency: 'CHF', priceBasis: 'person' })).toBe('CHF 1,500 per person');
+  });
+  it('calls a price of nothing free', () => {
+    expect(priceLabel({ priceMax: 0, currency: 'EUR' })).toBe('Free');
   });
 });
 
