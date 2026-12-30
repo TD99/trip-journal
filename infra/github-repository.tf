@@ -46,7 +46,9 @@ resource "github_repository_dependabot_security_updates" "this" {
 locals {
   # Everyone with access besides the owner, as username = "pull", "triage", "push", "maintain" or "admin".
   # The list is complete: an apply removes whoever was added by hand.
-  collaborators = {}
+  collaborators = {
+    awjolanda = "push"
+  }
 }
 
 resource "github_repository_collaborators" "this" {
