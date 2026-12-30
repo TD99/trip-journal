@@ -1,0 +1,60 @@
+name: 'Bug report'
+description: 'Something does not work'
+title: '[Bug]: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this when something is broken or behaves wrongly. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: textarea
+    attributes:
+      label: 'What happened'
+      description: 'And what you expected instead.'
+      placeholder: 'I tapped Save and the sheet stayed open. I expected it to close.'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 'How to make it happen again'
+      placeholder: |
+        1. Open …
+        2. Tap …
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: 'Screen'
+      multiple: true
+      options:
+        - 'Home'
+        - 'Calendar'
+        - 'Discover'
+        - 'Results'
+        - 'Files'
+        - 'Organize'
+        - 'Sign-in or install'
+        - 'Somewhere else'
+  - type: input
+    attributes:
+      label: 'Device, browser and app version'
+      description: 'The version is at the bottom of the menu under your picture.'
+      placeholder: 'Pixel 8, Chrome, 1.2.0, installed'
+  - type: dropdown
+    attributes:
+      label: 'Theme'
+      multiple: true
+      options:
+        - 'Automatic'
+        - 'Light'
+        - 'Dark'
+        - 'Retro'
+        - 'Pixel art'
+  - type: dropdown
+    attributes:
+      label: 'Urgency'
+      description: 'How soon this needs doing. Urgent: it hurts people using the app now.'
+      options:
+        - 'Urgent'
+        - 'High'
+        - 'Medium'
+        - 'Low'

@@ -1,0 +1,47 @@
+name: 'Feature'
+description: 'Something the app cannot do yet'
+title: '[Feature]: '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this for something new. To change something that exists, pick Improvement. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: textarea
+    attributes:
+      label: 'What you want to do'
+      description: 'The situation on a trip, and what is hard about it today.'
+      placeholder: 'On the train I want to see where we sleep tonight, without searching the chat.'
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 'How it could work'
+  - type: dropdown
+    attributes:
+      label: 'Screen'
+      multiple: true
+      options:
+        - 'Home'
+        - 'Calendar'
+        - 'Discover'
+        - 'Results'
+        - 'Files'
+        - 'Organize'
+        - 'Sign-in or install'
+        - 'Somewhere else'
+  - type: textarea
+    attributes:
+      label: 'Done when'
+      description: 'How we can tell it is finished.'
+      placeholder: |
+        - …
+        - …
+  - type: dropdown
+    attributes:
+      label: 'Urgency'
+      description: 'How soon this needs doing. Urgent: it hurts people using the app now.'
+      options:
+        - 'Urgent'
+        - 'High'
+        - 'Medium'
+        - 'Low'

@@ -1,0 +1,73 @@
+name: Issues
+
+# GitHub cannot enforce a title format, so a wrong one is flagged here and unflagged once renamed.
+# This also covers issues made from the command line, which skip the forms.
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: issue-title-${{ github.event.issue.number }}
+
+jobs:
+  check:
+    name: Title format
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The title is someone else's text: it is only ever read from the environment, never pasted into the script.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          marker='<!-- issue-title -->'
+          # Our own comment, if the issue is flagged already.
+          comment=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if grep -qE '^\[(Bug|Feature|Improvement|Theme|Accessibility|Infra|Docs|Question)\]: [^[:space:]]' <<< "$TITLE"; then
+            # Only what this workflow added is taken away: someone may have set the label by hand.
+            if [ -n "$comment" ]; then
+              gh api -X DELETE "repos/$GH_REPO/issues/comments/$comment"
+              gh issue edit "$NUMBER" --remove-label 'needs info'
+            fi
+          elif [ -z "$comment" ]; then
+            gh issue edit "$NUMBER" --add-label 'needs info'
+            gh issue comment "$NUMBER" --body "$marker
+          Please rename this issue so its title starts with one of these, followed by what it is about:
+          \`[Bug]: \`, \`[Feature]: \`, \`[Improvement]: \`, \`[Theme]: \`, \`[Accessibility]: \`, \`[Infra]: \`, \`[Docs]: \`, \`[Question]: \`
+
+          For example: \`[Bug]: Photo link is refused\`. The label and this comment go away once the title fits."
+          fi
+
+      # A form cannot set the Urgency field itself, so the choice made in it is copied over once, when the issue is
+      # opened. Only from people who work on the repository: anyone else's choice stays in the text, to be rated by hand.
+      - name: Urgency
+        if: github.event.action == 'opened' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.node_id }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          # The dropdown is last in every form, so the last such heading is the form's own.
+          level=$(tr -d '\r' <<< "$BODY" | awk '/^### Urgency$/ { want = 1; value = ""; next } want && NF { value = $0; want = 0 } END { print value }')
+          case "$level" in Urgent | High | Medium | Low) ;; *) exit 0 ;; esac
+          ids=$(gh api graphql -H 'GraphQL-Features: issue_fields' -F owner="${REPO%/*}" -F name="${REPO#*/}" -f query='
+            query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) {
+                issueFields(first: 30) { nodes { ... on IssueFieldSingleSelect { id name options { id name } } } }
+              }
+            }' --jq ".data.repository.issueFields.nodes[] | select(.name == \"Urgency\") | .id + \" \" + (.options[] | select(.name == \"$level\") | .id)")
+          read -r field option <<< "$ids"
+          gh api graphql -H 'GraphQL-Features: issue_fields' -f issue="$ISSUE" -f field="$field" -f option="$option" -f query='
+            mutation($issue: ID!, $field: ID!, $option: ID!) {
+              setIssueFieldValue(input: { issueId: $issue, issueFields: [{ fieldId: $field, singleSelectOptionId: $option }] }) {
+                issue { number }
+              }
+            }'

@@ -1,5 +1,13 @@
 # Contributing
 
+## Issues
+
+Pick a form under **New issue**; it fills in the start of the title. A title is one of these prefixes followed by what it is about, such as `[Bug]: Photo link is refused`:
+
+`[Bug]:` `[Feature]:` `[Improvement]:` `[Theme]:` `[Accessibility]:` `[Infra]:` `[Docs]:` `[Question]:`
+
+The **Issue titles** workflow adds `needs info` and a comment to any other title, also on issues made from the command line, and takes both away once it is renamed. A form also asks for the urgency; for people who work on the repository the workflow copies it into the `Urgency` field.
+
 ## Branches and commits
 
 `main` is always releasable. Work on a short-lived branch and open a pull request; it is squashed, so its title becomes the commit. Pull requests are open to collaborators, need their checks to pass, and need the owner's approval. Ideas and bugs from anyone else are welcome as issues.

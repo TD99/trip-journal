@@ -1,0 +1,64 @@
+name: 'Look and theming'
+description: 'Something looks wrong, or could look better'
+title: '[Theme]: '
+labels: [theme]
+body:
+  - type: markdown
+    attributes:
+      value: 'Use this for layout, spacing, colours, fonts and themes. Leave out real names, addresses and trip details, also in screenshots.'
+  - type: textarea
+    attributes:
+      label: 'What looks wrong or could look better'
+      description: 'A screenshot helps most.'
+      placeholder: 'The title is cut off at the bottom.'
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: 'Theme'
+      multiple: true
+      options:
+        - 'Automatic'
+        - 'Light'
+        - 'Dark'
+        - 'Retro'
+        - 'Pixel art'
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: 'Screen'
+      multiple: true
+      options:
+        - 'Home'
+        - 'Calendar'
+        - 'Discover'
+        - 'Results'
+        - 'Files'
+        - 'Organize'
+        - 'Sign-in or install'
+        - 'Somewhere else'
+  - type: dropdown
+    attributes:
+      label: 'Screen size'
+      multiple: true
+      options:
+        - 'Phone'
+        - 'Tablet'
+        - 'Computer'
+  - type: textarea
+    attributes:
+      label: 'Done when'
+      description: 'How we can tell it is finished.'
+      placeholder: |
+        - …
+        - …
+  - type: dropdown
+    attributes:
+      label: 'Urgency'
+      description: 'How soon this needs doing. Urgent: it hurts people using the app now.'
+      options:
+        - 'Urgent'
+        - 'High'
+        - 'Medium'
+        - 'Low'
