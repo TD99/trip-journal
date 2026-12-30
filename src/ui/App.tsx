@@ -28,6 +28,7 @@ import { checkForUpdate } from './update.ts';
 import { Asker } from './Asker.tsx';
 import { useExit } from './exit.ts';
 import { NewTrip } from './NewTrip.tsx';
+import { Resume, useResume } from './drafts.tsx';
 import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
 import { UpdateNotice } from './UpdateNotice.tsx';
@@ -89,6 +90,7 @@ export function App() {
       <WhatsNew />
       <UpdateNotice />
       <KeepOffline email={email} />
+      <Resume email={email} />
     </BrowserRouter>
   );
 }
@@ -219,6 +221,8 @@ function Trips({ email, user }: { email: string; user: User }) {
   const trips = useMyTrips(email);
   const canCreate = !!useIsAdmin(email);
   const [creating, setCreating] = useState(false);
+  // Waits until it is known whether this account may start one.
+  useResume('-', canCreate ? 'new-trip' : '', () => setCreating(true));
   const name = user.displayName ?? email.split('@')[0];
   const [chosen, setChosen] = useState(lastTab);
   const scrolled = useScrolled(8);

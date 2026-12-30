@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { followLeftOver, forgetWaiting, notify } from './sync.ts';
 import { ask } from './ask.ts';
+import { dropAllDrafts } from '../domain/drafts.ts';
 
 const env = import.meta.env;
 /** Without a real project configured, development runs entirely against the local emulators. */
@@ -133,6 +134,7 @@ export async function signOut() {
   }
   rememberSignIn(false);
   forgetWaiting();
+  dropAllDrafts();
   // Where signing out does not come through, the stored sign-in is removed by hand.
   if (!await within(authSignOut(auth), 4000)) {
     indexedDB.deleteDatabase('firebaseLocalStorageDb');

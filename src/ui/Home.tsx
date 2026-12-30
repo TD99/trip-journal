@@ -16,6 +16,8 @@ import { RichEditor } from './RichEditor.tsx';
 import { phone, useInstall } from './native.ts';
 import { routeDates, Stops } from './Stops.tsx';
 import { useTripMorph } from './tripMorph.ts';
+import { PickedUp, useDraft, useKeepDraft, useResume } from './drafts.tsx';
+import { stable } from '../domain/drafts.ts';
 
 const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer yet' };
 
@@ -111,8 +113,9 @@ function People() {
 
 /** One note for the whole group; anyone who may edit can rewrite it. */
 function PlanningNotes() {
-  const { planningNotes, canEdit } = useTrip();
+  const { trip, planningNotes, canEdit } = useTrip();
   const [editing, setEditing] = useState(false);
+  useResume(trip.id, 'notes', () => canEdit && setEditing(true));
   const [all, setAll] = useState(false);
   const long = phone() && planningNotes.length > 320;
   return (
@@ -147,16 +150,23 @@ function PlanningNotes() {
 /** Written as a draft and saved on purpose, like the route. */
 function PlanningEditor({ onClose }: { onClose: () => void }) {
   const { trip, planningNotes } = useTrip();
-  const [before] = useState(planningNotes);
-  const [text, setText] = useState(planningNotes);
+  const draft = useDraft<string>(trip.id, 'notes', planningNotes);
+  const [before, setBefore] = useState<string>(() => JSON.parse(draft.base()));
+  const [text, setText] = useState(draft.value ?? before);
+  const typed = text.trim() !== before.trim();
+  useKeepDraft(draft, typed ? text : null);
+  const close = () => {
+    draft.clear();
+    onClose();
+  };
   const discard = async () => {
-    if (text.trim() === before.trim() || (await ask({ title: 'Discard your changes?', text: 'The notes stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true }))) onClose();
+    if (!typed || (await ask({ title: 'Discard your changes?', text: 'The notes stay as they were.', yes: 'Discard', no: 'Keep editing', danger: true }))) close();
   };
   const submit = async () => {
-    if (text.trim() === before.trim()) return onClose();
+    if (!typed) return close();
     if (planningNotes !== before && !(await ask({ title: 'Replace their notes?', text: 'Someone else changed the notes while you were editing.', yes: 'Replace with mine' }))) return;
     savePlanningNotes(trip.id, text.trim(), planningNotes);
-    onClose();
+    close();
     notify('Notes saved');
   };
   return (
@@ -171,8 +181,15 @@ function PlanningEditor({ onClose }: { onClose: () => void }) {
       }
     >
       <h2>Notes</h2>
+      <PickedUp
+        draft={draft}
+        onStartOver={() => {
+          setBefore(planningNotes);
+          setText(planningNotes);
+        }}
+      />
       <div className="note-editor">
-        <RichEditor label="Notes" initial={before} max={4000} onChange={setText} />
+        <RichEditor key={draft.round} label="Notes" initial={text} max={4000} onChange={setText} />
       </div>
     </Modal>
   );
@@ -181,32 +198,14 @@ function PlanningEditor({ onClose }: { onClose: () => void }) {
 /** The stops in order. Anyone on the trip can change them. */
 function Route() {
   const { trip, members, availability, canEdit } = useTrip();
-  const [draft, setDraft] = useState<RouteBlock[] | null>(null);
-  const [before, setBefore] = useState('');
-  const open = () => {
-    setBefore(JSON.stringify(trip.route));
-    setDraft(trip.route.map((b, i) => ({ ...b, color: stopColor(b, i) })));
-  };
-  const discard = async () => {
-    const untouched = JSON.stringify(draft) === JSON.stringify((JSON.parse(before) as RouteBlock[]).map((b, i) => ({ ...b, color: stopColor(b, i) })));
-    if (untouched || (await ask({ title: 'Discard your changes?', text: 'The route stays as it was.', yes: 'Discard', no: 'Keep editing', danger: true }))) setDraft(null);
-  };
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const next = routeDates(draft!);
-    if (typeof next === 'string') return reportError(next);
-    const { route, windowStart, windowEnd } = next;
-    if (JSON.stringify(trip.route) !== before && !(await ask({ title: 'Replace their route?', text: 'Someone else changed the route while you were editing.', yes: 'Replace with mine' }))) return;
-    updateTrip(trip, { route, ...(windowStart ? { windowStart, windowEnd } : {}) });
-    setDraft(null);
-    notify('Route saved');
-  };
+  const [editing, setEditing] = useState(false);
+  useResume(trip.id, 'route', () => canEdit && setEditing(true));
   return (
     <section className="panel stack">
       <div className="row between">
         <h2>Route</h2>
         {canEdit && (
-          <button className="btn quiet small" onClick={open}>
+          <button className="btn quiet small" onClick={() => setEditing(true)}>
             <Icon name="pen" size={18} />
             Edit
           </button>
@@ -242,23 +241,59 @@ function Route() {
           );
         })}
       </ol>
-      {draft && (
-        <Modal
-          label="Edit the route"
-          onClose={discard}
-          footer={
-            <button className="btn solid block" form="route-form">
-              Save
-            </button>
-          }
-        >
-          <h2>Edit the route</h2>
-          <form id="route-form" className="form" onSubmit={submit}>
-            <Stops draft={draft} onChange={setDraft} day={trip.windowStart} />
-          </form>
-        </Modal>
-      )}
+      {editing && <RouteEditor onClose={() => setEditing(false)} />}
     </section>
+  );
+}
+
+const colored = (route: RouteBlock[]) => route.map((b, i) => ({ ...b, color: stopColor(b, i) }));
+
+function RouteEditor({ onClose }: { onClose: () => void }) {
+  const { trip } = useTrip();
+  const kept = useDraft<RouteBlock[]>(trip.id, 'route', trip.route);
+  const [before, setBefore] = useState(() => kept.base());
+  const [stops, setStops] = useState(() => kept.value ?? colored(trip.route));
+  const typed = stable(stops) !== stable(colored(JSON.parse(before) as RouteBlock[]));
+  useKeepDraft(kept, typed ? stops : null);
+  const close = () => {
+    kept.clear();
+    onClose();
+  };
+  const discard = async () => {
+    if (!typed || (await ask({ title: 'Discard your changes?', text: 'The route stays as it was.', yes: 'Discard', no: 'Keep editing', danger: true }))) close();
+  };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const next = routeDates(stops);
+    if (typeof next === 'string') return reportError(next);
+    const { route, windowStart, windowEnd } = next;
+    if (stable(trip.route) !== before && !(await ask({ title: 'Replace their route?', text: 'Someone else changed the route while you were editing.', yes: 'Replace with mine' }))) return;
+    updateTrip(trip, { route, ...(windowStart ? { windowStart, windowEnd } : {}) });
+    close();
+    notify('Route saved');
+  };
+  return (
+    <Modal
+      label="Edit the route"
+      onClose={discard}
+      footer={
+        <button className="btn solid block" form="route-form">
+          Save
+        </button>
+      }
+    >
+      <h2>Edit the route</h2>
+      <PickedUp
+        draft={kept}
+        onStartOver={() => {
+          setBefore(stable(trip.route));
+          setStops(colored(trip.route));
+        }}
+      />
+      <form id="route-form" className="form" onSubmit={submit}>
+        <Stops draft={stops} onChange={setStops} day={trip.windowStart} />
+      </form>
+    </Modal>
   );
 }
 
