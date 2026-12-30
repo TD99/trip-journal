@@ -16,7 +16,8 @@ import { RichEditor } from './RichEditor.tsx';
 import { phone, useInstall } from './native.ts';
 import { routeDates, Stops } from './Stops.tsx';
 import { useTripMorph } from './tripMorph.ts';
-import { PickedUp, useDraft, useKeepDraft, useResume } from './drafts.tsx';
+import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { useSheet } from './useSheet.ts';
 import { stable } from '../domain/drafts.ts';
 
 const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer yet' };
@@ -113,9 +114,8 @@ function People() {
 
 /** One note for the whole group; anyone who may edit can rewrite it. */
 function PlanningNotes() {
-  const { trip, planningNotes, canEdit } = useTrip();
-  const [editing, setEditing] = useState(false);
-  useResume(trip.id, 'notes', () => canEdit && setEditing(true));
+  const { planningNotes, canEdit } = useTrip();
+  const { sheet, show, hide } = useSheet();
   const [all, setAll] = useState(false);
   const long = phone() && planningNotes.length > 320;
   return (
@@ -123,7 +123,7 @@ function PlanningNotes() {
       <div className="row between">
         <h2>Notes</h2>
         {canEdit && (
-          <button className="btn quiet small" onClick={() => setEditing(true)}>
+          <button className="btn quiet small" onClick={() => show('notes')}>
             <Icon name="pen" size={18} />
             {planningNotes ? 'Edit' : 'Write'}
           </button>
@@ -142,7 +142,7 @@ function PlanningNotes() {
           {all ? 'Show less' : 'Show all'}
         </button>
       )}
-      {editing && <PlanningEditor onClose={() => setEditing(false)} />}
+      {sheet === 'notes' && canEdit && <PlanningEditor onClose={hide} />}
     </section>
   );
 }
@@ -198,14 +198,13 @@ function PlanningEditor({ onClose }: { onClose: () => void }) {
 /** The stops in order. Anyone on the trip can change them. */
 function Route() {
   const { trip, members, availability, canEdit } = useTrip();
-  const [editing, setEditing] = useState(false);
-  useResume(trip.id, 'route', () => canEdit && setEditing(true));
+  const { sheet, show, hide } = useSheet();
   return (
     <section className="panel stack">
       <div className="row between">
         <h2>Route</h2>
         {canEdit && (
-          <button className="btn quiet small" onClick={() => setEditing(true)}>
+          <button className="btn quiet small" onClick={() => show('route')}>
             <Icon name="pen" size={18} />
             Edit
           </button>
@@ -241,7 +240,7 @@ function Route() {
           );
         })}
       </ol>
-      {editing && <RouteEditor onClose={() => setEditing(false)} />}
+      {sheet === 'route' && canEdit && <RouteEditor onClose={hide} />}
     </section>
   );
 }

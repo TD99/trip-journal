@@ -11,8 +11,6 @@ export interface Draft<T = unknown> {
   base: string;
   /** When it was last typed in. */
   at: number;
-  /** Its sheet was open when last written. Still true at the next start, the app went away under it. */
-  open: boolean;
 }
 
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
@@ -32,6 +30,24 @@ export const draftPlace = (key: string) => {
   const [account, trip, form] = key.slice(PREFIX.length).split(':').map(decodeURIComponent);
   return { account, trip, form };
 };
+
+/** Where a form lives, what to call it, and the window it is in, or nothing for a form this version does not have. */
+export function draftPage(trip: string, form: string): { path: string; what: string; sheet?: string } | null {
+  const base = `/t/${trip}`;
+  const [kind, idea] = form.split('.');
+  if (kind === 'idea') return idea ? { path: `${base}/idea/${idea}/edit`, what: 'Changes to an idea' } : { path: `${base}/idea/new`, what: 'New idea' };
+  const sheet = (page: string, name: string, what: string) => ({ path: `${page}${page.includes('?') ? '&' : '?'}sheet=${name}`, what, sheet: name });
+  const pages: Record<string, ReturnType<typeof draftPage>> = {
+    'new-trip': sheet('/', 'new-trip', 'New trip'),
+    route: sheet(base, 'route', 'Route'),
+    notes: sheet(base, 'notes', 'Notes'),
+    folders: sheet(`${base}/files`, 'folders', 'Drive folders'),
+    person: sheet(`${base}/organise?tab=people`, 'person', 'New person'),
+    trip: { path: `${base}/organise?tab=trip`, what: 'Trip details' },
+    import: { path: `${base}/organise?tab=ideas`, what: 'Idea import' },
+  };
+  return Object.hasOwn(pages, form) ? pages[form] : null;
+}
 
 /** The same data gives the same text, whatever order its keys come in. */
 export const stable = (value: unknown): string =>
@@ -63,12 +79,6 @@ export function writeDraft(key: string, draft: Draft, store = device()) {
     // Better nothing than the older text coming back later as if it were the newest.
     dropDraft(key, store);
   }
-}
-
-/** The sheet was closed, or the person does not want to be asked about it. The draft stays. */
-export function closeDraft(key: string, now: number, store = device()) {
-  const found = readDraft(key, now, store);
-  if (found?.open) writeDraft(key, { ...found, open: false }, store);
 }
 
 const keys = (store: Store | null) => {

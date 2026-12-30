@@ -1,17 +1,38 @@
 // How the forms use domain/drafts.ts: bring a draft back, keep it while typing, say that it
-// was picked up, and offer to carry on where the app went away under an open sheet.
+// was picked up, and point to the ones that are waiting.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { auth } from '../data/firebase.ts';
 import { ask } from '../data/ask.ts';
-import { closeDraft, draftKey, dropDraft, listDrafts, readDraft, stable, writeDraft } from '../domain/drafts.ts';
+import { useMyTrips } from '../data/trip.tsx';
+import { draftKey, draftPage, dropDraft, listDrafts, readDraft, stable, writeDraft } from '../domain/drafts.ts';
+import { Icon, Popover } from './bits.tsx';
+import { ago } from './NetStatus.tsx';
+
+/** The same spelling of the address that the app itself uses. */
+const account = () => (auth.currentUser?.email ?? '').toLowerCase();
+
+/* Which forms are on screen, so that only the others are pointed to. */
+const onScreen = new Set<string>();
+const listeners = new Set<() => void>();
+let version = 0;
+const changed = () => {
+  version++;
+  listeners.forEach((l) => l());
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 
 /**
  * The draft of one form. Read once, when the form opens; `original` is what it edits.
  * The form starts from `value` where there is one, and hands what is typed to `useKeepDraft`.
  */
 export function useDraft<T>(trip: string, form: string, original: unknown = null) {
-  const key = draftKey((auth.currentUser?.email ?? '').toLowerCase(), trip, form);
+  const key = draftKey(account(), trip, form);
   const [found, setFound] = useState(() => readDraft<T>(key, Date.now()));
   const [round, setRound] = useState(0);
   const now = stable(original);
@@ -30,9 +51,9 @@ export function useDraft<T>(trip: string, form: string, original: unknown = null
     base: () => base.current ?? now,
     /** Someone else has changed the original since the typing started. */
     changed: () => base.current !== null && base.current !== now,
-    keep: (value: T, sheet: boolean) => {
+    keep: (value: T) => {
       base.current ??= now;
-      writeDraft(key, { value, base: base.current, at: Date.now(), open: sheet });
+      writeDraft(key, { value, base: base.current, at: Date.now() });
     },
     /** After saving or discarding. */
     clear,
@@ -44,27 +65,32 @@ export function useDraft<T>(trip: string, form: string, original: unknown = null
 }
 type Kept<T> = ReturnType<typeof useDraft<T>>;
 
-/**
- * Keeps what is typed, as it is typed; `null` when there is nothing that differs from the original.
- * `sheet` is for forms that open over the app, which the next start can offer to open again.
- */
-export function useKeepDraft<T>(draft: Kept<T>, value: T | null, sheet = true) {
+/** Keeps what is typed, as it is typed; `null` when there is nothing that differs from the original. */
+export function useKeepDraft<T>(draft: Kept<T>, value: T | null) {
   const latest = useRef(draft);
   latest.current = draft;
   const text = value === null ? null : JSON.stringify(value);
   useEffect(() => {
     if (text === null) dropDraft(latest.current.key);
-    else latest.current.keep(JSON.parse(text) as T, sheet);
-  }, [text, sheet]);
-  useEffect(() => () => closeDraft(latest.current.key, Date.now()), []);
+    else latest.current.keep(JSON.parse(text) as T);
+  }, [text]);
+  useEffect(() => {
+    const { key } = latest.current;
+    onScreen.add(key);
+    changed();
+    return () => {
+      onScreen.delete(key);
+      changed();
+    };
+  }, []);
 }
 
 export function PickedUp<T>({ draft, onStartOver }: { draft: Kept<T>; onStartOver?: () => void }) {
   if (draft.value === undefined) return null;
-  const changed = draft.changed();
+  const stale = draft.changed();
   return (
-    <p className={changed ? 'notice' : 'small soft'} role="status">
-      {changed ? 'Picked up where you left off, but someone else has changed this since. ' : 'Picked up where you left off. '}
+    <p className={stale ? 'notice' : 'small soft'} role="status">
+      {stale ? 'Picked up where you left off, but someone else has changed this since. ' : 'Picked up where you left off. '}
       <button
         type="button"
         className="link small"
@@ -79,67 +105,65 @@ export function PickedUp<T>({ draft, onStartOver }: { draft: Kept<T>; onStartOve
   );
 }
 
-/* Carrying on: the question at start names the sheet, and the page that has it opens it. */
-let wanted: string | null = null;
-const listeners = new Set<() => void>();
-const want = (next: string | null) => {
-  wanted = next;
-  listeners.forEach((l) => l());
-};
-const useWanted = () =>
-  useSyncExternalStore(
-    (l) => (listeners.add(l), () => listeners.delete(l)),
-    () => wanted,
+/**
+ * Beside the connection chip: typing that was never saved and is not on screen. It stays until
+ * each one is carried on with or dismissed.
+ */
+export function DraftNotice({ className = 'right' }: { className?: string }) {
+  useSyncExternalStore(subscribe, () => version);
+  const waiting = listDrafts(account(), Date.now()).flatMap((d) => {
+    const page = onScreen.has(d.key) ? null : draftPage(d.trip, d.form);
+    return page ? [{ ...d, ...page }] : [];
+  });
+  if (!waiting.length) return null;
+  const label = `${waiting.length} unsaved draft${waiting.length === 1 ? '' : 's'}`;
+  return (
+    <Popover
+      className={`drafts ${className}`}
+      label={label}
+      button={
+        <>
+          <Icon name="pen" size={17} />
+          <span>Drafts</span>
+          <b>{waiting.length}</b>
+        </>
+      }
+    >
+      <DraftList waiting={waiting} />
+    </Popover>
   );
-
-/** The sheet of this trip that is to be opened again, if any. */
-export function useResumeWanted(trip: string) {
-  const next = useWanted();
-  return next?.startsWith(`${trip}/`) ? next.slice(trip.length + 1) : null;
 }
 
-/** Calls `open` when the person asked to carry on with this sheet. */
-export function useResume(trip: string, form: string, open: () => void) {
-  const asked = useResumeWanted(trip) === form;
-  useEffect(() => {
-    if (!asked) return;
-    want(null);
-    open();
-  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
-}
-
-const PAGES: Record<string, [page: string, doing: string]> = {
-  'new-trip': ['/', 'starting a new trip'],
-  route: ['', 'editing the route'],
-  notes: ['', 'writing the notes'],
-  folders: ['/files', 'editing the folders'],
-  person: ['/organise', 'adding a person'],
-  idea: ['/idea/new', 'adding an idea'],
-};
-
-/** At start: offers to carry on with the newest sheet the app went away under. */
-export function Resume({ email }: { email: string }) {
+function DraftList({ waiting }: { waiting: (ReturnType<typeof listDrafts>[number] & NonNullable<ReturnType<typeof draftPage>>)[] }) {
   const navigate = useNavigate();
-  const asked = useRef(false);
-  useEffect(() => {
-    if (asked.current) return;
-    asked.current = true;
-    const [latest, ...older] = listDrafts(email, Date.now()).filter((d) => d.open);
-    // Only the newest is offered; the others wait in their forms.
-    for (const d of older) closeDraft(d.key, Date.now());
-    if (!latest) return;
-    const [kind, ideaId] = latest.form.split('.');
-    const [page, doing] = ideaId ? [`/idea/${ideaId}/edit`, 'editing an idea'] : (PAGES[kind] ?? []);
-    if (page === undefined) return;
-    const path = latest.form === 'new-trip' ? page : `/t/${latest.trip}${page}`;
-    // An idea has an address of its own, so after a reload its sheet is already there.
-    if (location.pathname === path && kind === 'idea') return;
-    closeDraft(latest.key, Date.now());
-    void ask({ title: 'Continue where you left off?', text: `You were ${doing}.`, yes: 'Continue', no: 'Not now' }).then((yes) => {
-      if (!yes) return;
-      want(`${latest.trip}/${latest.form}`);
-      navigate(path);
-    });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return null;
+  const trips = useMyTrips(account());
+  const dismiss = async (key: string, what: string) => {
+    if (!(await ask({ title: 'Dismiss this draft?', text: `What you typed under “${what}” is deleted.`, yes: 'Dismiss', no: 'Keep it', danger: true }))) return;
+    dropDraft(key);
+    changed();
+  };
+  return (
+    <>
+      <p className="net-head">
+        <strong>Not saved yet</strong>
+      </p>
+      <ul className="draft-list">
+        {waiting.map((d) => (
+          <li key={d.key}>
+            <span>
+              <b>{d.what}</b>
+              <small>{[trips?.find((t) => t.trip.id === d.trip)?.trip.name, ago(d.at)].filter(Boolean).join(', ')}</small>
+            </span>
+            {/* Marked as opened from here, so that closing it comes back. */}
+            <button type="button" className="btn solid small" onClick={() => navigate(d.path, { state: { opened: d.sheet } })}>
+              Continue
+            </button>
+            <button type="button" className="link small danger" onClick={() => dismiss(d.key, d.what)}>
+              Dismiss
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }

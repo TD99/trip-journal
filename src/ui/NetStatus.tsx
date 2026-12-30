@@ -6,7 +6,7 @@ import { Icon, Popover, type IconName } from './bits.tsx';
 /** Saving is silent while it is quick; this is how long a change may wait before it is worth a word. */
 const SLOW = 2500;
 
-const ago = (at: number) => {
+export const ago = (at: number) => {
   const minutes = Math.floor((Date.now() - at) / 60_000);
   return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : new Date(at).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 };

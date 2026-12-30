@@ -6285,8 +6285,82 @@ input[type='date'] {
   }
 }
 
+/* Typing that was never saved: a quieter chip than the connection's, beside it (ui/drafts.tsx). */
+.drafts {
+  flex: none;
+  animation: net-in 0.3s var(--ease);
+}
+.drafts > .pop-button {
+  min-height: 34px;
+  gap: 0.4rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.drafts > .pop-button b {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 0.75rem;
+}
+.drafts .pop-panel {
+  width: 320px;
+  color: var(--ink);
+  text-shadow: none;
+}
+.draft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.draft-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
+}
+.draft-list li + li {
+  border-top: 1px solid var(--line);
+}
+.draft-list span {
+  flex-basis: 100%;
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.draft-list small {
+  color: var(--soft);
+}
+
 /* Narrow bars keep the icon and the count. */
 @media (max-width: 599px) {
+  .drafts > .pop-button {
+    padding: 0 0.5rem;
+  }
+  .drafts > .pop-button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .drafts .pop-panel {
+    width: auto;
+  }
   .net > .pop-button {
     padding: 0 0.5rem;
     min-width: 34px;
@@ -6491,7 +6565,8 @@ input[type='date'] {
   .top > .switcher {
     margin-right: auto;
   }
-  .top .net {
+  .top .net,
+  .top .drafts {
     order: 1;
   }
   .top .head-tools {
@@ -6612,6 +6687,19 @@ input[type='date'] {
   .side-foot .net > .pop-button {
     background: var(--paper);
     color: var(--ink);
+    font-size: 0.9rem;
+  }
+  .side-foot .drafts > .pop-button > svg {
+    margin: 0 8px;
+  }
+  .side-foot .drafts > .pop-button b {
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+  }
+  .side-foot .drafts > .pop-button {
+    border: 0;
+    background: var(--paper);
     font-size: 0.9rem;
   }
   .side-foot .net.done > .pop-button {

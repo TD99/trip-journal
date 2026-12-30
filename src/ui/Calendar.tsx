@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { saveAvailability } from '../data/actions.ts';
@@ -15,6 +15,7 @@ import { Morph } from './Morph.tsx';
 import { buzz } from './haptics.ts';
 import { useSwipeTabs } from './native.ts';
 import { NoteEditor, NoteTimeline } from './Notes.tsx';
+import { useSheet } from './useSheet.ts';
 
 const STATUS: Record<string, { label: string; mark: string }> = {
   yes: { label: 'Free', mark: '✓' },
@@ -310,7 +311,23 @@ function Group() {
   const { trip, members, availability, notes } = useTrip();
   const days = useCalendarDays();
   const stopOf = useStops();
-  const [open, setOpen] = useState<{ day: Day; from: HTMLElement } | null>(null);
+  const { sheet, show, hide } = useSheet();
+  // The open day is part of the address. Its window grows out of what was pressed, or after a reload, out of that day.
+  const asked = sheet?.startsWith('day.') ? sheet.slice(4) : null;
+  const day = asked && asked >= trip.windowStart && asked <= trip.windowEnd ? asked : null;
+  const pressed = useRef<HTMLElement | null>(null);
+  const [from, setFrom] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!day) return setFrom(null);
+    const tile = () => document.querySelector<HTMLElement>(`[data-day="${day}"], .cursor`) ?? document.querySelector<HTMLElement>('.page');
+    // Back and Forward can bring up another day than the one last pressed.
+    const last = pressed.current;
+    setFrom(last?.isConnected && (last.dataset.day ?? day) === day ? last : tile());
+  }, [day]);
+  const openDay = (d: Day, el: HTMLElement) => {
+    pressed.current = el;
+    show(`day.${d}`);
+  };
   const ids = members.map((m) => m.id);
   const counts = Object.fromEntries(dayCounts(ids, availability, days).map((c) => [c.day, c]));
   const calendarNotes = notes.filter((n) => noteDays(n).length > 0);
@@ -342,7 +359,7 @@ function Group() {
         </div>
       )}
       {by === 'people' ? (
-        <Gantt onDay={(day, from) => setOpen({ day, from })} />
+        <Gantt onDay={openDay} />
       ) : (
         <div className="swap">
           <div className="legend" aria-hidden="true">
@@ -380,7 +397,8 @@ function Group() {
                     key={d}
                     className={`day heat h${h} ${calendarNotes.some((n) => noteDays(n).includes(d)) ? 'has-note' : ''}`}
                     aria-haspopup="dialog"
-                    onClick={(e) => setOpen({ day: d, from: e.currentTarget })}
+                    data-day={d}
+                    onClick={(e) => openDay(d, e.currentTarget)}
                     aria-label={`${fmt(d)}${stop ? ` in ${stop.name}` : ''}: ${c.yes} free, ${c.maybe} flexible, ${c.no} can’t, ${c.unknown} unknown`}
                   >
                     <span className="num">{+d.slice(8)}</span>
@@ -392,7 +410,7 @@ function Group() {
           </div>
         </div>
       )}
-      {open && <DayPanel key={open.day} day={open.day} from={open.from} stop={stopOf(open.day)?.name} onClose={() => setOpen(null)} />}
+      {day && from && <DayPanel key={day} day={day} from={from} stop={stopOf(day)?.name} onClose={hide} />}
       <Notes notes={calendarNotes} title="Notes" />
     </>
   );

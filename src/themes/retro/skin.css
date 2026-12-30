@@ -474,12 +474,14 @@
   }
 
   .side-only > .pop > .pop-button,
-  .side-only > .net > .pop-button {
+  .side-only > .net > .pop-button,
+  .side-only > .drafts > .pop-button {
     color: #fff;
     font-weight: 400;
     text-shadow: 0 1px 2px #000;
   }
-  .side-foot .net > .pop-button {
+  .side-foot .net > .pop-button,
+  .side-foot .drafts > .pop-button {
     background: #ffffff1f;
     color: #fff;
   }

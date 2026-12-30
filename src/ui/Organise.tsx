@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon, Modal } from './bits.tsx';
@@ -9,14 +9,14 @@ import { useSwipeTabs } from './native.ts';
 import { History } from './History.tsx';
 import { notify, reportError } from '../data/sync.ts';
 import { ask } from '../data/ask.ts';
-import { PickedUp, useDraft, useKeepDraft, useResume, useResumeWanted } from './drafts.tsx';
+import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { useSheet } from './useSheet.ts';
 import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
 import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
 
 export function Organise() {
-  const { trip, isOrganizer } = useTrip();
-  const resume = useResumeWanted(trip.id);
+  const { isOrganizer } = useTrip();
   // Editors look after the ideas; people, roles and trip details are the organizers'.
   const tabs = isOrganizer
     ? [
@@ -26,12 +26,11 @@ export function Organise() {
         ['history', 'History'],
       ]
     : [['ideas', 'Ideas']];
-  const [chosen, setTab] = useState('trip');
+  // The section is part of the address, so a reload stays on it.
+  const [params, setParams] = useSearchParams();
+  const chosen = params.get('tab') ?? 'trip';
+  const setTab = (id: string) => setParams({ tab: id });
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0][0];
-  // The sheet to carry on with is on another tab.
-  useEffect(() => {
-    if (resume === 'person') setTab('people');
-  }, [resume]);
   const swipe = useSwipeTabs(
     tabs.map(([id]) => id),
     tab,
@@ -89,12 +88,11 @@ const Roles = () => (
 function People() {
   const { trip, roster } = useTrip();
   const access = useAccessList(trip.id, true);
-  const [adding, setAdding] = useState(false);
-  useResume(trip.id, 'person', () => setAdding(true));
+  const { sheet, show, hide } = useSheet();
   return (
     <>
-      <Fab label="Add person" onClick={() => setAdding(true)} />
-      {adding && <AddPerson onClose={() => setAdding(false)} />}
+      <Fab label="Add person" onClick={() => show('person')} />
+      {sheet === 'person' && <AddPerson onClose={hide} />}
       <section className="panel stack">
         <h2>People ({roster.length})</h2>
         <ul className="list">{access && roster.map((m) => <Person key={m.id} m={m} email={access.find((a) => a.memberId === m.id)?.email ?? ''} />)}</ul>
@@ -274,7 +272,7 @@ function Importer() {
   const { trip, me, ideas } = useTrip();
   const draft = useDraft<string>(trip.id, 'import');
   const [text, setText] = useState(draft.value ?? '');
-  useKeepDraft(draft, text.trim() ? text : null, false);
+  useKeepDraft(draft, text.trim() ? text : null);
   const [preview, setPreview] = useState<{ ok: IdeaContent[]; problems: string[] } | null>(null);
   const [done, setDone] = useState('');
   const run = () => {
@@ -407,7 +405,7 @@ function TripSettings() {
   const draft = useDraft<Record<string, string>>(trip.id, 'trip', stored);
   const [fields, setFields] = useState(() => draft.value ?? null);
   const typed = !!fields && Object.keys(stored).some((k) => (fields[k] ?? '') !== stored[k]);
-  useKeepDraft(draft, typed ? fields : null, false);
+  useKeepDraft(draft, typed ? fields : null);
   const shown = fields ?? stored;
   const remove = async () => {
     if (!(await ask({ title: `Delete “${trip.name}”?`, text: 'Organizers can restore it from Deleted in your trips.', yes: 'Delete trip', danger: true }))) return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeDraft, draftKey, dropAllDrafts, dropDraft, listDrafts, MAX_AGE, readDraft, stable, writeDraft, type Store } from './drafts.ts';
+import { draftKey, draftPage, dropAllDrafts, dropDraft, listDrafts, MAX_AGE, readDraft, stable, writeDraft, type Store } from './drafts.ts';
 
 function memory(): Store {
   const kept = new Map<string, string>();
@@ -15,7 +15,7 @@ function memory(): Store {
 }
 
 const key = draftKey('ann@example.com', 'trip1', 'route');
-const draft = { value: 'typed', base: stable('before'), at: 1000, open: true };
+const draft = { value: 'typed', base: stable('before'), at: 1000 };
 
 describe('drafts', () => {
   it('brings back what was typed, for that account, trip and form only', () => {
@@ -48,11 +48,14 @@ describe('drafts', () => {
     expect(store.length).toBe(1);
   });
 
-  it('keeps the draft of a closed sheet without asking about it again', () => {
-    const store = memory();
-    writeDraft(key, draft, store);
-    closeDraft(key, 2000, store);
-    expect(readDraft(key, 2000, store)).toEqual({ ...draft, open: false });
+  it('knows the address of every form', () => {
+    expect(draftPage('t1', 'route')).toMatchObject({ path: '/t/t1?sheet=route', sheet: 'route' });
+    expect(draftPage('t1', 'person')?.path).toBe('/t/t1/organise?tab=people&sheet=person');
+    expect(draftPage('-', 'new-trip')?.path).toBe('/?sheet=new-trip');
+    expect(draftPage('t1', 'idea')?.path).toBe('/t/t1/idea/new');
+    expect(draftPage('t1', 'idea.abc')?.path).toBe('/t/t1/idea/abc/edit');
+    expect(draftPage('t1', 'import')).toEqual({ path: '/t/t1/organise?tab=ideas', what: 'Idea import' });
+    expect(draftPage('t1', 'constructor')).toBeNull();
   });
 
   it('notices that the original changed, not that its keys moved', () => {

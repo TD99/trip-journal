@@ -10,7 +10,8 @@ import { Icon, Modal } from './bits.tsx';
 import { phone } from './native.ts';
 import { Fab } from './Fab.tsx';
 import { PageHead } from './PageHead.tsx';
-import { PickedUp, useDraft, useKeepDraft, useResume } from './drafts.tsx';
+import { PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
+import { useSheet } from './useSheet.ts';
 import { stable } from '../domain/drafts.ts';
 
 /**
@@ -21,8 +22,7 @@ export function Files() {
   const { trip, canEdit } = useTrip();
   const { online } = useSync();
   const [params, setParams] = useSearchParams();
-  const [editing, setEditing] = useState(false);
-  useResume(trip.id, 'folders', () => canEdit && setEditing(true));
+  const { sheet, show, hide } = useSheet();
   const folders = trip.folders ?? [];
   const open = folders.find((f) => f.id === params.get('folder')) ?? folders[0];
   const id = driveFolder(open?.link);
@@ -37,7 +37,7 @@ export function Files() {
             <Icon name="out" size={18} />
           </a>
         )}
-        {canEdit && <Fab label="Edit folders" icon="pen" onClick={() => setEditing(true)} />}
+        {canEdit && <Fab label="Edit folders" icon="pen" onClick={() => show('folders')} />}
       </PageHead>
       {!folders.length ? (
         <div className="panel empty">
@@ -81,7 +81,7 @@ export function Files() {
           )}
         </>
       )}
-      {editing && <FolderEditor onClose={() => setEditing(false)} />}
+      {sheet === 'folders' && canEdit && <FolderEditor onClose={hide} />}
     </div>
   );
 }

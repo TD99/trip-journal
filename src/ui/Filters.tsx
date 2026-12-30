@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Icon, Modal, type IconName } from './bits.tsx';
 import { PageHead } from './PageHead.tsx';
+import { useSheet } from './useSheet.ts';
 
 export interface Option {
   id: string;
@@ -60,13 +61,13 @@ export function FilterBar({
   results: number;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const { sheet, show, hide } = useSheet();
   return (
     <>
       <PageHead title={title}>{tools}</PageHead>
       <div className="tab-row">
         {tabs}
-        <button type="button" className="icon-btn filter-button" aria-haspopup="dialog" aria-label="Filter" title="Filter" onClick={() => setOpen(true)}>
+        <button type="button" className="icon-btn filter-button" aria-haspopup="dialog" aria-label="Filter" title="Filter" onClick={() => show('filter')}>
           <Icon name="filter" size={20} />
           {active.length > 0 && <span className="count">{active.length}</span>}
         </button>
@@ -81,13 +82,13 @@ export function FilterBar({
           ))}
         </div>
       )}
-      {open && (
+      {sheet === 'filter' && (
         <Modal
           label="Filter"
-          onClose={() => setOpen(false)}
+          onClose={hide}
           footer={
             <>
-              <button type="button" className="btn solid block" onClick={() => setOpen(false)}>
+              <button type="button" className="btn solid block" onClick={hide}>
                 Show {results} idea{results === 1 ? '' : 's'}
               </button>
               {active.length > 0 && (

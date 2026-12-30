@@ -28,7 +28,8 @@ import { checkForUpdate } from './update.ts';
 import { Asker } from './Asker.tsx';
 import { useExit } from './exit.ts';
 import { NewTrip } from './NewTrip.tsx';
-import { Resume, useResume } from './drafts.tsx';
+import { DraftNotice } from './drafts.tsx';
+import { useSheet } from './useSheet.ts';
 import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
 import { UpdateNotice } from './UpdateNotice.tsx';
@@ -90,7 +91,6 @@ export function App() {
       <WhatsNew />
       <UpdateNotice />
       <KeepOffline email={email} />
-      <Resume email={email} />
     </BrowserRouter>
   );
 }
@@ -220,9 +220,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
 function Trips({ email, user }: { email: string; user: User }) {
   const trips = useMyTrips(email);
   const canCreate = !!useIsAdmin(email);
-  const [creating, setCreating] = useState(false);
-  // Waits until it is known whether this account may start one.
-  useResume('-', canCreate ? 'new-trip' : '', () => setCreating(true));
+  const { sheet, show, hide } = useSheet();
   const name = user.displayName ?? email.split('@')[0];
   const [chosen, setChosen] = useState(lastTab);
   const scrolled = useScrolled(8);
@@ -250,6 +248,7 @@ function Trips({ email, user }: { email: string; user: User }) {
         <h1>Your trips</h1>
         <div className="head-end">
           <NetStatus />
+          <DraftNotice />
           <UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} />
         </div>
       </div>
@@ -300,7 +299,7 @@ function Trips({ email, user }: { email: string; user: User }) {
         )}
         {tab === 'upcoming' && (
           <>
-            <button className="btn" disabled={!canCreate} onClick={() => setCreating(true)}>
+            <button className="btn" disabled={!canCreate} onClick={() => show('new-trip')}>
               <Icon name="plus" />
               Start a new trip
             </button>
@@ -308,7 +307,7 @@ function Trips({ email, user }: { email: string; user: User }) {
           </>
         )}
       </div>
-      {creating && <NewTrip email={email} name={name} onClose={() => setCreating(false)} />}
+      {sheet === 'new-trip' && canCreate && <NewTrip email={email} name={name} onClose={hide} />}
     </main>
   );
 }
@@ -481,6 +480,7 @@ function Shell({ email, user }: { email: string; user: User }) {
         {screen === base ? <TripSwitcher email={email} /> : <div className="bar-slot" key={screen} ref={setSlot} />}
         <div className="head-end">
           <NetStatus />
+          <DraftNotice />
           {userMenu('right')}
         </div>
       </header>
@@ -540,6 +540,7 @@ function Shell({ email, user }: { email: string; user: User }) {
         )}
         <div className="side-only side-foot">
           <NetStatus className="up" />
+          <DraftNotice className="up" />
           {userMenu('up')}
         </div>
       </nav>
