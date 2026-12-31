@@ -14,6 +14,9 @@ describe('release notes', () => {
     expect(parseNotes(body('Icon: \nTitle: \nText: '))).toEqual([]);
     expect(parseNotes('no heading')).toEqual([]);
   });
+  it('leaves no comment behind, also one inside another or never closed', () => {
+    for (const inside of ['<!<!-- x -->-- Title: hidden -->', '<!--\nTitle: hidden\nText: hidden']) expect(parseNotes(body(inside)), inside).toEqual([]);
+  });
   it('asks a feature for a note, and not a fix', () => {
     expect(check('feat: a map', '').errors[0]).toContain('needs a note');
     expect(check('fix: a map', '').errors).toEqual([]);

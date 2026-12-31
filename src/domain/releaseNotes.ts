@@ -14,12 +14,20 @@ export interface Note {
   text: string;
 }
 
+/** Without comments, also one never closed. Again until none is left: taking one out can join the halves of another. */
+function uncommented(text: string) {
+  let out = text,
+    before;
+  do {
+    before = out;
+    out = out.replace(/<!--[\s\S]*?(-->|$)/g, '');
+  } while (out !== before);
+  return out;
+}
+
 /** The notes under the heading of a description. One begins again wherever a line repeats. */
 export function parseNotes(body: string): Note[] {
-  const lines = body
-    .replace(/\r/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .split('\n');
+  const lines = uncommented(body.replace(/\r/g, '')).split('\n');
   const start = lines.findIndex((l) => l.replace(/^#+\s*/, '').trim() === HEADING);
   if (start < 0) return [];
   const notes: Note[] = [];
