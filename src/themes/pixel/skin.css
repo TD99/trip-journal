@@ -270,10 +270,11 @@
   .todo ol > li.done:not(:last-child)::before {
     background: repeating-linear-gradient(var(--pine) 0 6px, transparent 6px 10px);
   }
+  /* Plain blocks that breathe: a striped pattern sliding across them flickered. */
   .sk {
-    background: repeating-linear-gradient(90deg, var(--skeleton) 0 12px, #fff8 12px 24px);
+    background: var(--skeleton);
     border-radius: 0 !important;
-    animation-timing-function: steps(8);
+    animation: pixel-breathe 0.9s ease-in-out infinite alternate;
   }
 
   .cover,
@@ -497,5 +498,11 @@
     .postcard {
       box-shadow: none;
     }
+  }
+}
+
+@keyframes pixel-breathe {
+  to {
+    opacity: 0.55;
   }
 }
