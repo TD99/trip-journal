@@ -39,27 +39,50 @@ Change [`infra/`](infra) through a pull request: the plan is posted on it, and m
 
 ## Backups
 
-The **Backup** workflow saves the whole database every night to one encrypted file and keeps it for five days, under the run's **Artifacts** as `database-backup`. It holds everything in Firestore, not files in Google Drive or the Google accounts. Changes made during the few seconds of the export can be half included.
+`scripts/backup.ts` saves every Firestore document to one compressed, encrypted file and writes it back. It does not include files in Google Drive or the Google accounts. Changes made during the export can be half included.
 
-A failed or missing backup opens an issue. GitHub switches schedules off after 60 days without activity in the repository; it mails first, and a press of **Enable workflow** turns it back on.
+The **Backup** and **Restore** workflows here are only for calling: neither the data nor a copy of it belongs in a public repository. To run them, set up a private repository of your own.
 
-### Once, to set up
+1. **Google, once.** Create two service accounts in the Firebase project: one with `roles/datastore.viewer` for backups, one with `roles/datastore.user` for restores. Create a workload identity pool and an OIDC provider for `https://token.actions.githubusercontent.com` whose condition admits only your private repository on its main branch, and let that repository use both accounts (`roles/iam.workloadIdentityUser`).
+2. **Secret.** Store a random passphrase of at least 20 characters in your password manager and as `BACKUP_PASSPHRASE` in the private repository. Without it no backup can be opened.
+3. **Variables** in the private repository: `PROJECT_ID`, `IDENTITY_PROVIDER` (the provider's full name), `BACKUP_ACCOUNT` and `RESTORE_ACCOUNT`.
+4. **A daily workflow** there, as `.github/workflows/backup.yml`:
 
-After the infrastructure change is applied, store a long random passphrase (at least 20 characters) in your password manager and in the `backup` environment. **Without it the backups cannot be opened.**
+```yaml
+name: Backup
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+jobs:
+  backup:
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      issues: write
+    uses: TD99/trip-journal/.github/workflows/backup.yml@main
+    with:
+      project: ${{ vars.PROJECT_ID }}
+      identity-provider: ${{ vars.IDENTITY_PROVIDER }}
+      service-account: ${{ vars.BACKUP_ACCOUNT }}
+    secrets:
+      passphrase: ${{ secrets.BACKUP_PASSPHRASE }}
+```
+
+A restore workflow calls `restore.yml` the same way from `workflow_dispatch`, with `run-id`, `trip` and `confirm` as its inputs and `RESTORE_ACCOUNT` as the account.
+
+Backups are kept for five days (`retention-days`). A failed or missing one opens an issue in the private repository.
+
+### Restoring by hand
+
+Download `database-backup` from a run, set `BACKUP_PASSPHRASE`, and:
 
 ```
-gh secret set BACKUP_PASSPHRASE --env backup
+node scripts/backup.ts check backup.tjb
+node scripts/backup.ts restore backup.tjb                                  # the local emulator
+node scripts/backup.ts restore backup.tjb --project <id> --trip <id> --yes # the real one
 ```
-
-Then run **Actions → Backup → Run workflow** once.
-
-### Restoring
-
-1. Download the artifact from a **Backup** run and unzip it to get `backup.tjb`.
-2. Set `BACKUP_PASSPHRASE` in your terminal, and check the file: `node scripts/backup.ts check backup.tjb`
-3. Try it locally first, with the emulators running: `node scripts/backup.ts restore backup.tjb`
-4. Sign in to Google (`gcloud auth application-default login`) and write it back, all of it or one trip:
-   `node scripts/backup.ts restore backup.tjb --project <id> --trip <trip id> --yes`
 
 Restoring overwrites the documents in the file. Those added since stay.
 
