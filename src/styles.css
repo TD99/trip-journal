@@ -545,6 +545,12 @@ textarea {
   line-height: 1.15;
   text-align: left;
   overflow-wrap: anywhere;
+  /* Two lines in the bar; the menu it opens and the cover have the whole name. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding-bottom: 0.1em;
 }
 .user .pop-button {
   font-weight: 700;
@@ -703,6 +709,13 @@ textarea {
 .cover h1 {
   font-size: calc(clamp(2.75rem, 13vw, 4.5rem) * var(--display-size));
   font-stretch: 90%;
+  /* A very long name stays on the cover; the trip switcher has it in full. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  padding-bottom: 0.1em;
 }
 .cover .credit {
   position: absolute;
@@ -1144,7 +1157,9 @@ a.stat:active {
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
   padding: 0 0 1px;
   border-bottom: 5px solid var(--stop, transparent);
 }
@@ -3113,8 +3128,12 @@ dialog.ghost .modal-box {
 /* Filter tiles are all one size. */
 .tile-group .options {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 50px;
+  /* Rows grow with their words: a theme's font, or larger text, needs more than one line's room. */
+  grid-auto-rows: minmax(50px, auto);
   gap: 0.4rem;
+}
+.tile-group .option strong {
+  overflow-wrap: anywhere;
 }
 .tile-group .option {
   min-height: 0;
@@ -3122,7 +3141,6 @@ dialog.ghost .modal-box {
   padding: 0.3rem 0.55rem;
   border-radius: var(--r-control);
   font-size: 0.875rem;
-  overflow: hidden;
 }
 .tile-group .option-icon {
   width: 26px;
@@ -3130,7 +3148,8 @@ dialog.ghost .modal-box {
 }
 @media (max-width: 520px) {
   .tile-group .options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two side by side, or one where larger text needs the width. */
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   }
 }
 
@@ -3933,13 +3952,14 @@ details > summary > svg {
 }
 .tag.source > span {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .tag.source {
   max-width: 12rem;
   white-space: nowrap;
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-decoration: none;
   cursor: pointer;
 }
@@ -4458,8 +4478,9 @@ body:has(> .brushes) .app .update {
     flex: none;
     gap: 2.25rem;
   }
+  /* The photo gives way before the facts under it are squeezed. */
   .discover.fill .swipe .art {
-    min-height: 45%;
+    min-height: 20%;
   }
 }
 
@@ -5152,7 +5173,8 @@ body:has(> .fab) .app:not(:has(.discover.fill)) .page {
 .art .credit {
   display: block;
   white-space: nowrap;
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
   overflow-wrap: normal;
 }
@@ -5195,7 +5217,7 @@ body:has(> .fab) .app:not(:has(.discover.fill)) .page {
   margin: 0;
   font-size: 1.4rem;
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .bar-slot .head-tools {
@@ -5644,7 +5666,7 @@ input[type='date'] {
 .mock-bar span {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
