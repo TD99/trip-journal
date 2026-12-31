@@ -31,9 +31,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
+      # A release of a public repository is for everyone to download.
+      - if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::Call this from a private repository only."
+          exit 1
       # An empty ref would quietly check out the caller instead.
       - env:
           SHA: ${{ job.workflow_sha }}
@@ -60,12 +65,22 @@ jobs:
         run: |
           node scripts/backup.ts export backup.tjb --project "$PROJECT"
           node scripts/backup.ts check backup.tjb
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: database-backup
-          path: backup.tjb
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: error
+      # A release of the calling repository rather than an artifact: artifacts share a small storage
+      # quota with everything else of the account, release files do not count against it.
+      - name: Keep it, and delete the old ones
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DAYS: ${{ inputs.retention-days }}
+        run: |
+          tag="backup-$(date -u +%Y-%m-%d-%H%M%S)"
+          gh release create "$tag" backup.tjb --title "$tag" --notes "Encrypted database backup, deleted after $DAYS days."
+          # Only after the new one is safe, and only releases this workflow made.
+          cutoff=$(date -u -d "$DAYS days ago" +%s)
+          gh release list --limit 100 --json tagName,publishedAt --jq '.[] | select(.tagName | startswith("backup-")) | "\(.tagName) \(.publishedAt)"' |
+            while read -r old published; do
+              if [ "$(date -u -d "$published" +%s)" -lt "$cutoff" ]; then gh release delete "$old" --yes --cleanup-tag; fi
+            done
 
   # Says so in an issue of the caller when a backup failed, or when the one before it never came.
   watch:
