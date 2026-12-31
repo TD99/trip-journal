@@ -8,6 +8,7 @@ import { App } from './ui/App.tsx';
 import { Petals } from './ui/Petals.tsx';
 import { ScrollRail } from './theming/ScrollRail.tsx';
 import { listenForTaps } from './ui/haptics.ts';
+import { followChosen } from './ui/thumb.ts';
 import { watchKeyboard } from './ui/keyboard.ts';
 import { setUpNative } from './ui/native.ts';
 import { Backdrop } from './theming/Backdrop.tsx';
@@ -19,6 +20,7 @@ registerSW({ immediate: true, onNeedReload: () => {} });
 navigator.storage?.persist?.().catch(() => {});
 listenForTaps();
 watchKeyboard();
+followChosen();
 setUpNative();
 await startTheme();
 createRoot(document.getElementById('root')!).render(

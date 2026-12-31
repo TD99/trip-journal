@@ -51,7 +51,7 @@ describe('the stylesheet and the tokens', () => {
   it('asks for nothing no theme answers', () => {
     // Set by the stylesheet or by a component for one element, not by a theme.
     const local = new Set([...css.matchAll(/(?:^|[\s{;])--([\w-]+):/g)].map((m) => m[1]));
-    const fromCode = ['p', 'tile', 'on-tile', 'names', 'stop', 'on-stop', 'point', 'full', 'from', 'a'];
+    const fromCode = ['p', 'tile', 'on-tile', 'names', 'stop', 'on-stop', 'point', 'full', 'from', 'a', 'thumb-x', 'thumb-y', 'thumb-w', 'thumb-h'];
     expect([...used(css)].filter((v) => !TOKENS.includes(v as Token) && !local.has(v) && !fromCode.includes(v))).toEqual([]);
   });
 });

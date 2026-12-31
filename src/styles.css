@@ -3647,46 +3647,43 @@ button.log-head:active {
 }
 
 /* The highlight slides to the chosen view or tab. */
-@supports (anchor-scope: --a) {
-  .segment,
-  .tabs {
-    anchor-scope: --chosen;
-    isolation: isolate;
-  }
-  .segment {
-    position: relative;
-  }
-  .segment > button[aria-pressed='true'],
-  .tab.active {
-    anchor-name: --chosen;
-    background: transparent;
-    box-shadow: none;
-  }
-  .segment:has(> [aria-pressed='true'])::before,
-  .tabs:has(> .active)::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    position-anchor: --chosen;
-    pointer-events: none;
-    left: anchor(left);
-    top: anchor(top);
-    width: anchor-size(width);
-    height: anchor-size(height);
-    transition:
-      left var(--move) var(--ease),
-      top var(--move) var(--ease),
-      width var(--move) var(--ease);
-  }
-  .segment::before {
-    border-radius: calc(10px * var(--round));
-    background: var(--card);
-    box-shadow: var(--lift-thumb);
-  }
-  .tabs::before {
-    border-radius: var(--r-control);
-    background: var(--paper);
-  }
+/* The highlight behind the chosen tab, moved to where ui/thumb.ts finds it, so it slides in every browser. */
+.segment,
+.tabs {
+  isolation: isolate;
+}
+.segment {
+  position: relative;
+}
+.segment:where([data-thumb]) > button[aria-pressed='true'],
+.tab.active:where([data-thumb] > *) {
+  background: transparent;
+  box-shadow: none;
+}
+.segment[data-thumb]::before,
+.tabs[data-thumb]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 0;
+  top: 0;
+  width: var(--thumb-w);
+  height: var(--thumb-h);
+  translate: var(--thumb-x) var(--thumb-y);
+  transition:
+    translate var(--move) var(--ease),
+    width var(--move) var(--ease),
+    height var(--move) var(--ease);
+}
+.segment::before {
+  border-radius: calc(10px * var(--round));
+  background: var(--card);
+  box-shadow: var(--lift-thumb);
+}
+.tabs::before {
+  border-radius: var(--r-control);
+  background: var(--paper);
 }
 
 /* Sections that open and close do it smoothly. */
@@ -3795,28 +3792,9 @@ details > summary > svg {
 }
 
 /* The highlight also slides to the overflow button when its view is the chosen one. */
-@supports (anchor-scope: --a) {
-  .segment > .pop:has(.more.on) {
-    anchor-name: --chosen;
-  }
-  .segment .more.on {
-    background: transparent;
-    color: var(--ink);
-  }
-  .segment:has(.more.on)::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    position-anchor: --chosen;
-    pointer-events: none;
-    left: anchor(left);
-    top: anchor(top);
-    width: anchor-size(width);
-    height: anchor-size(height);
-    transition:
-      left var(--move) var(--ease),
-      width var(--move) var(--ease);
-  }
+.segment[data-thumb] .more.on {
+  background: transparent;
+  color: var(--ink);
 }
 
 /* A step that waits for the first answer. */
