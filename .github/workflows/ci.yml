@@ -29,6 +29,26 @@ jobs:
             exit 1
           fi
 
+  note:
+    name: Release note
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: node
+      # Title and description are someone else's text: read from the environment, never pasted into a script.
+      - run: node scripts/release-notes.ts check
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
   format:
     name: Format
     runs-on: ubuntu-latest

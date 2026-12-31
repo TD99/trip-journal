@@ -2,7 +2,7 @@
 
 locals {
   # The checks of ci.yml, by job name.
-  required_checks = ["Commit message", "Types, tests and build", "Database rules", "Format", "Dependency review", "Infrastructure plan"]
+  required_checks = ["Commit message", "Release note", "Types, tests and build", "Database rules", "Format", "Dependency review", "Infrastructure plan"]
 }
 
 # `main` changes only through a pull request that passed its checks. No approval is asked for,

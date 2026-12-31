@@ -1,6 +1,7 @@
-// What the "What’s new" sheet says after an update, newest first. Written for the people using the app,
-// not copied from the changelog. Every x.y.0 release needs an entry, which the tests insist on;
-// a fix release may have one. An entry stays hidden until its version is the one running.
+// What the "What’s new" sheet says, newest first. releases.json is written by the release workflow
+// from the notes in the pull requests (CONTRIBUTING.md, "Releasing"); nobody edits it for a release.
+// An entry stays hidden until its version is the one running.
+import releases from './releases.json' with { type: 'json' };
 import type { IconName } from './ui/bits.tsx';
 
 export interface Release {
@@ -8,24 +9,4 @@ export interface Release {
   items: { icon: IconName; title: string; text: string }[];
 }
 
-export const RELEASES: Release[] = [
-  {
-    version: '1.3.0',
-    items: [
-      { icon: 'pin', title: 'Only where you’ll be', text: 'Ideas in places you won’t visit are no longer put in front of you, and your votes there are not counted. Your calendar decides.' },
-      {
-        icon: 'calendar',
-        title: 'More room to arrive and leave',
-        text: 'Organizers can set how many days before and after the trip the calendar shows, under Organize. Flights can be picked within them.',
-      },
-    ],
-  },
-  {
-    version: '1.2.0',
-    items: [{ icon: 'sun', title: 'Choose a theme', text: 'Automatic, Light, Dark, Retro or Pixel art. Open the menu under your picture and tap Theme. Each device keeps its own.' }],
-  },
-  {
-    version: '1.1.0',
-    items: [{ icon: 'star', title: 'See what’s new', text: 'After a bigger update, this sheet shows you what changed.' }],
-  },
-];
+export const RELEASES = releases as Release[];
