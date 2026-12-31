@@ -6,6 +6,8 @@ import { useAccount } from '../data/account.tsx';
 import { AdminLog } from './AdminLog.tsx';
 import { AdminPeople } from './AdminPeople.tsx';
 import { AdminRequests } from './AdminRequests.tsx';
+import { AdminSettings } from './AdminSettings.tsx';
+import { Banners } from './Banners.tsx';
 import { AdminTrips } from './AdminTrips.tsx';
 import { Icon, type IconName } from './bits.tsx';
 import { DraftNotice } from './drafts.tsx';
@@ -19,6 +21,7 @@ const SECTIONS: { path: string; label: string; icon: IconName; Page: () => React
   { path: 'requests', label: 'Requests', icon: 'ticket', Page: AdminRequests },
   { path: 'trips', label: 'Trips', icon: 'pin', Page: AdminTrips },
   { path: 'log', label: 'Log', icon: 'history', Page: AdminLog },
+  { path: 'settings', label: 'Settings', icon: 'gear', Page: AdminSettings },
 ];
 
 export function Admin({ userMenu }: { userMenu: (className: string) => ReactNode }) {
@@ -56,6 +59,7 @@ export function Admin({ userMenu }: { userMenu: (className: string) => ReactNode
       </header>
       <BarSlot.Provider value={slot}>
         <main className={`page ${shown.current.from}`} key={at} data-title="Admin center">
+          <Banners />
           <Page />
         </main>
       </BarSlot.Provider>

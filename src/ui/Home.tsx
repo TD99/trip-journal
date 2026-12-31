@@ -18,6 +18,8 @@ import { routeDates, Stops } from './Stops.tsx';
 import { useTripMorph } from './tripMorph.ts';
 import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
 import { useSheet } from './useSheet.ts';
+import { useSettings } from '../data/settings.ts';
+import { refusePaused } from '../data/commit.ts';
 import { stable } from '../domain/drafts.ts';
 
 const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer yet' };
@@ -25,10 +27,11 @@ const RSVP_LABEL: Record<Rsvp, string> = { coming: 'Coming', maybe: 'Maybe', no:
 /** Pressing your current answer again takes it back. */
 function RsvpControl() {
   const { trip, me } = useTrip();
+  const paused = useSettings().app.maintenance;
   return (
     <div className="segment" role="group" aria-label="Are you coming?">
       {(['coming', 'maybe', 'no'] as const).map((r) => (
-        <button key={r} aria-pressed={me.rsvp === r} onClick={() => setRsvp(trip.id, me, me.rsvp === r ? 'none' : r)}>
+        <button key={r} aria-pressed={me.rsvp === r} disabled={paused} onClick={() => setRsvp(trip.id, me, me.rsvp === r ? 'none' : r)}>
           {r === 'no' ? 'No' : r === 'coming' ? 'Yes' : RSVP_LABEL[r]}
         </button>
       ))}
@@ -169,6 +172,7 @@ function PlanningEditor({ onClose }: { onClose: () => void }) {
   };
   const submit = async () => {
     if (!typed) return close();
+    if (refusePaused()) return;
     if (planningNotes !== before && !(await ask({ title: 'Replace their notes?', text: 'Someone else changed the notes while you were editing.', yes: 'Replace with mine' }))) return;
     savePlanningNotes(trip.id, text.trim(), planningNotes);
     close();
@@ -269,6 +273,7 @@ function RouteEditor({ onClose }: { onClose: () => void }) {
   };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (refusePaused()) return;
     const next = routeDates(stops);
     if (typeof next === 'string') return reportError(next);
     const { route, windowStart, windowEnd } = next;

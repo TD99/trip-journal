@@ -4,6 +4,9 @@
 /** Left for the next start: the saved copy could not be removed yet. */
 export const FORGET_SAVED = 'forget-saved-data';
 
+/** Says how the app is to behave, not who used it: the settings last seen and when "Later" was said. */
+export const KEPT = ['app-settings', 'update-later'];
+
 /** Caches that hold the app itself, not anybody's data: the installed files, the theme fonts and the update choice. */
 export const keepsCache = (name: string) => name.includes('precache') || name === 'theme-fonts' || name === 'update-asks';
 
@@ -37,7 +40,7 @@ export async function wipeDevice(within: (step: Promise<unknown>, ms: number) =>
   );
   for (const store of [() => localStorage, () => sessionStorage]) {
     try {
-      clearStore(store(), [FORGET_SAVED]);
+      clearStore(store(), [FORGET_SAVED, ...KEPT]);
     } catch {
       // Blocked storage holds nothing.
     }

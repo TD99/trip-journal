@@ -36,6 +36,8 @@ import { Asker } from './Asker.tsx';
 import { useExit } from './exit.ts';
 import { NewTrip } from './NewTrip.tsx';
 import { DraftNotice } from './drafts.tsx';
+import { Banners } from './Banners.tsx';
+import { useSettings } from '../data/settings.ts';
 import { useSheet } from './useSheet.ts';
 import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
@@ -194,7 +196,7 @@ function Version() {
     setBusy(true);
     const found = await checkForUpdate();
     setBusy(false);
-    if (found === 'new') notify('Downloading the update');
+    if (found === 'new') notify('A newer version is ready');
     else if (found === 'latest') notify('You have the latest version');
     else reportError('Couldn’t check for updates. Check your connection.');
   };
@@ -257,6 +259,7 @@ function Trips({ email, user }: { email: string; user: User }) {
   const trips = useMyTrips(email);
   const account = useAccount();
   const canCreate = !!account?.canCreate;
+  const { maintenance, createTrips } = useSettings().app;
   const { sheet, show, hide } = useSheet();
   const name = user.displayName ?? email.split('@')[0];
   const [chosen, setChosen] = useState(lastTab);
@@ -296,6 +299,7 @@ function Trips({ email, user }: { email: string; user: User }) {
           <UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} />
         </div>
       </div>
+      <Banners />
       <div className="segment" role="group" aria-label="Which trips">
         {tabs.map(([id, label]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => choose(id)}>
@@ -345,11 +349,11 @@ function Trips({ email, user }: { email: string; user: User }) {
         )}
         {tab === 'upcoming' && (
           <>
-            <button className="btn" disabled={!canCreate} onClick={() => show('new-trip')}>
+            <button className="btn" disabled={!canCreate || maintenance} onClick={() => show('new-trip')}>
               <Icon name="plus" />
               Start a new trip
             </button>
-            {!canCreate && <p className="small soft center">Only admins and collaborators can start a trip.</p>}
+            {!canCreate && <p className="small soft center">Only admins{createTrips === 'collaborators' && ' and collaborators'} can start a trip.</p>}
           </>
         )}
       </div>
@@ -445,9 +449,10 @@ function Shell({ email, user }: { email: string; user: User }) {
   useDirectory();
   const name = user.displayName ?? me.name;
   const photo = user.photoURL ?? undefined;
+  const paused = useSettings().app.maintenance;
   useEffect(() => {
-    if (!me.joined || (photo && me.photo !== photo)) saveProfile(trip.id, me, name, photo ?? '');
-  }, [trip.id, me.joined, me.photo, photo]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!paused && (!me.joined || (photo && me.photo !== photo))) saveProfile(trip.id, me, name, photo ?? '');
+  }, [trip.id, me.joined, me.photo, photo, paused]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     document.title = trip.name;
     document.documentElement.style.setProperty('--accent', trip.cover.accent);
@@ -534,6 +539,7 @@ function Shell({ email, user }: { email: string; user: User }) {
       </header>
       <BarSlot.Provider value={slot}>
         <main className={`page ${shown.current.from}`} key={screen} data-title={trip.name}>
+          <Banners />
           <Routes location={dialog ? page.current : location}>
             <Route index element={<Home />} />
             <Route path="calendar" element={<Calendar />} />

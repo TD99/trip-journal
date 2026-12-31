@@ -21,9 +21,10 @@ const KINDS = [
   { id: 'all', label: 'Everything' },
   { id: 'app', label: 'Access' },
   { id: 'trip', label: 'Trips' },
+  { id: 'setting', label: 'Settings' },
 ];
 
-const inTrip = (action: string) => ['join', 'leave', 'trip-role', 'trip-remove'].includes(action);
+const kindOf = (action: string) => (action === 'setting' ? 'setting' : ['join', 'leave', 'trip-role', 'trip-remove'].includes(action) ? 'trip' : 'app');
 
 const DID: Record<string, { icon: IconName; said: (who: string, detail: string) => string }> = {
   invite: { icon: 'plus', said: (who, d) => `invited ${who} as ${roleName(d).toLowerCase()}` },
@@ -36,6 +37,7 @@ const DID: Record<string, { icon: IconName; said: (who: string, detail: string) 
   leave: { icon: 'pin', said: (_, trip) => `left ${trip || 'a trip'}` },
   'trip-role': { icon: 'pin', said: (_, trip) => `changed their own role in ${trip || 'a trip'}` },
   'trip-remove': { icon: 'pin', said: (who, trip) => `removed ${who} from ${trip || 'a trip'}` },
+  setting: { icon: 'gear', said: (_, what) => what },
 };
 
 const STEP = 100;
@@ -46,7 +48,7 @@ export function AdminLog() {
   const fresh = useList<Omit<Entry, 'id'>>(() => query(collection(db, 'accessLog'), orderBy('at', 'desc'), limit(count)), [count]);
   const seen = useSeen();
   const name = (email: string) => seen?.find((s) => s.id === email)?.name || email;
-  const entries = (fresh ?? []).filter((e) => kind === 'all' || inTrip(e.action) === (kind === 'trip'));
+  const entries = (fresh ?? []).filter((e) => kind === 'all' || kindOf(e.action) === kind);
   const now = Date.now();
   const days = [...new Set(entries.map((e) => dayName(millis(e.at), now)))];
   return (
@@ -86,7 +88,7 @@ export function AdminLog() {
           </section>
         ))
       ) : (
-        <Empty title="Nothing yet">Changes to who may do what show here. Nobody can edit or delete them.</Empty>
+        <Empty title="Nothing yet">Changes to who may do what, and to the settings, show here. Nobody can edit or delete them.</Empty>
       )}
       {fresh && fresh.length >= count && (
         <button type="button" className="btn quiet" onClick={() => setCount(count + STEP)}>

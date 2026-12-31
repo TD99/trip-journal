@@ -140,7 +140,18 @@ export function DraftNotice({ className = 'right' }: { className?: string }) {
   );
 }
 
-const DRAFT_ICON: Record<string, IconName> = { 'new-trip': 'plus', invite: 'people', route: 'pin', notes: 'pen', folders: 'folder', person: 'people', idea: 'cards', trip: 'gear', import: 'share' };
+const DRAFT_ICON: Record<string, IconName> = {
+  'new-trip': 'plus',
+  invite: 'people',
+  announcement: 'info',
+  route: 'pin',
+  notes: 'pen',
+  folders: 'folder',
+  person: 'people',
+  idea: 'cards',
+  trip: 'gear',
+  import: 'share',
+};
 
 function DraftList({ waiting }: { waiting: (ReturnType<typeof listDrafts>[number] & NonNullable<ReturnType<typeof draftPage>>)[] }) {
   const navigate = useNavigate();

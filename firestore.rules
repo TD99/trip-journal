@@ -20,15 +20,22 @@ service cloud.firestore {
     function permanentAdmins() { return []; }
     function isPermanent(address) { return address in permanentAdmins(); }
     function banned(address) { return !isPermanent(address) && exists(/databases/$(db)/documents/bans/$(address)); }
+    function setting(part, name, otherwise) {
+      return exists(/databases/$(db)/documents/settings/$(part))
+        ? get(/databases/$(db)/documents/settings/$(part)).data.get(name, otherwise) : otherwise;
+    }
     // Signed in and not blocked. Everything below starts here, so blocking ends all access at once.
     function signedIn() { return verified() && !banned(email()); }
     function isAdmin() { return signedIn() && (isPermanent(email()) || exists(/databases/$(db)/documents/admins/$(email()))); }
-    // Admins and collaborators start trips.
-    function canCreate() {
-      return isAdmin()
-        || (signedIn() && exists(/databases/$(db)/documents/people/$(email()))
-          && get(/databases/$(db)/documents/people/$(email())).data.role == 'collaborator');
+    // No maintenance. Every rule that writes starts with this, apart from those of the settings,
+    // which have to stay writable to end one. src/domain/rules.test.ts holds the rules to it.
+    function open() { return setting('app', 'maintenance', false) != true; }
+    function isCollaborator() {
+      return signedIn() && exists(/databases/$(db)/documents/people/$(email()))
+        && get(/databases/$(db)/documents/people/$(email())).data.role == 'collaborator';
     }
+    // Admins start trips, and collaborators unless the settings keep that to admins.
+    function canCreate() { return isAdmin() || (setting('app', 'createTrips', 'collaborators') == 'collaborators' && isCollaborator()); }
 
     // Who changed whose access. A change to a person is only accepted together with a new entry about
     // that person, which the head document points at. Entries can never be changed or removed.
@@ -74,6 +81,12 @@ service cloud.firestore {
         && getAfter(noticePath(t)).data.kind == kind && getAfter(noticePath(t)).data.memberId == memberId;
     }
 
+    // The same for either way out of a trip, asked once.
+    function announcedGone(t, memberId) {
+      return isAdmin() && logged(t)
+        && getAfter(noticePath(t)).data.kind in ['left', 'removed'] && getAfter(noticePath(t)).data.memberId == memberId;
+    }
+
     function dayOrNull(v) { return v == null || (v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')); }
     function text(v, max) { return v is string && v.size() <= max; }
     function link(v) { return v is string && (v == '' || v.matches('https://.*')); }
@@ -84,13 +97,13 @@ service cloud.firestore {
       allow get: if verified() && address == email();
       allow list: if isAdmin();
       // A permanent admin notes themselves down, so that the others can see who they are.
-      allow create, update: if isAdmin()
+      allow create, update: if open() && (isAdmin()
         && ((address == email() && isPermanent(address) && request.resource.data.keys().hasOnly(['permanent'])
               && request.resource.data.permanent == true)
           || (request.resource.data.keys().hasOnly(['by']) && request.resource.data.by == email()
-              && !isPermanent(address) && address == address.lower() && appLogged(address)));
+              && !isPermanent(address) && address == address.lower() && appLogged(address))));
       // Nobody removes their own admin role, so there is always at least one admin.
-      allow delete: if isAdmin() && address != email() && !isPermanent(address) && appLogged(address);
+      allow delete: if open() && isAdmin() && address != email() && !isPermanent(address) && appLogged(address);
     }
 
     // Read by no one but its subject: whether this account is a permanent admin.
@@ -101,21 +114,21 @@ service cloud.firestore {
     match /people/{address} {
       allow get: if verified() && address == email();
       // Collaborators are marked for one another, so they may ask who the others are.
-      allow list: if isAdmin() || (canCreate() && resource.data.role == 'collaborator');
-      allow create, update: if isAdmin() && address == address.lower()
+      allow list: if isAdmin() || (isCollaborator() && resource.data.role == 'collaborator');
+      allow create, update: if open() && isAdmin() && address == address.lower()
         && request.resource.data.keys().hasOnly(['role', 'by', 'at'])
         && request.resource.data.role in ['collaborator', 'user']
         && appLogged(address);
-      allow delete: if isAdmin() && address != email() && !isPermanent(address) && appLogged(address);
+      allow delete: if open() && isAdmin() && address != email() && !isPermanent(address) && appLogged(address);
     }
 
     match /bans/{address} {
       // Someone blocked can still see that they are.
       allow get: if verified() && address == email();
       allow list: if isAdmin();
-      allow create: if isAdmin() && address != email() && !isPermanent(address) && address == address.lower()
+      allow create: if open() && isAdmin() && address != email() && !isPermanent(address) && address == address.lower()
         && request.resource.data.keys().hasOnly(['by', 'at']) && appLogged(address);
-      allow delete: if isAdmin() && appLogged(address);
+      allow delete: if open() && isAdmin() && appLogged(address);
     }
 
     // Someone who is not invited asks to be let in.
@@ -123,38 +136,62 @@ service cloud.firestore {
       allow get: if verified() && address == email();
       allow list: if isAdmin();
       // Asking again after being declined would be a change, which is the admins' alone.
-      allow create: if signedIn() && address == email()
+      allow create: if open() && signedIn() && address == email() && setting('public', 'requests', true) == true
         && request.resource.data.keys().hasOnly(['name', 'at', 'declined'])
         && text(request.resource.data.name, 80) && request.resource.data.at == request.time
         && request.resource.data.declined == false;
-      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['declined'])
+      allow update: if open() && isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['declined'])
         && request.resource.data.declined == true && appLogged(address);
-      allow delete: if isAdmin();
+      allow delete: if open() && isAdmin();
     }
 
     // When someone last opened the app.
     match /seen/{address} {
       allow read: if isAdmin() || (verified() && address == email());
-      allow create, update: if signedIn() && address == email()
+      allow create, update: if open() && signedIn() && address == email()
         && request.resource.data.keys().hasOnly(['name', 'at'])
         && text(request.resource.data.name, 80) && request.resource.data.at == request.time;
-      allow delete: if isAdmin();
+      allow delete: if open() && isAdmin();
     }
 
     match /accessLog/{id} {
       allow read: if isAdmin();
-      allow create: if isAdmin()
+      allow create: if isAdmin() && (request.resource.data.action == 'setting' || open())
         && request.resource.data.keys().hasOnly(['action', 'target', 'detail', 'by', 'at'])
-        && request.resource.data.action in ['invite', 'role', 'ban', 'unban', 'remove', 'decline', 'join', 'leave', 'trip-role', 'trip-remove']
+        && request.resource.data.action in ['invite', 'role', 'ban', 'unban', 'remove', 'decline', 'join', 'leave', 'trip-role', 'trip-remove', 'setting']
         && text(request.resource.data.target, 320) && text(request.resource.data.detail, 200)
         && request.resource.data.by == email() && request.resource.data.at == request.time;
     }
 
     match /appHead/{doc} {
       allow read: if isAdmin();
+      // Only points at a new log entry, whose own rule decides whether it may be written.
       allow create, update: if isAdmin() && doc == 'log' && request.resource.data.keys().hasOnly(['id'])
         && !exists(/databases/$(db)/documents/accessLog/$(request.resource.data.id))
         && existsAfter(/databases/$(db)/documents/accessLog/$(request.resource.data.id));
+    }
+
+    /* Settings of the whole app */
+
+    function validSettings(part, d) {
+      return part == 'public'
+        ? d.keys().hasOnly(['updates', 'minVersion', 'requests'])
+          && d.get('updates', 'launch') in ['launch', 'ask']
+          && d.get('minVersion', '').matches('([0-9]+[.][0-9]+[.][0-9]+)?')
+          && d.get('requests', true) is bool
+        : part == 'app' && d.keys().hasOnly(['announcement', 'maintenance', 'createTrips'])
+          && d.get('maintenance', false) is bool
+          && d.get('createTrips', 'collaborators') in ['admins', 'collaborators']
+          && (d.get('announcement', null) == null
+            || (d.announcement.keys().hasOnly(['text', 'until']) && d.announcement.text is string
+              && d.announcement.text.size() > 0 && d.announcement.text.size() <= 200
+              && d.announcement.until.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')));
+    }
+    match /settings/{part} {
+      // The public part is read before signing in; the rest by whoever is signed in and not blocked.
+      allow get: if part == 'public' || signedIn();
+      // By admins, also during maintenance, and always with a line in the log. Never deleted.
+      allow create, update: if isAdmin() && validSettings(part, request.resource.data) && appLogged(part);
     }
 
     // What admins see of a trip they are not on: no more than a name, who runs it and how busy it is.
@@ -166,11 +203,11 @@ service cloud.firestore {
       }
       allow read: if isAdmin() || onList(t);
       // An empty entry keeps a trip listed when the last person on it is taken out of the app.
-      allow create: if (isAdmin() && request.resource.data.size() == 0)
-        || (manages(t) && validEntry(request.resource.data));
+      allow create: if open() && ((isAdmin() && request.resource.data.size() == 0)
+        || (manages(t) && validEntry(request.resource.data)));
       // Everyone on the trip may note that something happened in it.
-      allow update: if validEntry(request.resource.data) && (manages(t)
-        || (onList(t) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeAt'])));
+      allow update: if open() && (validEntry(request.resource.data) && (manages(t)
+        || (onList(t) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeAt']))));
     }
 
     // Lets a signed-in user find their own trips. Admins see all guest lists, not the trips behind them.
@@ -195,13 +232,13 @@ service cloud.firestore {
           && dayOrNull(d.confirmedStart) && dayOrNull(d.confirmedEnd);
       }
       allow get: if onList(t);
-      allow create: if canCreate() && request.resource.data.createdBy == request.auth.uid && validTrip(request.resource.data);
+      allow create: if open() && canCreate() && request.resource.data.createdBy == request.auth.uid && validTrip(request.resource.data);
       // Organizers change anything. Editors can change the route, the dates it sets, and the folders.
-      allow update: if (manages(t) || (canEdit(t)
+      allow update: if open() && ((manages(t) || (canEdit(t)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['route', 'windowStart', 'windowEnd', 'folders'])))
         && validTrip(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
-        && logged(t);
+        && logged(t));
 
       match /history/{h} {
         // What a kind of entry may claim follows who may make that change.
@@ -211,29 +248,29 @@ service cloud.firestore {
             || (d.kind in ['trip', 'person'] && manages(t));
         }
         allow read: if onList(t);
-        allow create: if request.resource.data.keys().hasOnly(['kind', 'action', 'target', 'label', 'before', 'after', 'by', 'at'])
+        allow create: if open() && (request.resource.data.keys().hasOnly(['kind', 'action', 'target', 'label', 'before', 'after', 'by', 'at'])
           && request.resource.data.by == myId(t) && request.resource.data.at == request.time
           && request.resource.data.action in ['add', 'edit', 'remove', 'restore']
           && text(request.resource.data.target, 200) && text(request.resource.data.label, 200)
           && ((onList(t) && mayClaim(request.resource.data))
             || (request.resource.data.kind == 'trip' && founding(t))
             || (request.resource.data.kind == 'person' && isAdmin() && existsAfter(noticePath(t))))
-          && headId(t) == h;
+          && headId(t) == h);
       }
 
       match /audit/{doc} {
         allow read: if onList(t);
-        allow create, update: if signedIn() && doc == 'head' && request.resource.data.keys().hasOnly(['id'])
+        allow create, update: if open() && (signedIn() && doc == 'head' && request.resource.data.keys().hasOnly(['id'])
           && (onList(t) || founding(t)
             || (isAdmin() && existsAfter(/databases/$(db)/documents/trips/$(t)/notices/$(request.resource.data.id))))
           && !exists(/databases/$(db)/documents/trips/$(t)/history/$(request.resource.data.id))
-          && existsAfter(/databases/$(db)/documents/trips/$(t)/history/$(request.resource.data.id));
+          && existsAfter(/databases/$(db)/documents/trips/$(t)/history/$(request.resource.data.id)));
       }
 
       // Messages to those who manage the trip about what an admin did. Each dismisses them for themselves.
       match /notices/{h} {
         allow read: if manages(t);
-        allow create: if isAdmin()
+        allow create: if open() && isAdmin()
           && request.resource.data.keys().hasOnly(['kind', 'memberId', 'name', 'role', 'actor', 'by', 'at', 'seen'])
           && request.resource.data.kind in ['joined', 'role', 'left', 'removed']
           && request.resource.data.memberId is string && text(request.resource.data.name, 60)
@@ -243,7 +280,7 @@ service cloud.firestore {
           && !exists(/databases/$(db)/documents/trips/$(t)/history/$(h))
           && existsAfter(/databases/$(db)/documents/trips/$(t)/history/$(h))
           && getAfter(/databases/$(db)/documents/accessLog/$(h)).data.by == email();
-        allow update: if manages(t)
+        allow update: if open() && manages(t)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen'])
           && request.resource.data.seen == resource.data.seen.concat([mine(t).memberId]);
       }
@@ -257,21 +294,21 @@ service cloud.firestore {
         }
         allow get: if signedIn() && (address == email() || manages(t));
         allow list: if manages(t);
-        allow create: if validAccess(request.resource.data) && (
+        allow create: if open() && (validAccess(request.resource.data) && (
           (address != email() && manages(t) && !banned(address) && logged(t))
           || (address == email() && request.resource.data.role == 'organizer' && founding(t))
           // An admin adds themselves: as helper, and never unnoticed.
           || (address == email() && request.resource.data.role == 'helper'
-            && announced(t, 'joined', request.resource.data.memberId)));
+            && announced(t, 'joined', request.resource.data.memberId))));
         // Nobody demotes or removes themselves, so a trip always keeps someone who manages it.
         // Admins may, and are announced; they can also come back.
-        allow update: if validAccess(request.resource.data) && (
+        allow update: if open() && (validAccess(request.resource.data) && (
           (address != email() && manages(t) && logged(t))
           || (address == email() && onList(t) && request.resource.data.memberId == mine(t).memberId
-            && announced(t, 'role', request.resource.data.memberId)));
-        allow delete: if (address != email() && manages(t) && logged(t))
+            && announced(t, 'role', request.resource.data.memberId))));
+        allow delete: if open() && ((address != email() && manages(t) && logged(t))
           || (address == email() && announced(t, 'left', resource.data.memberId))
-          || (address != email() && announced(t, 'removed', resource.data.memberId));
+          || (address != email() && announced(t, 'removed', resource.data.memberId)));
       }
 
       match /members/{m} {
@@ -294,29 +331,28 @@ service cloud.firestore {
         // Admins see their own earlier record before joining, to bring it back.
         allow get: if onList(t) || (isAdmin() && m == idFor(email()));
         allow list: if onList(t);
-        allow create: if validMember(request.resource.data) && request.resource.data.joined == false && (
+        allow create: if open() && (validMember(request.resource.data) && request.resource.data.joined == false && (
           (manages(t) && !('admin' in request.resource.data) && logged(t))
           || (request.resource.data.role == 'organizer' && m == idFor(email()) && founding(t))
-          || (request.resource.data.role == 'helper' && request.resource.data.get('admin', false) == true && joiningAs()));
-        allow update: if validMember(request.resource.data) && (
-          (isMe(t, m) && changed().hasOnly(['name', 'rsvp', 'joined', 'photo'])
+          || (request.resource.data.role == 'helper' && request.resource.data.get('admin', false) == true && joiningAs())));
+        allow update: if open() && (validMember(request.resource.data) && (
+          (changed().hasOnly(['name', 'rsvp', 'joined', 'photo']) && isMe(t, m)
             && (!changed().hasAny(['rsvp']) || travels(t)))
           || (organizerChange() && logged(t))
           // An admin adding themselves again. The guest list entry is what has to be announced.
           || (changed().hasOnly(['removed', 'role', 'admin']) && request.resource.data.role == 'helper'
             && request.resource.data.removed == false && resource.data.removed == true && joiningAs())
           // An admin changing their own role, which follows the announced guest list entry.
-          || (isMe(t, m) && isAdmin() && changed().hasOnly(['role'])
+          || (changed().hasOnly(['role']) && isAdmin() && isMe(t, m)
             && request.resource.data.role == getAfter(accessPath(t)).data.role)
           // An admin leaving, or taking someone out of the app.
-          || (changed().hasOnly(['removed']) && request.resource.data.removed == true
-            && (announced(t, 'left', m) || announced(t, 'removed', m)))
-        );
+          || (changed().hasOnly(['removed']) && request.resource.data.removed == true && announcedGone(t, m))
+        ));
       }
 
       match /availability/{m} {
         allow read: if onList(t);
-        allow create, update: if isMe(t, m) && travels(t)
+        allow create, update: if open() && isMe(t, m) && travels(t)
           && request.resource.data.keys().hasOnly(['days', 'arriveFrom', 'arriveTo', 'leaveFrom', 'leaveTo', 'origin'])
           && request.resource.data.get('days', {}).size() <= 400
           && request.resource.data.get('days', {}).values().toSet().hasOnly(['yes', 'maybe', 'no'])
@@ -335,15 +371,15 @@ service cloud.firestore {
             && text(request.resource.data.target, 200) && text(request.resource.data.text, 2000);
         }
         allow read: if onList(t);
-        allow create: if validNote();
-        allow update: if validNote() && isMe(t, resource.data.memberId);
-        allow delete: if isMe(t, resource.data.memberId);
+        allow create: if open() && validNote();
+        allow update: if open() && validNote() && isMe(t, resource.data.memberId);
+        allow delete: if open() && isMe(t, resource.data.memberId);
       }
 
       // Shared planning notes: everyone reads them, editors write them.
       match /planning/{doc} {
         allow read: if onList(t);
-        allow create, update: if canEdit(t) && doc == 'notes' && request.resource.data.keys().hasOnly(['text'])
+        allow create, update: if open() && canEdit(t) && doc == 'notes' && request.resource.data.keys().hasOnly(['text'])
           && request.resource.data.text is string && request.resource.data.text.size() <= 4000 && logged(t);
       }
 
@@ -363,22 +399,22 @@ service cloud.firestore {
       // Editors add, edit, remove and restore ideas and record decisions.
       match /ideas/{i} {
         allow read: if onList(t);
-        allow create: if canEdit(t) && validIdea(request.resource.data)
+        allow create: if open() && canEdit(t) && validIdea(request.resource.data)
           && request.resource.data.version == 1 && request.resource.data.status == 'published'
           && request.resource.data.createdBy == myId(t) && logged(t);
-        allow update: if canEdit(t) && validIdea(request.resource.data)
+        allow update: if open() && canEdit(t) && validIdea(request.resource.data)
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.version >= resource.data.version
           && request.resource.data.version <= resource.data.version + 1 && logged(t);
         match /versions/{v} {
           allow read: if onList(t);
-          allow create: if canEdit(t) && request.resource.data.updatedBy == myId(t);
+          allow create: if open() && canEdit(t) && request.resource.data.updatedBy == myId(t);
         }
       }
 
       match /decisions/{i} {
         allow read: if onList(t);
-        allow write: if canEdit(t) && get(/databases/$(db)/documents/trips/$(t)).data.get('decisionsOpen', false) && logged(t);
+        allow write: if open() && canEdit(t) && get(/databases/$(db)/documents/trips/$(t)).data.get('decisionsOpen', false) && logged(t);
       }
 
       // One document per member, one entry per idea, one idea changed per write.
@@ -393,12 +429,12 @@ service cloud.firestore {
         }
         function envelope(d) { return d.keys().hasOnly(['votes', 'last']) && d.last is string && d.votes is map; }
         allow read: if onList(t);
-        allow create: if isMe(t, m) && travels(t) && envelope(request.resource.data)
+        allow create: if open() && isMe(t, m) && travels(t) && envelope(request.resource.data)
           && request.resource.data.votes.keys().hasOnly([request.resource.data.last])
           && validVote(request.resource.data);
-        allow update: if isMe(t, m) && travels(t) && envelope(request.resource.data)
+        allow update: if open() && (isMe(t, m) && travels(t) && envelope(request.resource.data)
           && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.resource.data.last])
-          && (!(request.resource.data.last in request.resource.data.votes) || validVote(request.resource.data));
+          && (!(request.resource.data.last in request.resource.data.votes) || validVote(request.resource.data)));
       }
     }
   }

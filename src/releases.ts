@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
         title: 'Admin center',
         text: 'Admins now manage who may use the app, under Admin center on Your trips. They no longer see trips they are not on: add yourself under Trips there.',
       },
+      { icon: 'update', title: 'Updates on your say', text: 'Admins can set new versions to wait until you agree. You then see what is new, with Update and Later.' },
+      { icon: 'info', title: 'Word from your admins', text: 'They can put a short message at the top of the app, and pause changes while they work on it.' },
     ],
   },
   {

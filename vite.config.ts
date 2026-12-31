@@ -1,9 +1,11 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
+import { copyFileSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
 import { bootScript } from './src/theming/boot.ts';
 import pkg from './package.json' with { type: 'json' };
+import { RELEASES } from './src/releases.ts';
 
 // The release number, the day of the build and the commit it was built from.
 const commit = () => {
@@ -16,8 +18,13 @@ const commit = () => {
 const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Zurich' });
 const version = `${pkg.version} (${[day, commit()].filter(Boolean).join(', ')})`;
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // Every build's service worker has a name of its own. A browser only looks for changes to the script
+  // it registered, so it stays on its version until the page registers a newer one (src/ui/update.ts).
+  const build = command === 'build' ? Date.now().toString(36) : 'dev';
+  const worker = `sw-${build}.js`;
+  let out = 'dist';
   // Where the app is served, so that a page there can ask whether it is installed. The local one only for a local build.
   const sites = [
     env.VITE_CUSTOM_DOMAIN && `https://${env.VITE_CUSTOM_DOMAIN}`,
@@ -26,12 +33,13 @@ export default defineConfig(({ mode }) => {
   ].filter(Boolean);
 
   return {
-    define: { __APP_VERSION__: JSON.stringify(version) },
+    define: { __APP_VERSION__: JSON.stringify(version), __BUILD__: JSON.stringify(build) },
     plugins: [
       react(),
       // Before the app has loaded, the page already has the colours of the theme this device uses.
       { name: 'theme-boot', transformIndexHtml: (html) => html.replace(/<!-- theme:.*?-->/, () => `<script>${bootScript()}</script>`) },
       VitePWA({
+        filename: worker,
         registerType: 'prompt',
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
@@ -85,6 +93,17 @@ export default defineConfig(({ mode }) => {
           ],
         },
       }),
+      {
+        name: 'version-file',
+        apply: 'build',
+        configResolved: (config) => void (out = config.build.outDir),
+        // What a running copy compares itself with. Not precached: it is only worth reading from the site.
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, build, worker, releases: RELEASES }) });
+        },
+        // Copies from before each build had its own name still look for this one.
+        closeBundle: { order: 'post', sequential: true, handler: () => copyFileSync(`${out}/${worker}`, `${out}/sw.js`) },
+      },
     ],
     server: { port: 5173 },
   };

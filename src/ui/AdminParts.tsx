@@ -48,4 +48,16 @@ export function RolePick<T extends string>({ legend, options, value, disabled, o
   );
 }
 
-const ROLE_ICON: Record<string, IconName> = { admin: 'gear', collaborator: 'plus', user: 'people', organizer: 'gear', helper: 'help', editor: 'pen', viewer: 'info' };
+const ROLE_ICON: Record<string, IconName> = {
+  launch: 'bolt',
+  ask: 'help',
+  admins: 'shield',
+  collaborators: 'people',
+  admin: 'gear',
+  collaborator: 'plus',
+  user: 'people',
+  organizer: 'gear',
+  helper: 'help',
+  editor: 'pen',
+  viewer: 'info',
+};

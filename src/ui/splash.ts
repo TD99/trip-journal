@@ -1,16 +1,16 @@
-// The launch screen of a phone or tablet. It stays until the app knows who this is, and,
-// where a newer version is waiting, until that one has taken over and reloaded the page.
-import { applyUpdate, takeOver } from './update.ts';
+// The launch screen of a phone or tablet. It stays until the app knows who this is, and, where a
+// newer version is to be taken at launch, until that one has taken over and reloaded the page.
+import { freshSettings } from '../data/settings.ts';
+import { nextStep, type Latest } from '../domain/updates.ts';
+import { ASK, fetchLatest, installed, quietUntil, register, running, takeOver } from './update.ts';
 
-/** Long enough to ask the server; a slow network never holds the app back. */
-const ASK = 3500;
 /** An update that has not taken over by now is left to finish in the background. */
 const INSTALL = 20_000;
 
 /** How far the files of the newer version have arrived, 0 to 1, as far as the page can see. */
-async function arriving(): Promise<() => Promise<number>> {
+async function arriving(worker: string): Promise<() => Promise<number>> {
   // The new worker's own list of files; what is not stored yet is what it has to fetch.
-  const script = await (await fetch('/sw.js', { cache: 'no-store' })).text();
+  const script = await (await fetch(`/${worker}`, { cache: 'no-store' })).text();
   const wanted = [...script.matchAll(/url:"([^"]+)",revision:(null|"[^"]*")/g)].map(
     ([, url, revision]) => new URL(revision === 'null' ? url : `${url}?__WB_REVISION__=${revision.slice(1, -1)}`, location.origin + '/').href,
   );
@@ -27,7 +27,7 @@ async function arriving(): Promise<() => Promise<number>> {
 const PACE = 70;
 
 /** Fills the ring from nothing while the update installs, then reloads into it. Returns only if that will not happen. */
-async function install(splash: HTMLElement, { registration, old }: Update) {
+async function install(splash: HTMLElement, { registration, old, worker }: Update) {
   let shown = 0,
     target = 0;
   const draw = () => {
@@ -37,7 +37,7 @@ async function install(splash: HTMLElement, { registration, old }: Update) {
   draw();
   // The ring arrives empty before it starts to fill.
   await wait(350);
-  const part = await arriving().catch(() => null);
+  const part = await arriving(worker).catch(() => null);
   const began = Date.now();
   let last = began;
   while (Date.now() < began + INSTALL) {
@@ -71,54 +71,82 @@ async function install(splash: HTMLElement, { registration, old }: Update) {
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-/** A newer version on its way: where it is registered, and the worker it replaces. */
+/** A newer version on its way: where it is registered, the worker it replaces and the name of its own. */
 interface Update {
   registration: ServiceWorkerRegistration;
   old: ServiceWorker;
+  worker: string;
 }
 
-/** The update waiting to be taken, if there is one. A first visit has nothing to update. */
-async function newer(): Promise<Update | null> {
-  if (!navigator.onLine || !navigator.serviceWorker?.controller) return null;
-  const old = navigator.serviceWorker.controller;
-  const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration) return null;
-  await Promise.race([registration.update(), wait(ASK)]);
-  const pending = registration.installing || registration.waiting || (registration.active && registration.active !== old);
-  return pending ? { registration, old } : null;
+/** Whether this device shows the launch screen: phones and tablets do, computers do not. */
+const shown = (splash: HTMLElement) => getComputedStyle(splash).display !== 'none';
+
+async function start(latest: Latest): Promise<Update> {
+  const old = navigator.serviceWorker.controller!;
+  return { registration: await register(latest), old, worker: latest.worker };
+}
+
+/** Takes the newer worker as soon as it has everything, and reloads into it. Rejects if it never gets there. */
+function takeQuietly({ registration }: Update) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  return new Promise<never>((_, failed) => {
+    const coming = registration.installing;
+    coming?.addEventListener('statechange', () => {
+      if (coming.state === 'installed') takeOver(coming);
+      if (coming.state === 'redundant') failed(new Error('The update did not install.'));
+    });
+    if (registration.waiting) takeOver(registration.waiting);
+    // Nothing on the way: it is in charge already, and only the page is behind.
+    else if (!coming) location.reload();
+    setTimeout(() => failed(new Error('The update is taking too long.')), INSTALL);
+  });
 }
 
 const blank = document.getElementById('splash')?.cloneNode(true) as HTMLElement | undefined;
 
-/** Takes a waiting version on request: with the launch screen and its ring where there is one. */
-export async function updateNow(worker: ServiceWorker) {
-  const registration = await navigator.serviceWorker.getRegistration();
-  const old = navigator.serviceWorker.controller;
+/** Takes a newer version on request: with the launch screen and its ring where there is one. */
+export async function updateNow(latest: Latest) {
+  const update = await start(latest);
   const splash = blank?.cloneNode(true) as HTMLElement | undefined;
-  if (splash && registration && old) {
+  if (splash) {
     document.body.append(splash);
-    if (getComputedStyle(splash).display !== 'none') {
+    if (shown(splash)) {
       splash.classList.add('updating');
       splash.setAttribute('aria-label', 'Updating Trip Journal');
-      await install(splash, { registration, old });
+      await install(splash, update);
     }
     splash.remove();
   }
-  applyUpdate(worker);
+  await takeQuietly(update);
+}
+
+/** The version to take while starting, if the settings say to. */
+async function atLaunch(): Promise<Latest | null> {
+  const splash = document.getElementById('splash');
+  if (!splash || !navigator.onLine || !installed()) return null;
+  const launchScreen = shown(splash);
+  const [settings, latest] = await Promise.all([freshSettings(ASK), fetchLatest()]);
+  const step = nextStep({ settings, running, latest, quietUntil: quietUntil(), now: Date.now(), launching: true, launchScreen });
+  return step === 'install' ? latest : null;
 }
 
 // Asked at once, so it costs no time on top of signing in.
-const found = document.getElementById('splash') ? newer().catch(() => null) : Promise.resolve(null);
+const found = atLaunch().catch(() => null);
 
 export async function dismissSplash() {
   const splash = document.getElementById('splash');
   if (!splash) return;
-  // A computer shows no splash and waits for nothing.
-  const update = getComputedStyle(splash).display === 'none' ? null : await found;
-  if (update) {
-    splash.classList.add('updating');
-    splash.setAttribute('aria-label', 'Updating Trip Journal');
-    await install(splash, update);
+  const latest = await found;
+  if (latest) {
+    const update = await start(latest).catch(() => null);
+    if (update && shown(splash)) {
+      splash.classList.add('updating');
+      splash.setAttribute('aria-label', 'Updating Trip Journal');
+      await install(splash, update);
+    } else if (update) {
+      // A computer gets here only with a version too old to go on with.
+      void takeQuietly(update).catch(() => {});
+    }
   }
   splash.classList.add('out');
   setTimeout(() => splash.remove(), 400);

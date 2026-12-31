@@ -32,7 +32,7 @@ const Ctx = createContext<Marks>({});
 export function MarksProvider({ children }: { children: ReactNode }) {
   const account = useAccount();
   const admins = useMarked('Admin', account?.admin ? () => collection(db, 'admins') : null);
-  const collaborators = useMarked('Collaborator', account?.canCreate ? () => query(collection(db, 'people'), where('role', '==', 'collaborator')) : null);
+  const collaborators = useMarked('Collaborator', account?.admin || account?.collaborator ? () => query(collection(db, 'people'), where('role', '==', 'collaborator')) : null);
   // An admin who was a collaborator before is an admin.
   return <Ctx.Provider value={{ ...collaborators, ...admins }}>{children}</Ctx.Provider>;
 }

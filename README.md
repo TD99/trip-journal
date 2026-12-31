@@ -234,6 +234,21 @@ Automatic (light or dark, like the device; the default), Light, Dark, Retro and 
 - **Emails stay private.** They live in an organizer-only allowlist; travellers see names and pictures. A person can be listed without an email and given one later.
 - **History is kept.** Every saved idea keeps a version entry.
 
+## App-wide settings
+
+Admins change these under **Admin center > Settings**. They apply without a release and are logged.
+
+| Setting        | Default                  | What it does                                                                                                    |
+| :------------- | :----------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| Updates        | On launch                | **On launch** installs a new version while the app starts. **Ask first** shows what is new and waits for a yes. |
+| Oldest version | Any                      | Older copies update on launch, whatever the setting above says.                                                 |
+| Announcement   | None                     | A short message at the top of the app, until a chosen day.                                                      |
+| Maintenance    | Off                      | The app can be read but not changed. The database rules refuse every write except these settings and their log. |
+| Requests       | On                       | Whether someone who is not invited can ask to join.                                                             |
+| Starting trips | Admins and collaborators | Or admins only.                                                                                                 |
+
+**How updates are held back.** A browser switches to a new service worker by itself once the app is closed. So each build's worker has a name of its own (`sw-<build>.js`), and the browser finds no change to the one it has. The page reads `/version.json`, and registers the new worker only when the settings or the person say so. `sw.js` is still written for copies from before this.
+
 ## Trip data
 
 Load it into a project once, from your own machine, with `GOOGLE_APPLICATION_CREDENTIALS` pointing at a key kept outside this folder:

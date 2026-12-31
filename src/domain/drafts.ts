@@ -40,6 +40,7 @@ export function draftPage(trip: string, form: string): { path: string; what: str
   const pages: Record<string, ReturnType<typeof draftPage>> = {
     'new-trip': sheet('/', 'new-trip', 'New trip'),
     invite: sheet('/admin', 'invite', 'Invitations'),
+    announcement: { path: '/admin/settings', what: 'Announcement' },
     route: sheet(base, 'route', 'Route'),
     notes: sheet(base, 'notes', 'Notes'),
     folders: sheet(`${base}/files`, 'folders', 'Drive folders'),
