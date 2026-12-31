@@ -1796,21 +1796,6 @@ a.stat:active {
   font-size: 0.85rem;
 }
 
-/* Undo names the card, which gives way before the other two do. */
-.minor .undo {
-  min-width: 0;
-}
-.minor .undo > svg {
-  flex: none;
-}
-.minor .undo > span {
-  min-width: 0;
-  max-width: 14rem;
-  overflow-x: clip;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Idea tiles and result cards */
 .tiles {
   list-style: none;
@@ -5358,6 +5343,10 @@ input[type='date'] {
   /* A card being swiped rides over everything above it, the bar included. */
   .discover.fill .deck {
     z-index: 16;
+  }
+  /* A menu open in the bar beats the deck and the answer buttons under it. */
+  .top:has(.pop-panel) {
+    z-index: 20;
   }
 }
 @media (min-width: 672px) and (max-width: 899px) {

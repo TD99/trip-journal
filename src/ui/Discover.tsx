@@ -164,7 +164,6 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
 
   const open = openCards(cards, seed, ballot);
   const past = undoable(history, cards, ballot);
-  const lastTitle = past.length ? cards[past.at(-1)!.id].title : '';
   const skipped = deckOrder(cards, seed).filter((id) => ballot?.[id]?.c === 'skip' && ballot[id].v >= cards[id].version);
   const matches = (id: string) => passes(cards[id], filter);
   const filtered = filter.categories.length + filter.regions.length > 0;
@@ -369,9 +368,9 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
 
       {item && <AnswerBar onPick={vote} />}
       <div className="minor">
-        <button className="undo" disabled={!past.length} onClick={undo} title={lastTitle ? `Undo: ${lastTitle}` : undefined}>
+        <button disabled={!past.length} onClick={undo}>
           <Icon name="undo" size={20} />
-          <span>{lastTitle ? `Undo: ${lastTitle}` : 'Undo'}</span>
+          Undo
         </button>
         {item && (
           <button aria-expanded={noting} onClick={() => setNoting(!noting)}>
