@@ -13,6 +13,7 @@ import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx'
 import { useSheet } from './useSheet.ts';
 import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
+import { linkProblem, tidyLink } from '../domain/links.ts';
 import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
 
 export function Organise() {
@@ -435,8 +436,8 @@ function TripSettings() {
         onChange={(e) => setFields(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>)}
         onSubmit={async (e) => {
           const f = formData(e);
-          if (f.creditUrl && !f.creditUrl.startsWith('https://')) return reportError('The photo source link must start with https://.');
-          if (f.image && !f.image.startsWith('https://')) return reportError('The cover link must start with https://.');
+          const wrong = linkProblem(f.image, 'cover link') ?? linkProblem(f.creditUrl, 'photo source link');
+          if (wrong) return reportError(wrong);
           if (draft.changed() && !(await ask({ title: 'Replace their changes?', text: 'Someone else changed the trip details since you started.', yes: 'Replace with mine' }))) return;
           draft.clear();
           setFields(null);
@@ -448,7 +449,7 @@ function TripSettings() {
               .split(',')
               .map((c) => c.trim())
               .filter(Boolean),
-            cover: { image: f.image, credit: f.credit, creditUrl: f.creditUrl, accent: f.accent },
+            cover: { image: tidyLink(f.image), credit: f.credit, creditUrl: tidyLink(f.creditUrl), accent: f.accent },
           });
         }}
       >
@@ -470,7 +471,7 @@ function TripSettings() {
         {dates}
         <label className="field">
           Cover photo link
-          <input type="url" name="image" defaultValue={shown.image} />
+          <input type="text" inputMode="url" name="image" defaultValue={shown.image} />
         </label>
         <div className="grid2">
           <label className="field">
@@ -479,7 +480,7 @@ function TripSettings() {
           </label>
           <label className="field">
             Photo source page
-            <input type="url" name="creditUrl" defaultValue={shown.creditUrl} />
+            <input type="text" inputMode="url" name="creditUrl" defaultValue={shown.creditUrl} />
           </label>
           <label className="field">
             Cover colour
