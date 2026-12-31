@@ -37,57 +37,6 @@ To roll back, run the **Deploy** workflow with an earlier tag. Hosting and rules
 
 Change [`infra/`](infra) through a pull request: the plan is posted on it, and merging applies it.
 
-## Backups
-
-`scripts/backup.ts` saves every Firestore document to one compressed, encrypted file and writes it back. It does not include files in Google Drive or the Google accounts. Changes made during the export can be half included.
-
-The **Backup** and **Restore** workflows here are only for calling: neither the data nor a copy of it belongs in a public repository. To run them, set up a private repository of your own.
-
-1. **Google, once.** Create two service accounts in the Firebase project: one with `roles/datastore.viewer` for backups, one with `roles/datastore.user` for restores. Create a workload identity pool and an OIDC provider for `https://token.actions.githubusercontent.com` whose condition admits only your private repository on its main branch, and let that repository use both accounts (`roles/iam.workloadIdentityUser`).
-2. **Secret.** Store a random passphrase of at least 20 characters in your password manager and as `BACKUP_PASSPHRASE` in the private repository. Without it no backup can be opened.
-3. **Variables** in the private repository: `PROJECT_ID`, `IDENTITY_PROVIDER` (the provider's full name), `BACKUP_ACCOUNT` and `RESTORE_ACCOUNT`.
-4. **A daily workflow** there, as `.github/workflows/backup.yml`:
-
-```yaml
-name: Backup
-on:
-  schedule:
-    - cron: '17 2 * * *'
-  workflow_dispatch:
-jobs:
-  backup:
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
-      issues: write
-    uses: TD99/trip-journal/.github/workflows/backup.yml@<commit sha> # main
-    with:
-      project: ${{ vars.PROJECT_ID }}
-      identity-provider: ${{ vars.IDENTITY_PROVIDER }}
-      service-account: ${{ vars.BACKUP_ACCOUNT }}
-    secrets:
-      passphrase: ${{ secrets.BACKUP_PASSPHRASE }}
-```
-
-A restore workflow calls `restore.yml` the same way from `workflow_dispatch`, with `run-id`, `trip` and `confirm` as its inputs and `RESTORE_ACCOUNT` as the account.
-
-Pin the call to a commit, so that only code you have looked at runs next to your data; the scripts come from that same commit. Let Dependabot (`package-ecosystem: github-actions`) propose newer ones.
-
-Backups are kept for five days (`retention-days`). A failed or missing one opens an issue in the private repository.
-
-### Restoring by hand
-
-Download `database-backup` from a run, set `BACKUP_PASSPHRASE`, and:
-
-```
-node scripts/backup.ts check backup.tjb
-node scripts/backup.ts restore backup.tjb                                  # the local emulator
-node scripts/backup.ts restore backup.tjb --project <id> --trip <id> --yes # the real one
-```
-
-Restoring overwrites the documents in the file. Those added since stay.
-
 ## Dependencies
 
 Dependabot proposes updates every Monday, grouped. Updates to what the app ships are `fix(deps):` and are released; updates to tooling are `build(deps-dev):` or `ci(deps):` and are not.

@@ -1,7 +1,7 @@
 name: Backup
 
 # Never runs here: this repository is public, and neither the database nor a copy of it belongs in it.
-# A private repository calls it on a schedule of its own (CONTRIBUTING.md, Backups). The export, the
+# A private repository calls it on a schedule of its own (wiki, Backups). The export, the
 # file and the sign-ins are then all the caller's.
 on:
   workflow_call:
