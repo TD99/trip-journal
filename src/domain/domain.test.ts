@@ -2,7 +2,7 @@ import { diff } from './history.ts';
 import { describe, expect, it } from 'vitest';
 import { answeredShare, blockPresence, memberFit, statusOn } from './availability.ts';
 import { range, today, travelWindow } from './dates.ts';
-import { deckOrder, openCards, undoable } from './deck.ts';
+import { deckOrder, openCards, takenBack, undoable } from './deck.ts';
 import { toCsv } from './export.ts';
 import { emptyContent, findDuplicates, parseImport, toContent, validate, cleanText, priceLabel } from './ideas.ts';
 import { ideaResults, inBucket, progress } from './results.ts';
@@ -199,5 +199,17 @@ describe('undo', () => {
   it('passes over a removed idea', () => {
     expect(undoable(history, { a: cards.a }, mine)).toEqual(history.slice(0, 1));
     expect(undoable(history, {}, mine)).toEqual([]);
+  });
+});
+
+describe('an answer taken back elsewhere', () => {
+  const cards = { a: item('A'), b: item('B', 'Northport', 2) };
+  const before = { a: { c: 'yes' as const, v: 1, t: 0 }, b: { c: 'no' as const, v: 1, t: 0 } };
+  it('brings its card back', () => {
+    expect(takenBack(['a'], cards, before)).toEqual(['a']);
+  });
+  it('is not a new card, nor an idea that changed since', () => {
+    expect(takenBack(['b'], cards, before)).toEqual([]);
+    expect(takenBack(['a'], cards, undefined)).toEqual([]);
   });
 });

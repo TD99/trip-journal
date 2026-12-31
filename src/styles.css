@@ -1550,6 +1550,12 @@ a.stat:active {
   scale: 0.95;
   translate: 0 12px;
   filter: brightness(0.93);
+  /* The card that was on top slides underneath when another returns over it. */
+  transition:
+    scale 0.28s ease-out,
+    translate 0.28s ease-out,
+    filter 0.28s ease-out,
+    transform 0.28s ease-out;
 }
 .swipe.moving {
   transition:
