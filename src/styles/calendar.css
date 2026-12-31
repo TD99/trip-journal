@@ -1,0 +1,352 @@
+/* Calendar */
+.month {
+  display: grid;
+  gap: 0.35rem;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.week.head {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--soft);
+}
+/* A finger moving up or down scrolls the page; moving sideways first paints across days. */
+.paint {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.day {
+  position: relative;
+  width: 100%;
+  height: 60px;
+  min-width: 0;
+  padding: 3px 0 0;
+  border-radius: calc(10px * var(--round));
+  border: var(--stroke) dashed var(--dash);
+  background: var(--card);
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  align-items: end;
+  line-height: 1.1;
+  font-weight: 800;
+  overflow: hidden;
+}
+.day .glyph {
+  font-size: 0.75rem;
+  font-weight: 700;
+  min-height: 1rem;
+  display: grid;
+  place-items: center;
+}
+.city {
+  align-self: stretch;
+  justify-self: stretch;
+  min-height: 15px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  padding: 0 0 1px;
+  border-bottom: 5px solid var(--stop, transparent);
+}
+.city.long {
+  font-size: 0.53rem;
+}
+.day.yes,
+.swatch.swatch.yes {
+  background: var(--pine);
+  border: 1.5px solid var(--pine);
+  color: var(--on-tone);
+}
+.day.maybe,
+.swatch.swatch.maybe {
+  background: var(--gold);
+  border: 1.5px solid var(--gold);
+  color: var(--on-gold);
+}
+.day.no,
+.swatch.swatch.no {
+  background: var(--red);
+  border: 1.5px solid var(--red);
+  color: var(--on-tone);
+}
+.day.extra,
+.day.heat.extra {
+  border: var(--stroke) dashed var(--line);
+  background: transparent;
+  color: var(--soft);
+  cursor: default;
+}
+@media (min-width: 600px) {
+  .day {
+    height: 68px;
+  }
+}
+.day.pending {
+  outline: 3px solid var(--ink);
+  outline-offset: 0;
+}
+.day.has-note::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-round);
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--field);
+}
+.day.today {
+  box-shadow: 0 0 0 3px var(--plum);
+}
+.day.heat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+}
+.day.heat .num {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+.day.heat .count {
+  font: 800 1.35rem/1 var(--display);
+  min-height: 1.35rem;
+}
+.day.heat[aria-expanded='true'] {
+  outline: 3px solid var(--ink);
+}
+.heatmap .week {
+  gap: 3px;
+}
+.h0 {
+  background: var(--heat-0);
+  color: var(--on-heat-0);
+}
+.h1 {
+  background: var(--heat-1);
+  color: var(--on-heat-1);
+}
+.h2 {
+  background: var(--heat-2);
+  color: var(--on-heat-2);
+}
+.h3 {
+  background: var(--heat-3);
+  color: var(--on-heat-3);
+}
+.h4 {
+  background: var(--heat-4);
+  color: var(--on-heat-4);
+}
+.h5 {
+  background: var(--heat-5);
+  color: var(--on-heat-5);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--soft);
+}
+.legend i {
+  flex: 1;
+  height: 10px;
+  border-radius: calc(3px * var(--round));
+}
+.legend span {
+  padding: 0 0.35rem;
+}
+/* The marking tools: one slim floating bar that stays with you while the calendar scrolls. */
+.brushes {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top));
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--lift-bar);
+}
+.brush {
+  --tone: var(--pine);
+  --on: var(--on-tone);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 52px;
+  padding: 0.3rem 0;
+  border: 0;
+  border-radius: calc(14px * var(--round));
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.brush.maybe {
+  --tone: var(--gold);
+  --on: var(--on-gold);
+}
+.brush.no {
+  --tone: var(--red);
+}
+.brush.erase {
+  --tone: var(--soft);
+  --on: var(--card);
+}
+.brush .key {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-round);
+  background: var(--tone);
+  color: var(--on);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.brush[aria-pressed='true'] {
+  background: var(--tone);
+  color: var(--on);
+}
+.brush[aria-pressed='true'] .key {
+  background: var(--field);
+  color: var(--ink);
+}
+@media (min-width: 600px) {
+  .brush {
+    flex-direction: row;
+    gap: 0.5rem;
+    min-height: 46px;
+    font-size: 0.875rem;
+  }
+}
+.swatch {
+  width: 18px;
+  height: 14px;
+  flex: none;
+  border-radius: calc(4px * var(--round));
+  border: var(--stroke) dashed var(--dash);
+  background: var(--card);
+}
+.row.tight {
+  gap: 0.35rem;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.timeline > li {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.5rem 0;
+  border-top: 1px dashed var(--line);
+}
+.timeline .when {
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.3;
+  padding-top: 0.55rem;
+}
+.said {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--r-control);
+  background: var(--paper);
+  font-size: 0.925rem;
+}
+.said-text {
+  flex: 1;
+  min-width: 0;
+}
+.said-edit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -4px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(8px * var(--round));
+  background: none;
+  color: var(--soft);
+}
+.who {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+}
+.who ul {
+  grid-column: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+}
+.who li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Notes */
+.notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.notes > li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.notes > li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notes .link {
+  min-height: 28px;
+  padding: 0;
+}
+.note-editor {
+  display: grid;
+  gap: 0.5rem;
+}
+.note-editor textarea {
+  min-height: 76px;
+}

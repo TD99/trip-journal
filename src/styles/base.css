@@ -1,0 +1,315 @@
+/* A shared travel journal. Every colour, corner, shadow and typeface is a token: src/theming says what each one is. */
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+  background: var(--paper);
+  font-size: var(--text-size);
+}
+/* Clipped, not hidden: hidden makes the body scroll on its own once a sheet locks the page, and the sticky bar is lost. */
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 1rem/1.5 var(--body);
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  line-height: 1.1;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 {
+  font-size: calc(2.5rem * var(--display-size));
+  font-weight: 800;
+  letter-spacing: var(--tracking);
+}
+h2 {
+  font-size: calc(1.5rem * var(--display-size));
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+h3 {
+  font-size: calc(1.125rem * var(--display-size));
+  font-weight: 700;
+}
+p {
+  margin: 0;
+  max-width: 68ch;
+}
+a {
+  color: inherit;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.soft {
+  color: var(--soft);
+}
+.small {
+  font-size: 0.875rem;
+}
+
+/* Controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--r-pill);
+  border: var(--stroke-strong) solid var(--ink);
+  background: transparent;
+  font-weight: 700;
+  text-decoration: none;
+}
+.btn.solid {
+  background: var(--face);
+  color: var(--on-face);
+}
+.btn.quiet {
+  border-color: var(--line);
+  font-weight: 600;
+}
+.btn.danger {
+  border-color: var(--bad-ink);
+  color: var(--bad-ink);
+}
+.btn.small {
+  min-height: 40px;
+  padding: 0.3rem 0.9rem;
+}
+.btn.block {
+  width: 100%;
+}
+.link {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chips.scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.chip {
+  flex: none;
+  min-height: 40px;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--r-pill);
+  border: var(--stroke) solid var(--line);
+  background: var(--card);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: calc(6px * var(--round));
+  background: var(--paper);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.stack > .chips > .tag {
+  background: var(--card);
+}
+.tag.warn {
+  background: var(--warn-wash);
+}
+.tag.bad {
+  background: var(--bad-wash);
+}
+.tag.good {
+  background: var(--good-wash);
+}
+.segment {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: calc(14px * var(--round));
+  background: var(--sunken);
+}
+.segment > button {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.15;
+  min-height: 44px;
+  border: 0;
+  border-radius: calc(10px * var(--round));
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.925rem;
+  padding: 0.25rem 0.4rem;
+}
+.segment > button[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: var(--lift-thumb);
+}
+label.field {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.925rem;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 0.8rem;
+  border: var(--stroke) solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--field);
+}
+input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  accent-color: var(--ink);
+}
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+.form {
+  display: grid;
+  gap: 1rem;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.row.between {
+  justify-content: space-between;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+.stack {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.panel {
+  background: var(--card);
+  border-radius: var(--r-card);
+  padding: 1.1rem;
+  box-shadow: var(--lift-panel);
+}
+.notice {
+  border-left: 5px solid var(--gold);
+  background: var(--notice);
+  padding: 0.75rem 1rem;
+  border-radius: 0 var(--r-control) var(--r-control) 0;
+}
+.notice.bad {
+  border-color: var(--red);
+  background: var(--bad-wash);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.list > li {
+  padding: 0.75rem 0;
+  border-top: 1px dashed var(--line);
+}
+.list > li:first-child {
+  border-top: 0;
+}
+.empty {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+.empty p {
+  color: var(--soft);
+  max-width: 36ch;
+}
+.center {
+  text-align: center;
+  margin-inline: auto;
+}
+.stack.tight {
+  gap: 0.6rem;
+}
+.link.danger {
+  color: var(--bad-ink);
+}
+.notice .link {
+  min-height: 0;
+  padding: 0;
+}
+
+/*
+ * The room kept free under the bottom bar for a phone's home indicator. An iPhone reserves far more than the
+ * indicator needs, on top of the bar's own padding; where there is no indicator this is nothing.
+ */
+:root {
+  --safe-bottom: max(0px, env(safe-area-inset-bottom) - 14px);
+}

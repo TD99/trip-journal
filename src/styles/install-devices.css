@@ -1,0 +1,460 @@
+/* What is open closes first, then the page leaves. */
+.mock:is(.at-home, .at-installing, .at-done) .mock-page {
+  translate: 0 -101%;
+  transition-delay: 0.3s;
+}
+.mock-home {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-auto-rows: 58px;
+  justify-content: space-evenly;
+  align-content: start;
+  row-gap: 10px;
+  padding-top: 46px;
+}
+.mock-home > i {
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(150deg, #fffaf766, #fffaf72e);
+}
+.mock-home > i:nth-child(3n + 1) {
+  background: linear-gradient(150deg, #f6c667cc, #c9332f99);
+}
+.mock-home > i:nth-child(4n + 2) {
+  background: linear-gradient(150deg, #8fb6eccc, #3c4a8699);
+}
+.mock-home > i:nth-child(5n + 4) {
+  background: linear-gradient(150deg, #6fbfa3cc, #1f735f99);
+}
+.mock-app {
+  position: relative;
+  display: block;
+  width: 44px;
+  scale: 0.3;
+  opacity: 0;
+  transition:
+    scale 0.6s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.3s;
+}
+.mock-app img {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #fff4;
+}
+.mock-app small {
+  display: block;
+  margin-top: 7px;
+  text-align: center;
+  color: #fff;
+  font-weight: 700;
+}
+.mock-app > svg {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 54px;
+  height: 54px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0;
+}
+.mock-app > svg path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.mock-app em {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--pine);
+  color: var(--on-tone);
+  scale: 0;
+  transition: scale 0.4s 0.2s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.mock:is(.at-home, .at-installing, .at-done) .mock-app {
+  scale: 1;
+  opacity: 1;
+}
+.mock.at-installing .mock-app img {
+  opacity: 0.55;
+}
+.mock.at-installing .mock-app > svg {
+  opacity: 1;
+}
+.mock-app > svg path {
+  stroke-dashoffset: calc(100 - var(--p, 0) * 100);
+  transition: stroke-dashoffset 1s ease-out;
+}
+.mock-petals u {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 9px;
+  height: 12px;
+  margin: -6px 0 0 -4px;
+  border-radius: 80% 0 80% 0;
+  background: #f6b8c6;
+  opacity: 0;
+  animation: mock-petal 1.2s 0.35s var(--ease) forwards;
+}
+@keyframes mock-petal {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(-14px);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--a) + 40deg)) translateY(-58px) rotate(120deg);
+  }
+}
+.ins-bar {
+  width: 100%;
+  max-width: 22rem;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: #fff2;
+  overflow: hidden;
+}
+.ins-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transform-origin: left;
+  transition: scale 1s ease-out;
+}
+/* From the QR code: the whole screen is the button. */
+.ins-go {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--night);
+  color: var(--on-night);
+  padding: env(safe-area-inset-top) 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  animation: ins-rise 0.4s var(--ease) backwards;
+}
+.ins-go-all {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+.ins-go-all > img {
+  width: 112px;
+  height: 112px;
+  border-radius: calc(28px * var(--round));
+  box-shadow:
+    0 0 0 1px #fff3,
+    0 24px 48px -20px #000a;
+}
+.ins-go-all > strong {
+  font: 800 2.25rem/1.1 var(--display);
+}
+.ins-go-all .icon {
+  vertical-align: -3px;
+}
+.ins-go-arrow {
+  width: 22px;
+  height: 22px;
+  border: solid var(--gold);
+  border-width: 0 5px 5px 0;
+  rotate: 45deg;
+  animation: ins-point 1.1s ease-in-out infinite alternate;
+}
+@keyframes ins-point {
+  to {
+    translate: 0 14px;
+  }
+}
+.ins-go-skip {
+  align-self: center;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--on-night-soft);
+  text-decoration: underline;
+}
+.mock.at-done .mock-app em {
+  scale: 1;
+}
+
+/* A computer: a browser window, its install dialog under the icon, and at the end the dock. */
+.mock.computer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  padding: 0 5px 5px;
+  border-radius: 16px;
+}
+.mock-title {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding-left: 8px;
+}
+.mock-title > i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.mock-title > i:nth-child(2) {
+  background: var(--gold);
+}
+.mock-title > i:nth-child(3) {
+  background: var(--pine);
+}
+.mock-title span {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 10px;
+  padding: 5px 16px 5px 8px;
+  border-radius: 9px 9px 0 0;
+  background: var(--paper);
+  font-weight: 700;
+}
+.mock-title img {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+}
+.mock.computer .mock-screen {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  border-radius: 0 0 11px 11px;
+}
+.mock.computer .mock-bar {
+  margin: 7px 8px;
+}
+.mock.computer .mock-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto;
+  align-content: center;
+  column-gap: 14px;
+  padding: 4px 14px 14px;
+}
+.mock.computer .mock-pic {
+  grid-row: 1 / -1;
+  height: 100%;
+}
+.mock.computer .mock-content > :not(.mock-pic) {
+  grid-column: 2;
+}
+.mock.computer .mock-over {
+  top: 38px;
+  right: 8px;
+  width: 190px;
+  padding: 10px;
+  border-radius: 20px;
+  translate: 0 -8px;
+  opacity: 0;
+  visibility: hidden;
+}
+.mock.computer.at-sheet .mock-over {
+  translate: 0 0;
+  opacity: 1;
+  visibility: visible;
+}
+.mock-over > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mock-over > div img {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.mock-over > div span {
+  display: grid;
+}
+.mock-over > div strong {
+  font-size: 12px;
+}
+.mock-over > div small {
+  color: var(--soft);
+}
+.mock-over footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+}
+.mock-over footer p {
+  padding: 6px 12px;
+  border-radius: 99px;
+}
+.mock.computer .mock-home {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-self: end;
+  gap: 8px;
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  translate: -50% 0;
+  padding: 7px;
+  border-radius: 16px;
+  background: #fffaf733;
+}
+.mock.computer .mock-home > i {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.mock.computer .mock-app {
+  width: 32px;
+}
+.mock.computer .mock-app img {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: block;
+}
+.mock.computer .mock-app > svg {
+  top: -4px;
+  left: -4px;
+  width: 40px;
+  height: 40px;
+}
+.mock.computer .mock-app small {
+  display: none;
+}
+
+@media (min-width: 860px) {
+  .ins-card {
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+    gap: 4rem;
+    align-items: center;
+    padding-top: 2rem;
+  }
+  .ins-card.alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.mock-title span {
+  transition: opacity 0.3s;
+}
+.mock:is(.at-home, .at-installing, .at-done) .mock-title span {
+  opacity: 0;
+}
+
+/* On a phone: the drawing, then three short lines, and only the current one explains itself. */
+@media (max-width: 599px) {
+  .ins-pitch {
+    gap: 0.75rem;
+  }
+  .ins-pitch > p:not(.ins-brand, .install-warn, .ins-status) {
+    display: none;
+  }
+  .ins-card {
+    gap: 0.75rem;
+  }
+  .ins-guide {
+    gap: 0.5rem;
+  }
+  .ins-guide h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ins-show {
+    order: -1;
+    padding-block: 0;
+  }
+  .mock:not(.computer) {
+    zoom: 0.72;
+  }
+  .install-steps button {
+    padding: 0.45rem 0.6rem;
+  }
+  .install-steps button:not([aria-current]) small {
+    display: none;
+  }
+  .ins-code {
+    display: none;
+  }
+}
+
+/* A short screen: everything draws closer together so that nothing has to be scrolled to. */
+@media (max-height: 760px) {
+  .ins-hero {
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+  }
+  .ins-hero .hills {
+    margin-top: 0.5rem;
+  }
+  .ins-pitch {
+    gap: 0.5rem;
+  }
+  .ins-pitch h1 {
+    font-size: clamp(2rem, min(9vw, 7dvh), 3.5rem);
+  }
+  .ins-brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .btn.ins-cta {
+    min-height: 48px;
+  }
+  .ins h2 {
+    font-size: 1.6rem;
+  }
+  .ins-how {
+    padding-bottom: 0.5rem;
+  }
+  .ins-card {
+    padding-top: 0.5rem;
+  }
+  .ins-guide {
+    gap: 0.5rem;
+  }
+  .ins-show {
+    padding-block: 0;
+  }
+  .install-steps button {
+    padding-block: 0.4rem;
+  }
+  .ins-code {
+    padding-top: 0.5rem;
+  }
+  .ins-code svg {
+    width: 80px;
+    height: 80px;
+  }
+}
+@media (max-height: 680px) {
+  .ins-pitch > p:not(.ins-brand, .install-warn, .ins-status) {
+    display: none;
+  }
+}
