@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { savePlanningNotes, setRsvp, updateTrip } from '../data/actions.ts';
-import { answeredShare, blockPresence } from '../domain/availability.ts';
+import { answeredShare, blockPresence, ideasFor } from '../domain/availability.ts';
 import { diffDays, fmt, fmtRange, today } from '../domain/dates.ts';
 import { openCards } from '../domain/deck.ts';
 import { progress } from '../domain/results.ts';
@@ -74,7 +74,7 @@ function People() {
       <ul className="folks">
         {roster.map((m: Member) => {
           const days = answeredShare(availability[m.id], trip.windowStart, trip.windowEnd);
-          const swipes = progress(cards, ballots, m.id);
+          const swipes = progress(ideasFor(cards, availability[m.id], trip.route), ballots, m.id);
           return (
             <li key={m.id} className={m.joined ? m.rsvp : `${m.rsvp} waiting`}>
               <header>
@@ -340,12 +340,13 @@ export function Home() {
     end = trip.confirmedEnd ?? trip.windowEnd;
   const daysToGo = diffDays(today(trip.timezone, now), start);
   const mine = answeredShare(availability[me.id], trip.windowStart, trip.windowEnd);
-  const open = openCards(cards, `${trip.id}:${me.id}`, ballots[me.id]).length;
+  const relevant = ideasFor(cards, availability[me.id], trip.route);
+  const open = openCards(relevant, `${trip.id}:${me.id}`, ballots[me.id]).length;
   const base = `/t/${trip.id}`;
   useTripMorph(cover, trip.id, (path) => path === '/', 100);
 
   // What this traveller still has to do, in the order the group needs it.
-  const total = Object.keys(cards).length;
+  const total = Object.keys(relevant).length;
   const todo = [
     { id: 'rsvp', title: 'Are you coming?', done: me.rsvp !== 'none', status: RSVP_LABEL[me.rsvp], to: '', cta: '' },
     {

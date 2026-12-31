@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
-import { blockPresence } from '../domain/availability.ts';
+import { blockPresence, ideasFor, isThere, stopsFor } from '../domain/availability.ts';
 import { today } from '../domain/dates.ts';
 import { normalise } from '../domain/ideas.ts';
 import { toCsv, toJson, toMarkdown, type ExportInput } from '../domain/export.ts';
-import { ideaResults, inBucket, MIN_DECISIVE, MIN_RESPONSE, needed, progress, type Bucket, type ItemResult } from '../domain/results.ts';
+import { ideaResults, inBucket, MIN_DECISIVE, MIN_RESPONSE, progress, type Bucket, type ItemResult } from '../domain/results.ts';
 import { categoryLabel, CATEGORIES } from '../domain/types.ts';
 import { decisionLabel } from './Decision.tsx';
 import { CATEGORY_ICON } from './categories.ts';
@@ -50,7 +50,7 @@ export function Results() {
   // Cohorts change the denominator only; nobody's vote is weighted.
   const everyone = members.filter((m) => m.rsvp !== 'none').map((m) => m.id);
   // "There for selected": whoever can be at any route stop among the places picked under Where.
-  const stops = trip.route.filter((b) => picked.some((g) => b.name === g || b.name.split(/\s*[&,]\s*/).includes(g)));
+  const stops = [...new Set(picked.flatMap((g) => stopsFor(trip.route, g)))];
   const there = [...new Set(stops.flatMap((b) => blockPresence(b, everyone, availability).present.map((f) => f.memberId)))];
   const cohorts = [
     { id: 'all', label: 'Everyone', ids: everyone, note: '' },
@@ -68,8 +68,9 @@ export function Results() {
   ];
   const cohort = cohorts.find((c) => c.id === cohortId) ?? cohorts[0];
 
-  const results = ideaResults(cards, ballots, cohort.ids);
-  const inView = results.filter((r) => (view === 'all' ? true : view === 'mine' ? !!ballots[me.id]?.[r.ideaId] : inBucket(r, view)));
+  const goes = (id: string, area: string) => isThere(availability[id], trip.route, area);
+  const results = ideaResults(cards, ballots, cohort.ids, (id, idea) => goes(id, idea.region));
+  const inView = results.filter((r) => (view === 'all' ? true : view === 'mine' ? goes(me.id, r.item.region) && !!ballots[me.id]?.[r.ideaId] : inBucket(r, view)));
   const list = inView.filter(
     (r) =>
       (!categories.length || categories.includes(r.item.category)) &&
@@ -86,6 +87,7 @@ export function Results() {
     tripName: trip.name,
     results,
     cohortName: cohort.label,
+    cohortSize: e,
     memberNames: names,
     analysedOn: today(trip.timezone, now),
     notes: notes.filter((n) => n.target.startsWith('idea:')).map((n) => ({ memberId: n.memberId, ideaId: n.target.slice(5), text: n.text })),
@@ -103,12 +105,12 @@ export function Results() {
     setView(v);
     setShown(40);
   };
-  const seats = (r: ItemResult) => <Seats ids={cohort.ids} names={names} people={allMembers} state={(id) => r.byMember[id]} label={CHOICE_LABEL} />;
+  const seats = (r: ItemResult) => <Seats ids={cohort.ids.filter((id) => goes(id, r.item.region))} names={names} people={allMembers} state={(id) => r.byMember[id]} label={CHOICE_LABEL} />;
   const status = (r: ItemResult) =>
     (decisions[r.ideaId] ? decisionLabel(decisions[r.ideaId]) : null) ??
     (inBucket(r, 'agreed') ? 'Agreed' : inBucket(r, 'split') ? 'Split' : r.stale > 0 ? 'Changed since answered' : !r.ready ? 'Provisional' : '');
   const counts = (r: ItemResult) =>
-    `${r.positive} of ${e} for it${r.must ? `, ${r.must} must-do` : ''}${r.no ? `, ${r.no} no` : ''}${r.skip ? `, ${r.skip} skipped` : ''}${r.unanswered ? `, ${r.unanswered} not answered` : ''}`;
+    `${r.positive} of ${r.eligible} for it${r.must ? `, ${r.must} must-do` : ''}${r.no ? `, ${r.no} no` : ''}${r.skip ? `, ${r.skip} skipped` : ''}${r.unanswered ? `, ${r.unanswered} not answered` : ''}`;
   const file = `${trip.name}-results`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
   return (
@@ -175,7 +177,7 @@ export function Results() {
         {podium > 0 && (
           <ol key={`podium-${view}`} className="podium">
             {list.slice(0, podium).map((r, i) => (
-              <li key={r.ideaId}>
+              <li key={r.ideaId} className={goes(me.id, r.item.region) ? undefined : 'elsewhere'}>
                 <Link to={open(r.ideaId)}>
                   <Art idea={r.item} credit={false}>
                     <span className="place" aria-label={`Number ${i + 1}`}>
@@ -184,8 +186,9 @@ export function Results() {
                     <span className="over">
                       <strong>{r.item.title}</strong>
                       <span title={counts(r)}>
-                        {r.positive} of {e} for it{status(r) && `, ${status(r).toLowerCase()}`}
+                        {r.positive} of {r.eligible} for it{status(r) && `, ${status(r).toLowerCase()}`}
                       </span>
+                      {!goes(me.id, r.item.region) && <span>You’re not in {r.item.region}</span>}
                       {seats(r)}
                     </span>
                   </Art>
@@ -196,7 +199,7 @@ export function Results() {
         )}
         <ol key={`results-${view}`} className="results" start={podium + 1}>
           {list.slice(podium, shown).map((r, i) => (
-            <li key={r.ideaId}>
+            <li key={r.ideaId} className={goes(me.id, r.item.region) ? undefined : 'elsewhere'}>
               <Link to={open(r.ideaId)}>
                 <span className="nr">{podium + i + 1}</span>
                 <Art idea={r.item} credit={false} />
@@ -206,11 +209,12 @@ export function Results() {
                     {r.item.region || categoryLabel(r.item.category)}
                     {status(r) && `, ${status(r).toLowerCase()}`}
                   </span>
+                  {!goes(me.id, r.item.region) && <span className="small soft">You’re not in {r.item.region}</span>}
                   {seats(r)}
                 </span>
                 <span className="score" title={counts(r)}>
                   <b aria-hidden="true">
-                    {r.positive}/{e}
+                    {r.positive}/{r.eligible}
                   </b>
                   <span className="sr">{counts(r)}</span>
                 </span>
@@ -238,7 +242,7 @@ export function Results() {
           </summary>
           <ul>
             {cohort.ids.map((id) => {
-              const p = progress(cards, ballots, id);
+              const p = progress(ideasFor(cards, availability[id], trip.route), ballots, id);
               return (
                 <li key={id}>
                   <Person id={id} size={28} />
@@ -255,7 +259,7 @@ export function Results() {
             })}
           </ul>
           <p className="small soft">
-            Ready means at least {needed(MIN_RESPONSE, e)} of {e} answered and {needed(MIN_DECISIVE, e)} said yes, must-do or no.
+            Ready means that, of those who will be in its area, {MIN_RESPONSE * 100}% answered and {MIN_DECISIVE * 100}% said yes, must-do or no.
           </p>
         </details>
       </div>

@@ -12,6 +12,7 @@ export const RELEASES: Release[] = [
   {
     version: '1.3.0',
     items: [
+      { icon: 'pin', title: 'Only where you’ll be', text: 'Ideas in places you won’t visit are no longer put in front of you, and your votes there are not counted. Your calendar decides.' },
       {
         icon: 'calendar',
         title: 'More room to arrive and leave',

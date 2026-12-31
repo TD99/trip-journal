@@ -5,6 +5,7 @@ import { categoryLabel, type Choice } from '../domain/types.ts';
 import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, Icon, Modal, Seats, SourceLinks } from './bits.tsx';
 import { AwayNotice, useAway } from './Away.tsx';
 import { decisionLabel, GroupDecision } from './Decision.tsx';
+import { isThere } from '../domain/availability.ts';
 import { missing } from './IdeaForm.tsx';
 import { Person } from './Person.tsx';
 import { NoteEditor, NoteList } from './Notes.tsx';
@@ -12,13 +13,14 @@ import { NoteEditor, NoteList } from './Notes.tsx';
 /** `answers` shows how the group answered: from Results, never while discovering. */
 export function IdeaPage({ onClose, answers }: { onClose: () => void; answers: boolean }) {
   const { ideaId } = useParams();
-  const { trip, me, members, allMembers, ideas, ballots, names, notes, decisions, canEdit } = useTrip();
+  const { trip, me, members, allMembers, ideas, ballots, names, notes, decisions, canEdit, availability } = useTrip();
   const away = useAway();
   const idea = ideas.find((i) => i.id === ideaId);
   if (!idea) return missing(onClose);
 
   const mine = ballots[me.id]?.[idea.id]?.c;
-  const ids = members.filter((m) => m.rsvp !== 'none').map((m) => m.id);
+  const there = isThere(availability[me.id], trip.route, idea.region);
+  const ids = members.filter((m) => m.rsvp !== 'none' && isThere(availability[m.id], trip.route, idea.region)).map((m) => m.id);
   const about = notes.filter((n) => n.target === `idea:${idea.id}`);
   const decision = decisions[idea.id];
   const archived = idea.status === 'archived';
@@ -31,10 +33,13 @@ export function IdeaPage({ onClose, answers }: { onClose: () => void; answers: b
         !archived &&
         !away && (
           <>
-            <AnswerBar value={mine} onPick={pick} />
-            <button className="link small" aria-pressed={mine === 'skip'} onClick={() => pick('skip')}>
-              {mine === 'skip' ? 'Skipped' : 'Skip this one'}
-            </button>
+            {!there && <p className="small soft center">You’re not in {idea.region}, so this one isn’t yours to answer.</p>}
+            <AnswerBar value={there ? mine : undefined} onPick={pick} disabled={!there} />
+            {there && (
+              <button className="link small" aria-pressed={mine === 'skip'} onClick={() => pick('skip')}>
+                {mine === 'skip' ? 'Skipped' : 'Skip this one'}
+              </button>
+            )}
           </>
         )
       }

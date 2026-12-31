@@ -1,6 +1,6 @@
 import { diff } from './history.ts';
 import { describe, expect, it } from 'vitest';
-import { answeredShare, blockPresence, memberFit, statusOn } from './availability.ts';
+import { answeredShare, blockPresence, ideasFor, isThere, memberFit, statusOn } from './availability.ts';
 import { range, today, travelWindow } from './dates.ts';
 import { deckOrder, openCards, takenBack, undoable } from './deck.ts';
 import { toCsv } from './export.ts';
@@ -142,7 +142,7 @@ describe('ideas', () => {
   });
   it('neutralises spreadsheet formulas in CSV exports', () => {
     const results = ideaResults({ A: item('=HYPERLINK("x")') }, {}, people);
-    const csv = toCsv({ tripName: 'T', results, cohortName: 'All', memberNames: {}, notes: [], analysedOn: '2027-01-01' });
+    const csv = toCsv({ tripName: 'T', results, cohortName: 'All', cohortSize: 8, memberNames: {}, notes: [], analysedOn: '2027-01-01' });
     expect(csv).toContain("'=HYPERLINK");
   });
 });
@@ -211,5 +211,34 @@ describe('an answer taken back elsewhere', () => {
   it('is not a new card, nor an idea that changed since', () => {
     expect(takenBack(['b'], cards, before)).toEqual([]);
     expect(takenBack(['a'], cards, undefined)).toEqual([]);
+  });
+});
+
+describe('only where you will be', () => {
+  const stop = (name: string, start: string, end: string) => ({ id: name + start, name, start, end, color: '' });
+  const route = [stop('Tokyo', '2027-08-22', '2027-08-24'), stop('Kyoto & Nara', '2027-08-24', '2027-08-26'), stop('Tokyo', '2027-08-26', '2027-08-28')];
+  const no = (from: string, to: string) => avail(from, to, 'no');
+
+  it('counts a day that is free, tentative or not filled in', () => {
+    for (const status of ['yes', 'maybe'] as const) expect(isThere(avail('2027-08-24', '2027-08-24', status), route, 'Kyoto')).toBe(true);
+    expect(isThere(undefined, route, 'Kyoto')).toBe(true);
+    expect(isThere(no('2027-08-24', '2027-08-25'), route, 'Nara')).toBe(true);
+  });
+  it('leaves out who cannot on every day, or flies in later', () => {
+    expect(isThere(no('2027-08-24', '2027-08-26'), route, 'Kyoto')).toBe(false);
+    expect(isThere({ ...emptyAvailability(), arriveFrom: '2027-08-27' }, route, 'Kyoto')).toBe(false);
+  });
+  it('counts an area that is not a stop, and one of two visits', () => {
+    expect(isThere(no('2027-08-22', '2027-08-28'), route, 'Sapporo')).toBe(true);
+    expect(isThere(no('2027-08-22', '2027-08-24'), route, 'Tokyo')).toBe(true);
+  });
+  it('brings an idea and its old vote back when the calendar changes', () => {
+    const ideas = { k: item('K', 'Kyoto') };
+    const votes = ballots('k', ['yes', 'no']);
+    const results = (first: Availability) => ideaResults(ideas, votes, ['a', 'b'], (m, i) => isThere(m === 'a' ? first : undefined, route, i.region))[0];
+    const away = no('2027-08-24', '2027-08-26');
+    expect(results(away)).toMatchObject({ eligible: 1, yes: 0, no: 1, unanswered: 0 });
+    expect(ideasFor(ideas, away, route)).toEqual({});
+    expect(results(emptyAvailability())).toMatchObject({ eligible: 2, yes: 1, no: 1 });
   });
 });

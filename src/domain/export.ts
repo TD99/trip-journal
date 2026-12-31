@@ -1,10 +1,11 @@
-import { inBucket, MIN_DECISIVE, MIN_RESPONSE, needed, type ItemResult } from './results.ts';
+import { inBucket, MIN_DECISIVE, MIN_RESPONSE, type ItemResult } from './results.ts';
 import { categoryLabel } from './types.ts';
 
 export interface ExportInput {
   tripName: string;
   results: ItemResult[];
   cohortName: string;
+  cohortSize: number;
   memberNames: Record<string, string>;
   notes: { memberId: string; ideaId: string; text: string }[];
   analysedOn: string;
@@ -56,7 +57,7 @@ export function toJson(input: ExportInput) {
   return JSON.stringify(
     {
       trip: input.tripName,
-      cohort: { name: input.cohortName, size: input.results[0]?.eligible ?? 0 },
+      cohort: { name: input.cohortName, size: input.cohortSize },
       analysedOn: input.analysedOn,
       ideas: rows(input),
     },
@@ -66,7 +67,7 @@ export function toJson(input: ExportInput) {
 }
 
 export function toMarkdown(input: ExportInput) {
-  const e = input.results[0]?.eligible ?? 0;
+  const e = input.cohortSize;
   const line = (r: ReturnType<typeof rows>[number]) =>
     `- **${r.title.replace(/[*_[\]<>]/g, '')}** (${r.region || 'anywhere'}): support ${r.support}, ${r.mustDo} must-do, ${r.no} no, ${r.skipped} skipped, ${r.unanswered} unanswered; sources ${r.sourceStatus}${r.lastChecked ? `, checked ${r.lastChecked}` : ''}${r.notes ? `\n  - Notes: ${r.notes}` : ''}`;
   const all = rows(input);
@@ -77,6 +78,6 @@ export function toMarkdown(input: ExportInput) {
   return `# ${input.tripName}
 
 Analysed ${input.analysedOn}. Cohort: ${input.cohortName} (${e} people).
-An idea is ready to discuss with at least ${needed(MIN_RESPONSE, e)} of ${e} responses and ${needed(MIN_DECISIVE, e)} yes, must-do or no answers.
+Each idea counts only those who will be in its area. It is ready to discuss once ${MIN_RESPONSE * 100}% of them have answered and ${MIN_DECISIVE * 100}% said yes, must-do or no.
 ${section('Broad agreement', 'broad agreement')}${section('Ready to discuss', 'ready to discuss')}${section('Split opinions', 'split')}${section('Needs more input (not a group result)', 'needs input')}`;
 }

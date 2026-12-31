@@ -66,9 +66,17 @@ export function itemResult(ideaId: string, item: Idea, cohort: string[], ballots
 /** Group support first, must-dos break ties, then less opposition. */
 export const compareResults = (a: ItemResult, b: ItemResult) => b.support - a.support || b.must - a.must || a.no - b.no || a.item.title.localeCompare(b.item.title);
 
-export function ideaResults(ideas: Record<string, Idea>, ballots: Ballots, cohort: string[]): ItemResult[] {
+/** `there` leaves out, idea by idea, those who will not be where it is: neither a vote nor somebody still to answer. */
+export function ideaResults(ideas: Record<string, Idea>, ballots: Ballots, cohort: string[], there: (memberId: string, idea: Idea) => boolean = () => true): ItemResult[] {
   return Object.entries(ideas)
-    .map(([id, item]) => itemResult(id, item, cohort, ballots))
+    .map(([id, item]) =>
+      itemResult(
+        id,
+        item,
+        cohort.filter((m) => there(m, item)),
+        ballots,
+      ),
+    )
     .sort(compareResults);
 }
 
