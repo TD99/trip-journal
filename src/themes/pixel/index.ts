@@ -44,9 +44,9 @@ export const pixel = defineTheme({
     'text-size': '100%',
     'display-size': '1.25',
     tracking: '0',
-    // Movement in a few frames, as a console of the time would have managed.
-    move: '0.24s',
-    ease: 'steps(5, end)',
+    // Quick and smooth: the pixels give the look, and movement in a few jumps only felt slow to answer.
+    move: '0.18s',
+    ease: 'cubic-bezier(0.2, 0.8, 0.3, 1)',
   },
   backdrop: 'linear-gradient(#7fc4ee 0 34%, #a9dcf5 34% 62%, #5fb36a 62% 80%, #3c8a52 80%)',
 });
