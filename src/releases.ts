@@ -16,7 +16,7 @@ export const RELEASES: Release[] = [
       {
         icon: 'gear',
         title: 'Admin center',
-        text: 'Admins now manage who may use the app, in the menu under their picture. They no longer see trips they are not on: add yourself under Admin center, Trips.',
+        text: 'Admins now manage who may use the app, under Admin center on Your trips. They no longer see trips they are not on: add yourself under Trips there.',
       },
     ],
   },

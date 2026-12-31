@@ -66,7 +66,7 @@ export function NoticeBell({ email, className = 'right' }: { email: string; clas
       <ul className="draft-list">
         {asking > 0 && (
           <li>
-            <button type="button" className="draft-open" onClick={() => navigate('/admin?tab=requests')}>
+            <button type="button" className="draft-open" onClick={() => navigate('/admin/requests')}>
               <i>
                 <Icon name="people" size={18} />
               </i>

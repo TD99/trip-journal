@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore, type WriteBatch } from 'firebase/firestore';
+import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch, type Firestore, type WriteBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { withPermanentAdmins } from '../scripts/permanent-admins.ts';
 
@@ -119,6 +119,14 @@ describe('the app’s people', () => {
     await assertSucceeds(getDocs(collection(as(ADA), 'people')));
     await assertFails(getDocs(collection(as(COL), 'people')));
     await assertFails(setDoc(doc(as(ADA), 'people', BEN), { role: 'user' })); // not logged
+  });
+  it('tells collaborators who the other collaborators are, and no one else', async () => {
+    const others = (who: string) => getDocs(query(collection(as(who), 'people'), where('role', '==', 'collaborator')));
+    await assertSucceeds(others(COL));
+    await assertSucceeds(others(ADA));
+    for (const who of [ANA, BEN, EVE]) await assertFails(others(who));
+    await assertFails(getDocs(collection(as(COL), 'people')));
+    for (const who of [COL, ANA]) await assertFails(getDocs(collection(as(who), 'admins')));
   });
   it('keeps the log for admins and never lets it change', async () => {
     await assertSucceeds(makeAdmin(ADA, EVE));

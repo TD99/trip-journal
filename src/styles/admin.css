@@ -1,0 +1,209 @@
+/* The admin center is built from the app's own pieces; here is only what they did not have. */
+
+/* The way in, on the start page. Phones have room for the shield alone. */
+.admin-link {
+  gap: 0.4rem;
+}
+@media (max-width: 599px) {
+  .btn.admin-link {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .admin-link > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Things that open: one card, a line apart, each pointing on. */
+.panel.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+}
+.rows > li + li {
+  border-top: 1px dashed var(--line);
+}
+.rows a {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 72px;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+}
+/* A shade over the card, whatever the theme: never the page's own colour, which would lose the card. */
+.rows a:active {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+@media (hover: hover) {
+  .rows a:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+.rows .body {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+.rows .body > span {
+  overflow-wrap: anywhere;
+}
+.rows strong {
+  font: 700 1rem/1.25 var(--display);
+}
+.rows strong small {
+  font: 400 0.8125rem var(--body);
+  color: var(--soft);
+}
+.rows .tag {
+  flex: none;
+}
+.rows .go {
+  display: grid;
+  flex: none;
+  color: var(--soft);
+}
+/* A row's picture where there is no photo to show. */
+.row-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--r-round);
+  background: var(--paper);
+}
+
+.chip small {
+  margin-left: 0.4rem;
+  opacity: 0.7;
+}
+
+/* Who a card is about. */
+.who-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.who-head > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.detail-list {
+  display: grid;
+  margin: 0;
+}
+.detail-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-top: 1px dashed var(--line);
+}
+.detail-list > div:first-child {
+  border-top: 0;
+}
+.detail-list dt {
+  color: var(--soft);
+}
+.detail-list dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.detail-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+  background: none;
+  color: var(--soft);
+  text-align: left;
+}
+.detail-link > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.options.column {
+  grid-template-columns: 1fr;
+}
+
+/* Two buttons of equal weight side by side. */
+.two-up {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  width: 100%;
+}
+.two-up > .btn {
+  justify-content: center;
+}
+
+.asking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* Out of the admin center: at the top of the sidebar, and left of the title in the bar. */
+.switcher a.pop-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+.top:has(> .top-back) h1 {
+  margin-right: auto;
+}
+
+/* How many wait behind a tab. */
+.tab {
+  position: relative;
+}
+.tab-count {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-round);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 0.6875rem;
+  line-height: 18px;
+  text-align: center;
+}
+@media (min-width: 900px) {
+  .tab-count {
+    position: static;
+    margin-left: auto;
+  }
+}

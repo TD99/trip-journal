@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
 import { useAccount } from '../data/account.tsx';
+import { useMarks } from '../data/marks.tsx';
 import { changeOwnRole, leaveTrip } from '../data/admin.ts';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon, Modal } from './bits.tsx';
@@ -176,6 +177,7 @@ function AddPerson({ onClose }: { onClose: () => void }) {
 function Person({ m, email }: { m: Member; email: string }) {
   const { trip, me, roster } = useTrip();
   const account = useAccount();
+  const mark = useMarks()(m.id, email);
   const navigate = useNavigate();
   const self = m.id === me.id;
   // Nobody changes their own role, except admins, who are announced when they do.
@@ -198,7 +200,7 @@ function Person({ m, email }: { m: Member; email: string }) {
         <span className="row tight">
           <Face id={m.id} size={28} />
           <strong>{m.name}</strong>
-          {m.admin && <span className="tag">Admin</span>}
+          {mark && <span className="tag">{mark}</span>}
         </span>
         {!email ? <span className="tag">No email</span> : !m.joined && <span className="tag warn">Not signed in yet</span>}
       </div>

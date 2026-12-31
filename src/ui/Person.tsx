@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTrip } from '../data/trip.tsx';
+import { useMarks } from '../data/marks.tsx';
 import { ROLES } from '../domain/types.ts';
 import { Avatar, Popover } from './bits.tsx';
 
@@ -16,6 +17,7 @@ export interface PersonFact {
 export function Person({ id, size = 32, fact, label, face, className = '' }: { id: string; size?: number; fact?: PersonFact; label?: string; face?: ReactNode; className?: string }) {
   const { allMembers, me } = useTrip();
   const m = allMembers[id];
+  const mark = useMarks()(id);
   const name = m?.name ?? 'Admin';
   return (
     <Popover className={`person-pop ${className}`} label={label ?? name} button={face ?? <Avatar name={name} photo={m?.photo} size={size} />}>
@@ -23,7 +25,7 @@ export function Person({ id, size = 32, fact, label, face, className = '' }: { i
         <Avatar name={name} photo={m?.photo} size={56} />
         <div className="person-name">
           <strong>{name}</strong>
-          <span className="soft">{m ? `${ROLES.find((r) => r.id === m.role)?.label}${m.admin ? ', admin' : ''}${m.id === me.id ? ', you' : ''}` : 'Not a traveller'}</span>
+          <span className="soft">{m ? `${ROLES.find((r) => r.id === m.role)?.label}${mark ? `, ${mark.toLowerCase()}` : ''}${m.id === me.id ? ', you' : ''}` : 'Not a traveller'}</span>
         </div>
         {m && m.role !== 'helper' && (
           <dl>

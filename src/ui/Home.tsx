@@ -68,7 +68,6 @@ function Stat({ kind, done, total, word, to }: { kind: 'days' | 'swipes'; done: 
 /** Who is coming, as a card each, with how far they have got. */
 function People() {
   const { trip, roster, availability, cards, ballots, me } = useTrip();
-  const helpers = roster.filter((m) => m.role === 'helper');
   return (
     <section className="panel stack">
       <h2>People</h2>
@@ -92,7 +91,6 @@ function People() {
                     {m.name}
                     {m.id === me.id && <small> (you)</small>}
                   </strong>
-                  {m.admin && <span className="tag">Admin</span>}
                   <span className="sr">{m.rsvp === 'none' ? 'Not said yet' : RSVP_LABEL[m.rsvp]}</span>
                 </header>
                 <footer>
@@ -112,23 +110,6 @@ function People() {
             );
           })}
       </ul>
-      {helpers.length > 0 && (
-        <>
-          <h3>Helping, not travelling</h3>
-          <ul className="helpers">
-            {helpers.map((m) => (
-              <li key={m.id}>
-                <Person id={m.id} size={32} />
-                <span>
-                  {m.name}
-                  {m.id === me.id && <small> (you)</small>}
-                </span>
-                {m.admin && <span className="tag">Admin</span>}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   );
 }

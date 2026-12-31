@@ -5,6 +5,7 @@ import { auth, clearStorage, followPending, misconfigured, rememberSignIn, signO
 import { TripProvider, useMyTrips, useTrip } from '../data/trip.tsx';
 import { AccountProvider, markSeen, useAccount } from '../data/account.tsx';
 import { useDirectory } from '../data/directory.ts';
+import { MarksProvider } from '../data/marks.tsx';
 import { manages } from '../domain/types.ts';
 import { Admin } from './Admin.tsx';
 import { Blocked, NotInvited } from './Gate.tsx';
@@ -87,16 +88,21 @@ export function App() {
   return (
     <BrowserRouter>
       <AccountProvider key={email} email={email}>
-        <Gate email={email} user={user}>
-          <Routes>
-            <Route path="/" element={<Trips email={email} user={user} />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/t/:tripId/*" element={<TripRoute email={email} user={user} />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          <WhatsNew />
-          <KeepOffline email={email} />
-        </Gate>
+        <MarksProvider>
+          <Gate email={email} user={user}>
+            <Routes>
+              <Route path="/" element={<Trips email={email} user={user} />} />
+              <Route
+                path="/admin/*"
+                element={<Admin userMenu={(className) => <UserMenu className={className} name={user.displayName ?? email.split('@')[0]} photo={user.photoURL ?? undefined} email={email} />} />}
+              />
+              <Route path="/t/:tripId/*" element={<TripRoute email={email} user={user} />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <WhatsNew />
+            <KeepOffline email={email} />
+          </Gate>
+        </MarksProvider>
       </AccountProvider>
       <Toast />
       <Asker />
@@ -205,7 +211,6 @@ function Version() {
 /** Name and picture, with the account actions behind them. */
 function UserMenu({ name, photo, email, className = '', children }: { name: string; photo?: string; email: string; className?: string; children?: ReactNode }) {
   const { how, install } = useInstall();
-  const account = useAccount();
   return (
     <Popover
       className={`user ${className}`}
@@ -234,11 +239,6 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
           Share, then Add to Home Screen
         </p>
       )}
-      {account?.admin && (
-        <Link className="pop-item" to="/admin">
-          Admin center
-        </Link>
-      )}
       {children}
       <ThemeSetting />
       <BlossomSetting />
@@ -255,7 +255,8 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
 
 function Trips({ email, user }: { email: string; user: User }) {
   const trips = useMyTrips(email);
-  const canCreate = !!useAccount()?.canCreate;
+  const account = useAccount();
+  const canCreate = !!account?.canCreate;
   const { sheet, show, hide } = useSheet();
   const name = user.displayName ?? email.split('@')[0];
   const [chosen, setChosen] = useState(lastTab);
@@ -283,6 +284,12 @@ function Trips({ email, user }: { email: string; user: User }) {
       <div className={`page-head stick ${scrolled ? 'scrolled' : ''}`}>
         <h1>Your trips</h1>
         <div className="head-end">
+          {account?.admin && (
+            <Link className="btn quiet small admin-link" to="/admin">
+              <Icon name="shield" size={18} />
+              <span>Admin center</span>
+            </Link>
+          )}
           <NetStatus />
           <NoticeBell email={email} />
           <DraftNotice />

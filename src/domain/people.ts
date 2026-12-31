@@ -36,7 +36,8 @@ export function listPeople({ admins, people, bans, seen, access }: Lists): Perso
       const was = seen.find((s) => s.id === email);
       return {
         email,
-        name: was?.name || email.split('@')[0],
+        // Before they have signed in, the address is all there is to go by.
+        name: was?.name || email.split('@')[0].replace(/^./, (c) => c.toUpperCase()),
         role: admin ? 'admin' : (people.find((p) => p.id === email)?.role ?? 'user'),
         permanent: !!admin?.permanent,
         banned: bans.some((b) => b.id === email),

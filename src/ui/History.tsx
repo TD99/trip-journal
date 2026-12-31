@@ -192,8 +192,8 @@ function useRestore() {
   };
 }
 
-const time = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-function dayName(at: number, now: number) {
+export const time = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export function dayName(at: number, now: number) {
   const d = new Date(at),
     today = new Date(now);
   const days = Math.round((new Date(today.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000);

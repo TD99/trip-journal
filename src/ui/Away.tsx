@@ -18,9 +18,7 @@ export function AwayNotice() {
   if (!takesPart)
     return (
       <div className="notice">
-        <p>
-          <strong>You’re a helper.</strong> You run the trip without travelling, so there is nothing of your own to fill in here.
-        </p>
+        <p>Helpers don’t vote or mark days.</p>
       </div>
     );
   return (

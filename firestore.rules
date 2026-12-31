@@ -100,7 +100,8 @@ service cloud.firestore {
 
     match /people/{address} {
       allow get: if verified() && address == email();
-      allow list: if isAdmin();
+      // Collaborators are marked for one another, so they may ask who the others are.
+      allow list: if isAdmin() || (canCreate() && resource.data.role == 'collaborator');
       allow create, update: if isAdmin() && address == address.lower()
         && request.resource.data.keys().hasOnly(['role', 'by', 'at'])
         && request.resource.data.role in ['collaborator', 'user']

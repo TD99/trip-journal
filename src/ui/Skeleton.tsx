@@ -13,7 +13,7 @@ const head = (
     <Box h={40} w={84} r={999} />
   </div>
 );
-const rows = (n: number) =>
+export const rows = (n: number) =>
   many(n).map((i) => (
     <div key={i} className="sk-row">
       <Box h={60} w={60} r={14} />
@@ -93,6 +93,16 @@ function Results() {
   );
 }
 
+function Admin() {
+  return (
+    <div className="stack">
+      {head}
+      <Box h={46} r={14} />
+      {rows(4)}
+    </div>
+  );
+}
+
 const SCREENS: Record<string, () => React.ReactNode> = { calendar: Calendar, discover: Discover, results: Results };
 
 const PATIENCE = 8_000;
@@ -147,7 +157,7 @@ export function Skeleton() {
       Loading
     </p>
   );
-  if (kind !== 't') {
+  if (kind !== 't' && kind !== 'admin') {
     return (
       <main className="page stack sk-screen">
         {status}
@@ -160,7 +170,7 @@ export function Skeleton() {
       </main>
     );
   }
-  const Screen = SCREENS[screen] ?? Home;
+  const Screen = kind === 'admin' ? Admin : (SCREENS[screen] ?? Home);
   return (
     <div className="app sk-screen">
       {status}
