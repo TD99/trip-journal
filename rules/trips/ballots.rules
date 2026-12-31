@@ -1,0 +1,19 @@
+      // One document per member, one entry per idea, one idea changed per write.
+      match /ballots/{m} {
+        function idea() { return get(/databases/$(db)/documents/trips/$(t)/ideas/$(request.resource.data.last)).data; }
+        function validVote(d) {
+          return d.votes[d.last].keys().hasOnly(['c', 'v', 't'])
+            && d.votes[d.last].c in ['yes', 'must', 'no', 'skip']
+            && idea().status == 'published'
+            && d.votes[d.last].v == idea().version
+            && d.votes[d.last].t == request.time;
+        }
+        function envelope(d) { return d.keys().hasOnly(['votes', 'last']) && d.last is string && d.votes is map; }
+        allow read: if isMember(t);
+        allow create: if isMe(t, m) && envelope(request.resource.data)
+          && request.resource.data.votes.keys().hasOnly([request.resource.data.last])
+          && validVote(request.resource.data);
+        allow update: if isMe(t, m) && envelope(request.resource.data)
+          && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.resource.data.last])
+          && (!(request.resource.data.last in request.resource.data.votes) || validVote(request.resource.data));
+      }

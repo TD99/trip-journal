@@ -1,0 +1,33 @@
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function email() { return request.auth.token.email.lower(); }
+    function idFor(address) { return hashing.sha256(address).toHexString().lower(); }
+    function accessPath(t) { return /databases/$(db)/documents/trips/$(t)/access/$(email()); }
+    // Website admins have organizer rights on every trip.
+    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(email())); }
+    function onList(t) { return signedIn() && exists(accessPath(t)); }
+    function mine(t) { return get(accessPath(t)).data; }
+    function isMember(t) { return isAdmin() || onList(t); }
+    function isOrganizer(t) { return isAdmin() || (onList(t) && mine(t).role == 'organizer'); }
+    // Organizers and editors change shared content; viewers change only what is their own.
+    function canEdit(t) { return isAdmin() || (onList(t) && mine(t).role in ['organizer', 'editor']); }
+    // Only the allowlist links an email to a member, and only organizers write it.
+    function isMe(t, memberId) { return onList(t) && mine(t).memberId == memberId; }
+    // Who a change is signed with. An admin who is not on the trip signs with the id of their email.
+    function myId(t) { return onList(t) ? mine(t).memberId : idFor(email()); }
+
+    // The audit log. A shared change is only accepted together with a new entry, signed by whoever makes it,
+    // that the head document points at. Entries can never be changed or removed.
+    function headId(t) { return getAfter(/databases/$(db)/documents/trips/$(t)/audit/head).data.id; }
+    function logged(t) {
+      return !exists(/databases/$(db)/documents/trips/$(t)/history/$(headId(t)))
+        && getAfter(/databases/$(db)/documents/trips/$(t)/history/$(headId(t))).data.by == myId(t);
+    }
+
+    function dayOrNull(v) { return v == null || (v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function link(v) { return v is string && (v == '' || v.matches('https://.*')); }
+

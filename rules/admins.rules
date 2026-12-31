@@ -1,0 +1,10 @@
+    // Website admins. Managed only from the console or a trusted script.
+    match /admins/{address} {
+      allow get: if signedIn() && address == email();
+    }
+
+    // Lets a signed-in user find their own trips.
+    match /{path=**}/access/{address} {
+      allow read: if signedIn() && resource.data.email == email();
+    }
+

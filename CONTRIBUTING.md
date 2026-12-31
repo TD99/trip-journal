@@ -23,6 +23,10 @@ Titles and commits are [Conventional Commits](https://www.conventionalcommits.or
 | `feat!:` or `BREAKING CHANGE:`                      | Data or behaviour that older copies cannot handle | major   |
 | `docs:` `refactor:` `test:` `build:` `ci:` `chore:` | Everything else                                   | none    |
 
+## Database rules
+
+The rules are written in [`rules/`](rules), one file per area. `npm run build:rules` puts them together into `firestore.rules`, which is committed; `npm test` fails when the two differ. The emulators and the rules tests run it by themselves.
+
 ## Formatting
 
 [Prettier](https://prettier.io) formats the code and `tofu fmt` the infrastructure; pull requests are checked for both. `npm run format` does it for you.

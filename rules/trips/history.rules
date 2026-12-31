@@ -1,0 +1,23 @@
+      match /history/{h} {
+        // What a kind of entry may claim follows who may make that change.
+        function mayClaim(d) {
+          return d.kind in ['rsvp', 'calendar', 'note', 'vote']
+            || (d.kind in ['route', 'files', 'planning', 'idea', 'decision'] && canEdit(t))
+            || (d.kind in ['trip', 'person'] && isOrganizer(t));
+        }
+        allow read: if isMember(t);
+        allow create: if isMember(t)
+          && request.resource.data.keys().hasOnly(['kind', 'action', 'target', 'label', 'before', 'after', 'by', 'at'])
+          && request.resource.data.by == myId(t) && request.resource.data.at == request.time
+          && request.resource.data.action in ['add', 'edit', 'remove', 'restore']
+          && text(request.resource.data.target, 200) && text(request.resource.data.label, 200)
+          && mayClaim(request.resource.data) && headId(t) == h;
+      }
+
+      match /audit/{doc} {
+        allow read: if isMember(t);
+        allow create, update: if isMember(t) && doc == 'head' && request.resource.data.keys().hasOnly(['id'])
+          && !exists(/databases/$(db)/documents/trips/$(t)/history/$(request.resource.data.id))
+          && existsAfter(/databases/$(db)/documents/trips/$(t)/history/$(request.resource.data.id));
+      }
+

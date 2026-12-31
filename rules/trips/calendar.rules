@@ -1,0 +1,33 @@
+      match /availability/{m} {
+        allow read: if isMember(t);
+        allow create, update: if isMe(t, m)
+          && request.resource.data.keys().hasOnly(['days', 'arriveFrom', 'arriveTo', 'leaveFrom', 'leaveTo', 'origin'])
+          && request.resource.data.get('days', {}).size() <= 400
+          && request.resource.data.get('days', {}).values().toSet().hasOnly(['yes', 'maybe', 'no'])
+          && dayOrNull(request.resource.data.get('arriveFrom', null))
+          && dayOrNull(request.resource.data.get('arriveTo', null))
+          && dayOrNull(request.resource.data.get('leaveFrom', null))
+          && dayOrNull(request.resource.data.get('leaveTo', null))
+          && text(request.resource.data.get('origin', ''), 80);
+      }
+
+      // Notes are visible to everyone on the trip and belong to their author.
+      match /notes/{n} {
+        function validNote() {
+          return isMe(t, request.resource.data.memberId)
+            && request.resource.data.keys().hasOnly(['memberId', 'target', 'text'])
+            && text(request.resource.data.target, 200) && text(request.resource.data.text, 2000);
+        }
+        allow read: if isMember(t);
+        allow create: if validNote();
+        allow update: if validNote() && isMe(t, resource.data.memberId);
+        allow delete: if isMe(t, resource.data.memberId);
+      }
+
+      // Shared planning notes: everyone reads them, editors write them.
+      match /planning/{doc} {
+        allow read: if isMember(t);
+        allow create, update: if canEdit(t) && doc == 'notes' && request.resource.data.keys().hasOnly(['text'])
+          && request.resource.data.text is string && request.resource.data.text.size() <= 4000 && logged(t);
+      }
+

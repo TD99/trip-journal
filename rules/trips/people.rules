@@ -1,0 +1,38 @@
+      match /access/{address} {
+        function validAccess(d) {
+          return d.keys().hasOnly(['email', 'memberId', 'role', 'tripId'])
+            && d.email == address && address == address.lower() && d.tripId == t
+            && d.memberId is string && existsAfter(/databases/$(db)/documents/trips/$(t)/members/$(d.memberId))
+            && d.role in ['organizer', 'editor', 'viewer'];
+        }
+        allow get: if signedIn() && (address == email() || isOrganizer(t));
+        allow list: if isOrganizer(t);
+        allow create: if isOrganizer(t) && validAccess(request.resource.data) && logged(t);
+        // Organizers cannot demote or remove themselves, so a trip always keeps one. Admins can.
+        allow update: if isOrganizer(t) && (address != email() || isAdmin()) && validAccess(request.resource.data) && logged(t);
+        allow delete: if isOrganizer(t) && (address != email() || isAdmin()) && logged(t);
+      }
+
+      match /members/{m} {
+        function validMember(d) {
+          return d.keys().hasOnly(['name', 'role', 'rsvp', 'joined', 'removed', 'photo'])
+            && link(d.get('photo', ''))
+            && text(d.name, 60) && d.name.size() > 0 && d.role in ['organizer', 'editor', 'viewer']
+            && d.rsvp in ['coming', 'maybe', 'no', 'none'] && d.joined is bool && d.removed is bool;
+        }
+        function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+        // Organizers set roles and answers for anyone. A name is theirs only until the person signs in,
+        // and "signed in" can only be taken back (when their email changes), never claimed.
+        function organizerChange() {
+          return isOrganizer(t) && changed().hasOnly(['name', 'role', 'removed', 'rsvp', 'joined'])
+            && (!changed().hasAny(['name']) || resource.data.joined == false)
+            && (!changed().hasAny(['joined']) || request.resource.data.joined == false);
+        }
+        allow read: if isMember(t);
+        allow create: if isOrganizer(t) && validMember(request.resource.data) && request.resource.data.joined == false && logged(t);
+        allow update: if validMember(request.resource.data) && (
+          (isMe(t, m) && changed().hasOnly(['name', 'rsvp', 'joined', 'photo']))
+          || (organizerChange() && logged(t))
+        );
+      }
+

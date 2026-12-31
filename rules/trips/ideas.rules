@@ -1,0 +1,34 @@
+      function validIdea(d) {
+        return d.keys().hasOnly(['title', 'summary', 'category', 'tags', 'region', 'facts', 'sources', 'verification',
+                                 'lastChecked', 'image', 'provenance', 'version', 'status', 'createdBy', 'updatedBy'])
+          && text(d.title, 120) && d.title.size() >= 3 && text(d.summary, 900) && text(d.region, 60)
+          && d.category in ['places', 'activities', 'food', 'shopping', 'nature', 'culture', 'other']
+          && d.provenance in ['member', 'ai', 'research']
+          && d.verification in ['checked', 'unchecked', 'estimate', 'conflicting']
+          && d.sources is list && d.sources.size() <= 6 && d.tags is list && d.tags.size() <= 8
+          && d.facts is map && d.version is int && d.status in ['published', 'archived']
+          && (d.image == null || (d.image.url is string && d.image.url.matches('https://.*') && link(d.image.page)))
+          && d.updatedBy == myId(t);
+      }
+
+      // Editors add, edit, remove and restore ideas and record decisions.
+      match /ideas/{i} {
+        allow read: if isMember(t);
+        allow create: if canEdit(t) && validIdea(request.resource.data)
+          && request.resource.data.version == 1 && request.resource.data.status == 'published'
+          && request.resource.data.createdBy == myId(t) && logged(t);
+        allow update: if canEdit(t) && validIdea(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.version >= resource.data.version
+          && request.resource.data.version <= resource.data.version + 1 && logged(t);
+        match /versions/{v} {
+          allow read: if isMember(t);
+          allow create: if canEdit(t) && request.resource.data.updatedBy == myId(t);
+        }
+      }
+
+      match /decisions/{i} {
+        allow read: if isMember(t);
+        allow write: if canEdit(t) && get(/databases/$(db)/documents/trips/$(t)).data.get('decisionsOpen', false) && logged(t);
+      }
+
