@@ -207,10 +207,19 @@
     height: 14px;
     border-radius: 3px;
     background: linear-gradient(#cfd4d8, #f3f5f6 45%, #dde1e4 50%, #eceff1);
+    overflow: hidden;
+    position: relative;
+  }
+  /* The frame lies over the fill: a shadow on the bar itself would be painted under it. */
+  :is(.meter, .bar, .deck-head .track)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
     box-shadow:
       inset 0 0 0 1px #9ba3aa,
       inset 0 0 0 2px #ffffffb3;
-    overflow: hidden;
+    pointer-events: none;
   }
   :is(.meter i, .bar > i, .deck-head .track i) {
     border-radius: 2px;
