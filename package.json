@@ -10,7 +10,7 @@
     "seed": "tsx scripts/seed.ts",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run src",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-journal \"vitest run tests\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-journal \"vitest run tests --no-file-parallelism\"",
     "prepare": "git config core.hooksPath .githooks",
     "typecheck": "tsc --noEmit",
     "check:private": "node scripts/check-private.mjs",
