@@ -1,4 +1,4 @@
-import { collection, deleteField, doc, getDoc, serverTimestamp, updateDoc, writeBatch, type WriteBatch } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch, type WriteBatch } from 'firebase/firestore';
 import { db } from './firebase.ts';
 import { save } from './sync.ts';
 import type { Availability, Choice, Day, DayStatus, Decision, Idea, IdeaContent, Member, Role, Rsvp, Trip } from '../domain/types.ts';
@@ -125,6 +125,8 @@ export function createTrip(data: Omit<Trip, 'id'>, me: { email: string; name: st
 
 export const updateTrip = (before: Trip, patch: Partial<Omit<Trip, 'id' | 'createdBy'>>, action: Action = 'edit') => {
   const t = before.id;
+  // The admins' list of trips. The trip screen keeps it in step, but deleting leaves that screen at once.
+  if ('deleted' in patch) void setDoc(doc(db, 'directory', t), { name: before.name, deleted: !!patch.deleted }, { merge: true }).catch(() => {});
   return save(logged(t, {
     kind: 'route' in patch ? 'route' : 'folders' in patch ? 'files' : 'trip', action, target: '', label: '',
     before: pick(before, Object.keys(patch)), after: patch,

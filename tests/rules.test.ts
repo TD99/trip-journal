@@ -245,16 +245,6 @@ describe('roles', () => {
     await assertFails(withLog(db, VERA, 'planning', (b) => b.set(doc(db, 'trips/alps/planning/notes'), { text: 'no' })));
     await assertFails(withLog(db, VERA, 'idea', (b) => b.set(doc(db, 'trips/alps/ideas/new'), idea(VERA))));
   });
-  it('gives a website admin organizer rights on every trip', async () => {
-    const db = as(ROOT);
-    await assertSucceeds(getDocs(collection(db, 'trips')));
-    await assertFails(getDocs(collection(as(ANA), 'trips')));
-    await assertSucceeds(withLog(db, ROOT, 'trip', (b) => b.update(doc(db, 'trips/italy'), { name: 'Italia' }), 'italy'));
-    await assertSucceeds(withLog(db, ROOT, 'person', (b) => b.update(doc(db, 'trips/alps/members', id(BEN)), { role: 'viewer' })));
-    await assertSucceeds(withLog(db, ROOT, 'person', (b) => b.set(doc(db, 'trips/alps/access', BEN), access('alps', BEN, 'viewer'))));
-    await assertSucceeds(withLog(db, ROOT, 'idea', (b) => b.set(doc(db, 'trips/alps/ideas/new'), idea(ROOT))));
-    await assertFails(setDoc(doc(as(ANA), 'admins', ANA), {}));
-  });
   it('lets an organizer invite, and an admin found a second trip', async () => {
     const db = as(ANA);
     await assertSucceeds(withLog(db, ANA, 'person', (b) => b.set(doc(db, 'trips/alps/members', id(EVE)), member('Eve'))));

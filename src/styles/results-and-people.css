@@ -497,3 +497,19 @@ img {
   --tone: var(--red);
   --on: var(--on-tone);
 }
+
+/* Those who run a trip without travelling, below the travellers. */
+.helpers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.helpers li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

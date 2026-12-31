@@ -3,12 +3,15 @@
 /** Calendar date "YYYY-MM-DD" in the destination's timezone. Never convert through local time. */
 export type Day = string;
 
-export type Role = 'organizer' | 'editor' | 'viewer';
+export type Role = 'organizer' | 'helper' | 'editor' | 'viewer';
 export const ROLES: { id: Role; label: string; can: string }[] = [
   { id: 'organizer', label: 'Organizer', can: 'Everything, including people, roles and trip details.' },
+  { id: 'helper', label: 'Helper', can: 'Everything an organizer can, without travelling: not asked and not counted.' },
   { id: 'editor', label: 'Editor', can: 'Takes part and edits the route, ideas and notes.' },
   { id: 'viewer', label: 'Viewer', can: 'Takes part, but changes nothing shared.' },
 ];
+/** Organizers and helpers run a trip. */
+export const manages = (role: Role) => role === 'organizer' || role === 'helper';
 export type Rsvp = 'coming' | 'maybe' | 'no' | 'none';
 
 export interface RouteBlock {
@@ -73,6 +76,8 @@ export interface Member {
   removed: boolean;
   /** Google profile picture, set by the member themselves on sign-in. */
   photo?: string;
+  /** An admin who added themselves to the trip. */
+  admin?: boolean;
 }
 
 export type DayStatus = 'yes' | 'maybe' | 'no';

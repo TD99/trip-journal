@@ -62,5 +62,12 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      # The addresses are a secret, so they stay out of the code and are masked in this public log.
+      # Versions from before the admin center have no such step.
+      - name: Name the permanent admins
+        if: hashFiles('scripts/permanent-admins.ts') != ''
+        run: node scripts/permanent-admins.ts
+        env:
+          PERMANENT_ADMINS: ${{ secrets.PERMANENT_ADMINS }}
       - run: npx --no-install firebase deploy --non-interactive --project "${{ vars.VITE_FIREBASE_PROJECT_ID }}"
       - run: node scripts/verify-deploy.mjs ${{ vars.SITE_URL }} https://${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}

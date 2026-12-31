@@ -83,6 +83,9 @@ for (const { id, ...idea } of ideas) {
 }
 
 if (args.demo) {
+  // An admin who is on no trip, to try the admin center and adding oneself.
+  await create(db.collection('admins').doc('admin@example.com'), {});
+  await create(db.collection('directory').doc(trip.id), { name: seed.trip.name, organizers: [args.name ?? email.split('@')[0]], people: 4, activeAt: Date.now(), deleted: false });
   const voters: string[] = [];
   for (const [i, name] of ['Ana', 'Ben', 'Cleo'].entries()) {
     const id = await addMember(`${name.toLowerCase()}@example.com`, name, 'editor', { rsvp: (['coming', 'coming', 'maybe'] as const)[i], joined: true });

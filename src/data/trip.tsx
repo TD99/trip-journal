@@ -8,7 +8,7 @@ import { setActor } from './actions.ts';
 import type { Entry } from '../domain/history.ts';
 import { loading, reportError } from './sync.ts';
 import {
-  emptyAvailability, type Access, type Availability, type Ballots, type Decision, type Idea, type Member, type Note, type Role, type Trip,
+  emptyAvailability, manages, type Access, type Availability, type Ballots, type Decision, type Idea, type Member, type Note, type Role, type Trip,
 } from '../domain/types.ts';
 import { range, isDay } from '../domain/dates.ts';
 
@@ -42,16 +42,11 @@ function useTripDoc(tripId: string) {
 }
 
 /** The list as last seen, so going back to it is instant. */
-let known: { email: string; trips: { trip: Trip; role: Role; memberId?: string }[] } | null = null;
+let known: { email: string; trips: { trip: Trip; role: Role; memberId: string }[] } | null = null;
 
 export function useMyTrips(email: string) {
-  const admin = useIsAdmin(email);
-  const own = useQuery<Access>(() => query(collectionGroup(db, 'access'), where('email', '==', email)), [email]);
-  // Website admins see every trip, on its guest list or not.
-  const all = useQuery<Trip>(() => (admin ? collection(db, 'trips') : null), [admin]);
-  const access = useMemo(() => (admin === null || !own || !all ? null : [
-    ...own, ...all.filter((t) => !own.some((a) => a.tripId === t.id)).map((t) => ({ tripId: t.id, role: 'organizer' as const })),
-  ]), [admin, own, all]);
+  // Only the guest lists say which trips are yours, for admins too.
+  const access = useQuery<Access>(() => query(collectionGroup(db, 'access'), where('email', '==', email)), [email]);
   // null marks a trip that can no longer be read, so it never holds up the list.
   const [trips, setTrips] = useState<Record<string, Trip | null>>({});
   useEffect(() => {
@@ -60,20 +55,13 @@ export function useMyTrips(email: string) {
       () => setTrips((t) => ({ ...t, [a.tripId]: null }))));
     return () => offs.forEach((off) => off());
   }, [access]);
-  loading.step = admin === null ? 'your account' : !own ? 'your invitations' : !all ? 'the list of all trips' : 'your trips';
+  loading.step = !access ? 'your invitations' : 'your trips';
   if (!access || access.some((a) => trips[a.tripId] === undefined)) return known?.email === email ? known.trips : null;
-  const list = access.flatMap((a) => (trips[a.tripId] ? [{ trip: trips[a.tripId]!, role: admin ? 'organizer' as const : a.role, memberId: (a as Partial<Access>).memberId }] : []))
+  const list = access.flatMap((a) => (trips[a.tripId] ? [{ trip: trips[a.tripId]!, role: a.role, memberId: a.memberId }] : []))
     .sort((a, b) => a.trip.windowStart.localeCompare(b.trip.windowStart));
   known = { email, trips: list };
   return list;
 }
-
-/** null until known. */
-export const useIsAdmin = (email: string) => {
-  const [admin, setAdmin] = useState<boolean | null>(null);
-  useEffect(() => onSnapshot(doc(db, 'admins', email), (s) => setAdmin(s.exists()), () => setAdmin(false)), [email]);
-  return admin;
-};
 
 /** Your own entry on a trip's allowlist: null if you are not on it, undefined while loading. */
 function useOwnAccess(tripId: string, email: string) {
@@ -87,7 +75,6 @@ const millis = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : (v as nu
 const byId = <T extends { id: string }>(list: T[]) => Object.fromEntries(list.map((x) => [x.id, x]));
 
 function useTripState(tripId: string, me: { email: string; memberId: string }) {
-  const admin = useIsAdmin(me.email);
   const access = useOwnAccess(tripId, me.email);
   const trip = useTripDoc(tripId);
   const sub = (...path: string[]) => collection(db, 'trips', tripId, ...path);
@@ -102,22 +89,20 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
   const myId = access?.memberId ?? me.memberId;
   setActor(myId);
   const listed = members?.find((m) => m.id === myId);
-  const role: Role = admin ? 'organizer' : access?.role ?? 'viewer';
+  const role: Role = access?.role ?? 'viewer';
 
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
 
-  const missingParts = Object.entries({ account: admin !== null, invitation: access !== undefined, trip, members, availability: availabilityDocs, ideas: ideaDocs, votes: ballotDocs, notes: noteDocs, planning, decisions: decisionDocs })
+  const missingParts = Object.entries({ invitation: access !== undefined, trip, members, availability: availabilityDocs, ideas: ideaDocs, votes: ballotDocs, notes: noteDocs, planning, decisions: decisionDocs })
     .filter(([, there]) => !there).map(([name]) => name);
   if (missingParts.length) loading.step = `this trip’s ${missingParts.join(', ')}`;
 
   return useMemo(() => {
-    if (admin === null || access === undefined || !trip || !members || !availabilityDocs || !ideaDocs || !ballotDocs || !noteDocs || !planning || !decisionDocs) return null;
-    if (trip === 'missing' || (!admin && (!access || !listed))) return 'missing' as const;
+    if (access === undefined || !trip || !members || !availabilityDocs || !ideaDocs || !ballotDocs || !noteDocs || !planning || !decisionDocs) return null;
+    if (trip === 'missing' || !access || !listed) return 'missing' as const;
     // A deleted trip is only there for those who can bring it back.
-    if (trip.deleted && role !== 'organizer') return 'missing' as const;
-    // A website admin who is not on the guest list runs the trip without being a traveller.
-    const self: Member = (access && listed) || { id: myId, name: me.email.split('@')[0], role, rsvp: 'none', joined: true, removed: false };
+    if (trip.deleted && !manages(role)) return 'missing' as const;
     const availability: Record<string, Availability> = Object.fromEntries(members.map((m) => [m.id, emptyAvailability()]));
     for (const a of availabilityDocs) availability[a.id] = { ...emptyAvailability(), ...a };
     const roster = members.filter((m) => !m.removed).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
@@ -135,15 +120,16 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
           .filter((f) => typeof f?.name === 'string' && typeof f.link === 'string' && f.link !== '')
           .map(({ id, name, link }) => ({ id, name, link })),
       },
-      me: self, now,
-      isOrganizer: role === 'organizer',
+      me: listed, now,
+      /** Runs the trip: organizers and helpers. */
+      isOrganizer: manages(role),
       /** May change the route, ideas, decisions and planning notes. */
       canEdit: role !== 'viewer',
-      /** On the guest list: may answer, mark days, vote and write notes of their own. */
-      takesPart: !!access && !!listed,
+      /** Travels: may answer, mark days and vote. Helpers only run the trip. */
+      takesPart: role !== 'helper',
       /** Who takes part: group counts, calendars and votes use this. */
-      members: roster.filter((m) => !away.has(m.id)),
-      /** Everyone on the list, including those not coming. */
+      members: roster.filter((m) => !away.has(m.id) && m.role !== 'helper'),
+      /** Everyone on the list, including helpers and those not coming. */
       roster,
       allMembers: byId(members),
       names: Object.fromEntries(members.map((m) => [m.id, m.name])),
@@ -160,7 +146,7 @@ function useTripState(tripId: string, me: { email: string; memberId: string }) {
       notes: noteDocs.filter((n) => n.memberId === myId || !away.has(n.memberId)),
       planningNotes: planning.find((p) => p.id === 'notes')?.text ?? '',
     };
-  }, [trip, members, availabilityDocs, ideaDocs, ballotDocs, noteDocs, planning, decisionDocs, admin, access, listed, role, myId, now, me.email]);
+  }, [trip, members, availabilityDocs, ideaDocs, ballotDocs, noteDocs, planning, decisionDocs, access, listed, role, myId, now]);
 }
 export type TripState = Exclude<ReturnType<typeof useTripState>, null | 'missing'>;
 const Ctx = createContext<TripState | null>(null);
