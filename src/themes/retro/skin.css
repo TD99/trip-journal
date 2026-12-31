@@ -523,7 +523,7 @@
   /* On a phone the sheet is a whole window standing at the foot of the screen, not one cut off by it. */
   @media (max-width: 599px) {
     .modal[open] {
-      padding: 0 6px calc(6px + env(safe-area-inset-bottom));
+      padding: 0 6px calc(6px + var(--safe-bottom));
     }
     .modal-box {
       border-radius: 8px;
