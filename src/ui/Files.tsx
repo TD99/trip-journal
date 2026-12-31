@@ -5,6 +5,7 @@ import { updateTrip } from '../data/actions.ts';
 import { reportError, useSync } from '../data/sync.ts';
 import { ask } from '../data/ask.ts';
 import { driveFolder } from '../domain/drive.ts';
+import { tidyLink } from '../domain/links.ts';
 import type { Folder } from '../domain/types.ts';
 import { Icon, Modal } from './bits.tsx';
 import { phone } from './native.ts';
@@ -108,9 +109,9 @@ function FolderEditor({ onClose }: { onClose: () => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (draft.some((f) => !f.name.trim())) return reportError('Each folder needs a name.');
-    if (draft.some((f) => !driveFolder(f.link))) return reportError('Each folder needs a Google Drive folder link.');
+    if (draft.some((f) => !driveFolder(tidyLink(f.link)))) return reportError('Each folder needs a Google Drive folder link.');
     if (stable(trip.folders ?? []) !== before && !(await ask({ title: 'Replace their folders?', text: 'Someone else changed the folders while you were editing.', yes: 'Replace with mine' }))) return;
-    updateTrip(trip, { folders: draft.map((f) => ({ ...f, name: f.name.trim(), link: f.link.trim() })) });
+    updateTrip(trip, { folders: draft.map((f) => ({ ...f, name: f.name.trim(), link: tidyLink(f.link) })) });
     close();
   };
   return (
@@ -141,7 +142,7 @@ function FolderEditor({ onClose }: { onClose: () => void }) {
                 <Icon name="x" size={18} />
               </button>
             </div>
-            <input type="url" aria-label={`${f.name} Drive link`} placeholder="Drive folder link" required value={f.link} onChange={(e) => set(f.id, { link: e.target.value })} />
+            <input type="text" inputMode="url" aria-label={`${f.name} Drive link`} placeholder="Drive folder link" required value={f.link} onChange={(e) => set(f.id, { link: e.target.value })} />
           </fieldset>
         ))}
         <button type="button" className="btn quiet" disabled={draft.length >= 20} onClick={() => setDraft([...draft, blank()])}>

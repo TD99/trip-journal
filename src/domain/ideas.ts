@@ -1,7 +1,8 @@
 import { CATEGORIES, FACT_CHOICES, type CategoryId, type Facts, type Idea, type IdeaContent } from './types.ts';
 import { isDay } from './dates.ts';
+import { cleanLink, linkProblem, LINK_LIMIT } from './links.ts';
 
-export const LIMITS = { title: 120, summary: 900, region: 60, tag: 30, tags: 8, sources: 6, url: 500 };
+export const LIMITS = { title: 120, summary: 900, region: 60, tag: 30, tags: 8, sources: 6, url: LINK_LIMIT };
 
 export function safeUrl(u: unknown): string | null {
   if (typeof u !== 'string' || u.length > LIMITS.url) return null;
@@ -55,8 +56,8 @@ export function validate(c: IdeaContent) {
   if ([lo, hi].some((n) => n !== undefined && !(n >= 0))) errors.push('Prices cannot be negative.');
   if (lo !== undefined && hi !== undefined && lo > hi) errors.push('The lowest price is above the highest.');
   if (durationHours !== undefined && !(durationHours > 0 && durationHours <= 720)) errors.push('Duration must be above zero.');
-  if (c.sources.some((s) => !safeUrl(s))) errors.push('Source links must start with https://.');
-  if (c.image && !safeUrl(c.image.url)) errors.push('The image link must start with https://.');
+  const links = [...c.sources.map((s) => linkProblem(s, 'source link')), linkProblem(c.image?.url ?? '', 'photo link'), linkProblem(c.image?.page ?? '', 'photo page link')];
+  errors.push(...links.filter((e): e is string => !!e));
   if (c.lastChecked && !isDay(c.lastChecked)) errors.push('The last-checked date is not a date.');
   return errors;
 }
@@ -158,7 +159,7 @@ export function toContent(raw: Record<string, unknown>, provenance: IdeaContent[
   for (const k of ['season', 'accessibility', 'groupSize', 'openingHours', 'station', 'bookAhead', 'tip'] as const) set(k, f[k] ? cleanText(f[k], 120) : undefined);
   for (const k of ['bestTime', 'effort', 'payment'] as const) set(k, Object.hasOwn(FACT_CHOICES[k], String(f[k])) ? (f[k] as never) : undefined);
   const image = raw.image && typeof raw.image === 'object' ? (raw.image as Record<string, unknown>) : null;
-  const imageUrl = safeUrl(image ? image.url : raw.imageUrl);
+  const imageUrl = cleanLink(image ? image.url : raw.imageUrl).url;
   return {
     title: cleanText(raw.title, LIMITS.title),
     summary: cleanText(raw.summary ?? raw.description, LIMITS.summary),
@@ -169,12 +170,14 @@ export function toContent(raw: Record<string, unknown>, provenance: IdeaContent[
     region: cleanText(raw.region ?? raw.destination, LIMITS.region),
     facts,
     sources: list(raw.sources ?? raw.sourceUrl)
-      .map(safeUrl)
+      .map((u) => cleanLink(u).url)
       .filter((u): u is string => !!u)
       .slice(0, LIMITS.sources),
     verification: ['checked', 'estimate', 'conflicting'].includes(raw.verification as string) && provenance !== 'ai' ? (raw.verification as IdeaContent['verification']) : 'unchecked',
     lastChecked: isDay(raw.lastChecked) ? raw.lastChecked : null,
-    image: imageUrl ? { url: imageUrl, page: safeUrl(image?.page ?? raw.imagePage) ?? '', credit: cleanText(image?.credit ?? raw.imageCredit, 200), illustrative: Boolean(image?.illustrative) } : null,
+    image: imageUrl
+      ? { url: imageUrl, page: cleanLink(image?.page ?? raw.imagePage).url ?? '', credit: cleanText(image?.credit ?? raw.imageCredit, 200), illustrative: Boolean(image?.illustrative) }
+      : null,
     provenance,
   };
 }

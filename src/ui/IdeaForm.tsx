@@ -5,6 +5,7 @@ import { archiveIdea, saveIdeas } from '../data/actions.ts';
 import { ask } from '../data/ask.ts';
 import { notify } from '../data/sync.ts';
 import { emptyContent, findDuplicates, LIMITS, validate } from '../domain/ideas.ts';
+import { tidyLink } from '../domain/links.ts';
 import { CATEGORIES, categoryLabel, FACT_CHOICES, type Facts, type IdeaContent } from '../domain/types.ts';
 import { Art, FactBlocks, Icon, Modal } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
@@ -30,9 +31,11 @@ type StepId = (typeof STEPS)[number]['id'];
 function problems(step: StepId, c: IdeaContent) {
   const all = validate(c);
   const about: Record<StepId, RegExp> = { what: /title|category/i, where: /source link/i, why: /description/i, details: /./ };
-  const extra = step === 'details' && c.image?.page && !c.image.page.startsWith('https://') ? ['The photo page link must start with https://.'] : [];
-  return [...all.filter((e) => about[step].test(e)), ...extra];
+  return all.filter((e) => about[step].test(e));
 }
+
+/** The links as they are saved. */
+const tidied = (c: IdeaContent): IdeaContent => ({ ...c, sources: c.sources.map(tidyLink), image: c.image && { ...c.image, url: tidyLink(c.image.url), page: tidyLink(c.image.page) } });
 
 /** One of a few answers as chips. Pressing the chosen one again means "not known". */
 function Pick<K extends keyof typeof FACT_CHOICES>({ label, name, value, onChange }: { label: string; name: K; value?: string; onChange: (v: Facts[K]) => void }) {
@@ -66,6 +69,8 @@ function Fields({ step, c, set }: { step: StepId; c: IdeaContent; set: (c: IdeaC
     set({ ...c, facts });
   };
   const num = (v: string) => (v === '' ? undefined : Number(v));
+  // Once a link field is left, it shows the link as it will be saved.
+  const tidy = () => set(tidied(c));
   const text = (key: 'openingHours' | 'station' | 'season' | 'tip' | 'bookAhead' | 'accessibility' | 'groupSize', label: string, placeholder: string) => (
     <label className="field">
       {label}
@@ -112,7 +117,13 @@ function Fields({ step, c, set }: { step: StepId; c: IdeaContent; set: (c: IdeaC
         <input aria-label="Area or city" value={c.region} maxLength={LIMITS.region} placeholder="Area or city" onChange={(e) => set({ ...c, region: e.target.value })} />
         <label className="field">
           A link to read more (optional)
-          <input type="url" value={c.sources[0] ?? ''} placeholder="https://" onChange={(e) => set({ ...c, sources: e.target.value ? [e.target.value, ...c.sources.slice(1)] : c.sources.slice(1) })} />
+          <input
+            type="url"
+            value={c.sources[0] ?? ''}
+            placeholder="https://"
+            onBlur={tidy}
+            onChange={(e) => set({ ...c, sources: e.target.value ? [e.target.value, ...c.sources.slice(1)] : c.sources.slice(1) })}
+          />
         </label>
       </>
     );
@@ -176,6 +187,7 @@ function Fields({ step, c, set }: { step: StepId; c: IdeaContent; set: (c: IdeaC
           Photo link (only one you may use)
           <input
             type="url"
+            onBlur={tidy}
             value={c.image?.url ?? ''}
             onChange={(e) =>
               set({ ...c, image: e.target.value ? { url: e.target.value, page: c.image?.page ?? '', credit: c.image?.credit ?? '', illustrative: c.image?.illustrative ?? false } : null })
@@ -190,7 +202,7 @@ function Fields({ step, c, set }: { step: StepId; c: IdeaContent; set: (c: IdeaC
             </label>
             <label className="field">
               Page where the photo comes from
-              <input type="url" value={c.image.page} onChange={(e) => set({ ...c, image: { ...c.image!, page: e.target.value } })} />
+              <input type="url" value={c.image.page} onBlur={tidy} onChange={(e) => set({ ...c, image: { ...c.image!, page: e.target.value } })} />
             </label>
             <label className="check">
               <input type="checkbox" checked={c.image.illustrative} onChange={(e) => set({ ...c, image: { ...c.image!, illustrative: e.target.checked } })} />
@@ -265,7 +277,7 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
     if (b >= 0) return stopAt(b);
     if (existing && draft.changed() && !(await ask({ title: 'Replace their changes?', text: 'Someone else changed this idea since you started.', yes: 'Replace with mine' }))) return;
     draft.clear();
-    const { ids } = saveIdeas(trip.id, me.id, [{ draft: c, existing }]);
+    const { ids } = saveIdeas(trip.id, me.id, [{ draft: tidied(c), existing }]);
     navigate(`/t/${trip.id}/idea/${ids[0]}`, { replace: true });
   };
   const submit = (e: FormEvent) => {
