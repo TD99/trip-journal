@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Fab } from './Fab.tsx';
 import { useTrip } from '../data/trip.tsx';
 import { castVote, clearVote } from '../data/actions.ts';
-import { deckOrder, openCards, undoable, type Answered } from '../domain/deck.ts';
+import { deckOrder, openCards, takenBack, undoable, type Answered } from '../domain/deck.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
 import { safeUrl } from '../domain/ideas.ts';
@@ -145,6 +145,8 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   /** The card on top at the last look, to notice when it is answered somewhere else. */
   const [seen, setSeen] = useState<string>();
   const [returning, setReturning] = useState<{ id: string; choice: Choice } | null>(null);
+  /** The answers at the last look, to notice one being taken back on another device. */
+  const [looked, setLooked] = useState(ballot);
   // What can be undone lasts as long as the tab, through other pages and reloads.
   const [history, setHistory] = useKept<Answered[]>(`undo:${seed}`, []);
   /** Set while going through skipped cards again; holds the ones already looked at. */
@@ -170,13 +172,22 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const filtered = filter.categories.length + filter.regions.length > 0;
   const queue = (revisit ? skipped.filter((id) => !revisit.has(id)) : open).filter((id) => matches(id) && id !== leaving?.id);
   const back = returning && cards[returning.id] ? returning.id : undefined;
-  const id = leaving?.id ?? back ?? queue[0];
+  // A card under the finger stays on top: whatever arrives waits until it is let go.
+  const id = leaving?.id ?? (drag.on && seen ? seen : (back ?? queue[0]));
   const nextId = queue.find((x) => x !== id);
   // Answered on another device: send it off the way it would have gone here. Decided while
   // rendering, so the card never leaves the page before it has flown.
   if (seen && !leaving && !revisit && seen !== id && ballot?.[seen] && cards[seen] && !open.includes(seen) && matches(seen)) {
     setLeaving({ id: seen, choice: ballot[seen].c, remote: true });
   } else if (!leaving && seen !== id) setSeen(id);
+  // Taken back on another device: it returns the way it left, as after Undo here.
+  if (looked !== ballot && !leaving && !drag.on) {
+    setLooked(ballot);
+    const again = revisit ? undefined : takenBack(queue, cards, looked)[0];
+    if (again && again !== returning?.id) setReturning({ id: again, choice: looked![again].c });
+    // Answered elsewhere once more: no longer held on top, so that it can leave.
+    else if (returning && !looked?.[returning.id] && ballot?.[returning.id]) setReturning(null);
+  }
   const item = id ? cards[id] : undefined;
   const total = Object.keys(cards).length;
   const inFilter = Object.keys(cards).filter(matches);

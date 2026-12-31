@@ -59,3 +59,6 @@ export function undoable(history: Answered[], cards: Cards, ballot: Ballot | und
   }
   return [];
 }
+
+/** Of the cards still to answer, those that were settled in an earlier look: their answer was taken back. */
+export const takenBack = (open: string[], cards: Cards, before: Ballot | undefined): string[] => open.filter((id) => (before?.[id]?.v ?? -1) >= cards[id].version);
