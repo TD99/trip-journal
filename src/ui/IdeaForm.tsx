@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { refusePaused } from '../data/commit.ts';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTrip } from '../data/trip.tsx';
 import { archiveIdea, saveIdeas } from '../data/actions.ts';
@@ -275,6 +276,7 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
   const save = async () => {
     const b = blocked(STEPS.length - 1);
     if (b >= 0) return stopAt(b);
+    if (refusePaused()) return;
     if (existing && draft.changed() && !(await ask({ title: 'Replace their changes?', text: 'Someone else changed this idea since you started.', yes: 'Replace with mine' }))) return;
     draft.clear();
     const { ids } = saveIdeas(trip.id, me.id, [{ draft: tidied(c), existing }]);
@@ -355,6 +357,7 @@ function Wizard({ existing, onClose }: { onClose: () => void; existing?: ReturnT
             type="button"
             className="btn danger"
             onClick={async () => {
+              if (refusePaused()) return;
               const removing = existing.status === 'published';
               if (removing && !(await ask({ title: `Remove “${existing.title}”?`, text: 'It leaves everyone’s list. You can restore it under Organize or History.', yes: 'Remove', danger: true })))
                 return;

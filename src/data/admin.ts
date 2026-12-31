@@ -3,6 +3,8 @@
 import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch, type WriteBatch } from 'firebase/firestore';
 import { auth, db } from './firebase.ts';
 import { memberIdFor, revoke, setActor } from './actions.ts';
+import { commit } from './commit.ts';
+import { paused } from './settings.ts';
 import { save } from './sync.ts';
 import type { AppRole, Person } from '../domain/people.ts';
 import type { Member, Role } from '../domain/types.ts';
@@ -18,7 +20,17 @@ function change(by: string, target: string, action: LogAction, detail: string, w
   write(batch);
   batch.set(entry, { action, target, detail, by, at: serverTimestamp() });
   batch.set(doc(db, 'appHead', 'log'), { id: entry.id });
-  return batch.commit();
+  return commit(batch);
+}
+
+/** A setting of the whole app. The one change that maintenance lets through, or nothing could end it. */
+export function changeSetting(by: string, part: 'public' | 'app', patch: Record<string, unknown>, said: string) {
+  const batch = writeBatch(db);
+  const entry = doc(collection(db, 'accessLog'));
+  batch.set(doc(db, 'settings', part), patch, { merge: true });
+  batch.set(entry, { action: 'setting', target: part, detail: said.slice(0, 200), by, at: serverTimestamp() });
+  batch.set(doc(db, 'appHead', 'log'), { id: entry.id });
+  return save(batch.commit(), 'The setting', said, 'gear');
 }
 
 const entry = (by: string, role: AppRole) => ({ role: role === 'collaborator' ? 'collaborator' : 'user', by, at: serverTimestamp() });
@@ -64,7 +76,7 @@ export const unblock = (by: string, person: Person) => save(change(by, person.em
 export const decline = (by: string, email: string) => save(change(by, email, 'decline', '', (b) => b.update(doc(db, 'requests', email), { declined: true })), 'The answer', email, 'people');
 
 /** Lets someone who was declined ask again. */
-export const forgetRequest = (email: string) => save(writeBatch(db).delete(doc(db, 'requests', email)).commit(), 'The request', email, 'people');
+export const forgetRequest = (email: string) => save(commit(writeBatch(db).delete(doc(db, 'requests', email))), 'The request', email, 'people');
 
 /* In a trip */
 
@@ -103,7 +115,7 @@ function stepIn(
   batch.set(doc(db, 'trips', t, 'notices', id), { kind, memberId: about.memberId, name: about.name, role: after ?? before ?? '', actor: myName(me.email), by: me.id, at, seen: [] });
   const action = { joined: 'join', role: 'trip-role', left: 'leave', removed: 'trip-remove' }[kind];
   batch.set(doc(db, 'accessLog', id), { action, target: about.email, detail: tripName.slice(0, 200), by: me.email, at });
-  return batch.commit();
+  return commit(batch);
 }
 
 /** Adds the admin to a trip as its helper. Their earlier record there is brought back. */
@@ -171,7 +183,7 @@ export async function removePerson(by: string, person: Person, seats: Seat[]) {
   for (const seat of seats) {
     const t = seat.tripId;
     // Keeps the trip in the admins' list even when nobody is left on it.
-    await setDoc(doc(db, 'directory', t), {}, { merge: true }).catch(() => {});
+    if (!paused()) await setDoc(doc(db, 'directory', t), {}, { merge: true }).catch(() => {});
     let done: boolean;
     if (seat.mine?.manages) {
       setActor(seat.mine.memberId);

@@ -68,11 +68,11 @@
 }
 .deck {
   position: relative;
-  height: clamp(300px, calc(100dvh - 482px - env(safe-area-inset-top) - var(--safe-bottom)), 600px);
+  height: clamp(300px, calc(100dvh - 482px - var(--above, 0px) - env(safe-area-inset-top) - var(--safe-bottom)), 600px);
 }
 @media (min-width: 900px) {
   .deck {
-    height: clamp(420px, calc(100dvh - 300px), 640px);
+    height: clamp(420px - var(--above, 0px), calc(100dvh - 300px - var(--above, 0px)), 640px);
   }
 }
 .swipe {
@@ -324,6 +324,23 @@
 .try .answer {
   position: relative;
   z-index: 4;
+}
+/* Looking through the cards while nothing can be answered. */
+.browse {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 0.9rem;
+}
+.browse p {
+  min-width: 7rem;
+  text-align: center;
+  font-weight: 700;
+}
+.browse button:disabled {
+  opacity: 0.4;
 }
 .minor {
   margin-top: 0;

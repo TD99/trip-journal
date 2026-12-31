@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, signOut } from '../data/firebase.ts';
 import { save } from '../data/sync.ts';
+import { refusePaused } from '../data/commit.ts';
+import { useSettings } from '../data/settings.ts';
+import { Banners } from './Banners.tsx';
 
 export function Blocked({ email }: { email: string }) {
   return (
@@ -27,12 +30,15 @@ export function NotInvited({ email, name }: { email: string; name: string }) {
       ),
     [email],
   );
-  const ask = () => save(setDoc(doc(db, 'requests', email), { name: name.slice(0, 80), at: serverTimestamp(), declined: false }), 'Your request', email, 'people');
+  const { requests } = useSettings().pub;
+  const ask = () => !refusePaused() && save(setDoc(doc(db, 'requests', email), { name: name.slice(0, 80), at: serverTimestamp(), declined: false }), 'Your request', email, 'people');
   return (
     <main className="page empty">
       <h1>You’re not invited yet</h1>
       <p>{email} may not use this app. If someone invited another address of yours, sign in with that one.</p>
-      {request === null && (
+      <Banners />
+      {request === null && !requests && <p className="soft">Ask someone who uses it to invite you.</p>}
+      {request === null && requests && (
         <button type="button" className="btn solid" onClick={ask}>
           Ask for access
         </button>

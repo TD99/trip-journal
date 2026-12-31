@@ -1,6 +1,8 @@
 import { collection, deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch, type WriteBatch } from 'firebase/firestore';
 import { db } from './firebase.ts';
 import { save } from './sync.ts';
+import { commit } from './commit.ts';
+import { paused } from './settings.ts';
 import type { Availability, Choice, Day, DayStatus, Decision, Idea, IdeaContent, Member, Role, Rsvp, Trip } from '../domain/types.ts';
 import type { Action, Change, Values } from '../domain/history.ts';
 import { isMaterialChange } from '../domain/ideas.ts';
@@ -94,7 +96,7 @@ function logged(t: string, c: Change, write: (b: WriteBatch) => void) {
   const batch = writeBatch(db);
   write(batch);
   log(batch, t, c);
-  return batch.commit();
+  return commit(batch);
 }
 
 const pick = (from: object, keys: string[]) => Object.fromEntries(keys.map((k) => [k, (from as Values)[k] ?? null]));
@@ -118,7 +120,7 @@ export function createTrip(data: Omit<Trip, 'id'>, me: { email: string; name: st
     batch.set(tdoc(tripRef.id, 'members', memberId), { name: me.name, role: 'organizer', rsvp: 'none', joined: false, removed: false });
     setActor(memberId);
     log(batch, tripRef.id, { kind: 'trip', action: 'add', target: '', label: data.name, before: null, after: null });
-    await batch.commit();
+    await commit(batch);
   })();
   return { id: tripRef.id, done: save(done, 'The trip', data.name, 'plus') };
 }
@@ -126,7 +128,7 @@ export function createTrip(data: Omit<Trip, 'id'>, me: { email: string; name: st
 export const updateTrip = (before: Trip, patch: Partial<Omit<Trip, 'id' | 'createdBy'>>, action: Action = 'edit') => {
   const t = before.id;
   // The admins' list of trips. The trip screen keeps it in step, but deleting leaves that screen at once.
-  if ('deleted' in patch) void setDoc(doc(db, 'directory', t), { name: before.name, deleted: !!patch.deleted }, { merge: true }).catch(() => {});
+  if ('deleted' in patch && !paused()) void setDoc(doc(db, 'directory', t), { name: before.name, deleted: !!patch.deleted }, { merge: true }).catch(() => {});
   return save(logged(t, {
     kind: 'route' in patch ? 'route' : 'folders' in patch ? 'files' : 'trip', action, target: '', label: '',
     before: pick(before, Object.keys(patch)), after: patch,
@@ -151,7 +153,7 @@ export function addPerson(t: string, { name, email, role, rsvp }: { name: string
     if (address) batch.set(tdoc(t, 'access', address), { email: address, memberId, role, tripId: t });
     const shown = back ? known!.data().name : name.trim() || address.split('@')[0];
     log(batch, t, { kind: 'person', action: 'add', target: memberId, label: shown, before: null, after: { role, rsvp } });
-    await batch.commit();
+    await commit(batch);
   })(), 'The new person', name.trim() || email.trim(), 'people');
 }
 
@@ -168,7 +170,7 @@ export function setEmail(t: string, m: Member, from: string, to: string) {
     if (m.joined) batch.update(tdoc(t, 'members', m.id), { joined: false });
     // Addresses stay out of the log: everyone on the trip can read it.
     log(batch, t, { kind: 'person', action: 'edit', target: m.id, label: m.name, before: null, after: { signInEmail: !from ? 'added' : !address ? 'removed' : 'changed' } });
-    await batch.commit();
+    await commit(batch);
   })(), 'The email', m.name, 'people');
 }
 
@@ -269,7 +271,7 @@ export function saveIdeas(t: string, memberId: string, list: { draft: IdeaConten
     before: one?.existing ? { ...content(one.existing) } : null,
     after: one ? { ...content(one.draft) } : { titles: list.map((x) => x.draft.title) },
   });
-  return { ids, done: save(batch.commit(), list.length > 1 ? 'The ideas' : 'The idea', one ? one.draft.title.trim() : `${list.length} ideas`, 'cards') };
+  return { ids, done: save(commit(batch), list.length > 1 ? 'The ideas' : 'The idea', one ? one.draft.title.trim() : `${list.length} ideas`, 'cards') };
 }
 
 export const archiveIdea = (t: string, memberId: string, idea: Idea, status: Idea['status']) =>

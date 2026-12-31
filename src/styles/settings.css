@@ -1,0 +1,80 @@
+/* How much room a banner takes from the top of a page, for what is sized to fit the screen. */
+.app:has(.banners) {
+  --above: 4rem;
+}
+.app:has(.banner + .banner) {
+  --above: 7.5rem;
+}
+
+/* Words for everyone, at the top of whatever page is open. */
+.banners {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--lift-panel);
+}
+.banner.warn {
+  background: var(--warn-wash);
+}
+.banner > svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.banner p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.banner-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -0.25rem -0.4rem -0.25rem 0;
+  border: 0;
+  border-radius: var(--r-round);
+  background: none;
+  color: var(--soft);
+}
+
+/* Inside a card a banner needs a shade of its own to read as one. */
+.panel .banner {
+  background: var(--paper);
+  box-shadow: none;
+}
+/* On the pages that centre their words, a message still reads from the left, across the column. */
+.empty .banners {
+  width: 100%;
+  max-width: 32rem;
+  margin-bottom: 0;
+  text-align: left;
+}
+.empty .banner p {
+  max-width: none;
+  color: inherit;
+}
+
+/* One setting after another within a card. */
+.setting {
+  display: grid;
+  gap: 0.4rem;
+}
+.setting + .setting {
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--line);
+}
+.panel > .stack .link.danger {
+  min-height: 0;
+  margin-left: 0.75rem;
+  padding: 0;
+}

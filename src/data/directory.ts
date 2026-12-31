@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase.ts';
+import { useSettings } from './settings.ts';
 import { useHistory, useTrip } from './trip.tsx';
 import { manages } from '../domain/types.ts';
 import { stable } from '../domain/drafts.ts';
@@ -10,6 +11,7 @@ import type { TripEntry } from '../domain/people.ts';
 export function useDirectory() {
   const { trip, roster, isOrganizer } = useTrip();
   const latest = useHistory(trip.id, 1);
+  const paused = useSettings().app.maintenance;
   const [stored, setStored] = useState<TripEntry | null | undefined>(undefined);
   // Only the server's word counts: writing on the strength of an old copy would undo newer changes.
   useEffect(
@@ -36,10 +38,10 @@ export function useDirectory() {
   };
   const next = stable(entry);
   useEffect(() => {
-    if (stored === undefined || !latest) return;
+    if (paused || stored === undefined || !latest) return;
     const ref = doc(db, 'directory', trip.id);
     if (isOrganizer) {
       if (stable(stored ?? {}) !== next) void setDoc(ref, entry).catch(() => {});
     } else if (stored && entry.activeAt > (stored.activeAt ?? 0) + 60_000) void updateDoc(ref, { activeAt: entry.activeAt }).catch(() => {});
-  }, [next, stored, latest, isOrganizer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [next, stored, latest, isOrganizer, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 }

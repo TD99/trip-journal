@@ -36,7 +36,7 @@ export function save(write: Promise<unknown>, what: string, detail?: string, ico
     (e: { code?: string }) => {
       console.error(e);
       set({ waiting: sent(new Set([id])) });
-      reportError(e.code === 'permission-denied'
+      reportError(e.code === 'paused' ? PAUSED : e.code === 'permission-denied'
         ? `${what} was not saved. You may no longer have access, or voting has closed.`
         : `${what} was not saved. Check your connection and try again.`);
       return false;
@@ -47,6 +47,8 @@ export function save(write: Promise<unknown>, what: string, detail?: string, ico
 export function followLeftOver(flushed: Promise<void>) {
   if (leftOver.size) flushed.then(() => set({ waiting: sent(leftOver) }), () => {});
 }
+/** What is said when maintenance keeps a change from being made. */
+export const PAUSED = 'Changes are paused for maintenance. Nothing was saved.';
 export const forgetWaiting = () => set({ waiting: [] });
 
 /** Something worth a word: what went wrong stays until it is read, what went right leaves by itself. */

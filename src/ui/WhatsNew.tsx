@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { wasSignedIn } from '../data/firebase.ts';
 import { unseen } from '../domain/releases.ts';
-import { RELEASES } from '../releases.ts';
+import { RELEASES, type Release } from '../releases.ts';
 import { Icon, Modal } from './bits.tsx';
 
 const KEY = 'seen-version';
@@ -36,27 +36,37 @@ export function WhatsNew() {
       }
     >
       <h2>What’s new</h2>
-      <ul className="news">
-        {news.flatMap((r) =>
-          r.items.map((item) => (
-            <li key={`${r.version} ${item.title}`}>
-              <span aria-hidden="true">
-                <Icon name={item.icon} />
-              </span>
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-              </div>
-            </li>
-          )),
-        )}
-      </ul>
+      <News releases={news} />
     </Modal>
   );
 }
 
+/** What changed, release by release. Also asked about before an update is taken. */
+export function News({ releases }: { releases: Release[] }) {
+  return (
+    <ul className="news">
+      {releases.flatMap((r) =>
+        r.items.map((item) => (
+          <li key={`${r.version} ${item.title}`}>
+            <span aria-hidden="true">
+              <Icon name={item.icon} />
+            </span>
+            <div>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          </li>
+        )),
+      )}
+    </ul>
+  );
+}
+
+/** For someone who has just read what a version brings: it need not be said again after updating. */
+export const markTold = (version: string) => localStorage.setItem(KEY, version);
+
 /** A dialog would cover the launch screen, so it waits for that to leave. */
-function useSplashGone() {
+export function useSplashGone() {
   const [gone, setGone] = useState(() => !document.getElementById('splash'));
   useEffect(() => {
     if (gone) return;

@@ -10,8 +10,9 @@ import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
 import { useSwipeTabs } from './native.ts';
 import { AwayNotice, useAway } from './Away.tsx';
+import { useSettings } from '../data/settings.ts';
 import { type Filter, passes } from './deckFilter.ts';
-import { Deck } from './Deck.tsx';
+import { Browse, Deck } from './Deck.tsx';
 
 export function Discover() {
   const { trip, canEdit } = useTrip();
@@ -30,11 +31,13 @@ export function Discover() {
       );
   }, [view, params, setParams]);
   const away = useAway();
+  // During maintenance nothing can be answered, but the cards can still be read.
+  const paused = useSettings().app.maintenance;
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>({ categories: [], regions: [] });
   const swipe = useSwipeTabs(['swipe', 'list'], view, (id) => setParams({ view: id }));
   return (
-    <div ref={swipe} className={`stack tight discover ${view === 'swipe' && !away ? 'fill' : ''}`}>
+    <div ref={swipe} className={`stack tight discover ${view === 'swipe' && (paused || !away) ? 'fill' : ''}`}>
       <Filters
         filter={filter}
         onChange={setFilter}
@@ -62,7 +65,7 @@ export function Discover() {
         tools={canEdit && view === 'list' && <Fab label="Add idea" onClick={() => navigate(`/t/${trip.id}/idea/new`)} />}
       />
       <div className="swap" key={view}>
-        {view === 'list' ? <List filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}
+        {view === 'list' ? <List filter={filter} /> : paused ? <Browse filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}
       </div>
     </div>
   );

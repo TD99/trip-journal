@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '../data/account.tsx';
+import { refusePaused } from '../data/commit.ts';
 import { block, invite, removePerson, setAppRole, unblock, type Seat } from '../data/admin.ts';
 import { useDirectoryList, usePeople } from '../data/adminLists.ts';
 import { ask } from '../data/ask.ts';
@@ -232,6 +233,7 @@ function Invite({ me, known, onClose }: { me: string; known: Person[]; onClose: 
     e.preventDefault();
     if (found.wrong.length) return reportError(`Not an email address: ${found.wrong.join(', ')}`);
     if (!found.emails.length) return reportError('Give at least one email address.');
+    if (refusePaused()) return;
     const blocked = found.emails.filter((a) => known.some((p) => p.email === a && p.banned));
     if (blocked.length) return reportError(`Blocked: ${blocked.join(', ')}. Unblock them first.`);
     // An invitation never takes a role away: that is done on the person's card, on purpose.

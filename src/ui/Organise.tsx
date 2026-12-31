@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
 import { useAccount } from '../data/account.tsx';
 import { useMarks } from '../data/marks.tsx';
+import { refusePaused } from '../data/commit.ts';
 import { changeOwnRole, leaveTrip } from '../data/admin.ts';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon, Modal } from './bits.tsx';
@@ -393,6 +394,7 @@ function Importer() {
             className="btn solid small"
             disabled={!preview.ok.length}
             onClick={() => {
+              if (refusePaused()) return;
               // Each idea is two writes and a batch holds at most 500.
               for (let i = 0; i < preview.ok.length; i += 200)
                 saveIdeas(
@@ -470,6 +472,7 @@ function TripSettings() {
           const f = formData(e);
           const wrong = linkProblem(f.image, 'cover link') ?? linkProblem(f.creditUrl, 'photo source link');
           if (wrong) return reportError(wrong);
+          if (refusePaused()) return;
           if (draft.changed() && !(await ask({ title: 'Replace their changes?', text: 'Someone else changed the trip details since you started.', yes: 'Replace with mine' }))) return;
           draft.clear();
           setFields(null);

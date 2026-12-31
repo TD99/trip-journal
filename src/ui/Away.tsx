@@ -1,20 +1,29 @@
 import { useTrip } from '../data/trip.tsx';
 import { setRsvp } from '../data/actions.ts';
+import { useSettings } from '../data/settings.ts';
 
 /** Someone who is not coming can look, but adds no days, votes or notes until that changes. */
 export const useAway = () => {
   const { me, takesPart } = useTrip();
-  return !takesPart || me.rsvp === 'no';
+  const paused = useSettings().app.maintenance;
+  return paused || !takesPart || me.rsvp === 'no';
 };
 
 /** Not coming: adds no notes either. Helpers may still write them. */
 export const useSittingOut = () => {
   const { me, takesPart } = useTrip();
-  return takesPart && me.rsvp === 'no';
+  const paused = useSettings().app.maintenance;
+  return paused || (takesPart && me.rsvp === 'no');
 };
 
 export function AwayNotice() {
   const { trip, me, takesPart } = useTrip();
+  if (useSettings().app.maintenance)
+    return (
+      <div className="notice">
+        <p>Changes are paused for maintenance.</p>
+      </div>
+    );
   if (!takesPart)
     return (
       <div className="notice">

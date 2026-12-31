@@ -335,6 +335,93 @@ export function Deck({ filter, onReset }: { filter: Filter; onReset: () => void 
   );
 }
 
+/** How far a card has to be pulled to turn to the next one. */
+const TURN = 60;
+
+/** The deck with nothing to answer: every card in its order, to page through and open. */
+export function Browse({ filter }: { filter: Filter }) {
+  const { trip, me, cards: every, availability } = useTrip();
+  const cards = ideasFor(every, availability[me.id], trip.route);
+  const seed = `${trip.id}:${me.id}`;
+  const order = deckOrder(cards, seed).filter((id) => passes(cards[id], filter));
+  // The place is kept, so that coming back from a card's details finds it again.
+  const [kept, setAt] = useKept(`browse:${seed}`, 0);
+  const at = Math.max(0, Math.min(kept, order.length - 1));
+  const id = order[at];
+  const go = (step: number) => setAt(Math.max(0, Math.min(at + step, order.length - 1)));
+  const navigate = useNavigate();
+  const open = () => navigate(`/t/${trip.id}/idea/${id}`);
+  const from = useRef<{ x: number; y: number } | null>(null);
+  const [pull, setPull] = useState(0);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, textarea, select, .pop') || document.querySelector('dialog[open]')) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      go(e.key === 'ArrowLeft' ? -1 : 1);
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  });
+
+  if (!id)
+    return (
+      <div className="panel empty">
+        <h2>No cards to look through</h2>
+        <p>Nothing matches the filter.</p>
+      </div>
+    );
+  const end = (e: React.PointerEvent) => {
+    const start = from.current;
+    from.current = null;
+    setPull(0);
+    if (!start) return;
+    const x = e.clientX - start.x;
+    if (Math.abs(x) >= TURN) go(x < 0 ? 1 : -1);
+    // Barely moved: that was a tap, which opens the idea.
+    else if (Math.abs(x) < 8 && Math.abs(e.clientY - start.y) < 8) open();
+  };
+  return (
+    <>
+      <div className="deck">
+        {order[at + 1] && <Card key={order[at + 1]} item={cards[order[at + 1]]} className="under" />}
+        <Card
+          key={id}
+          item={cards[id]}
+          onDetails={open}
+          className={from.current ? 'held' : 'moving'}
+          style={{ transform: `translateX(${pull}px)` }}
+          handlers={{
+            onPointerDown: (e) => {
+              if (e.button !== 0 || (e.target as HTMLElement).closest('a:not(.card-title), button')) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              from.current = { x: e.clientX, y: e.clientY };
+            },
+            onPointerMove: (e) => from.current && setPull(e.clientX - from.current.x),
+            onPointerUp: end,
+            onPointerCancel: () => {
+              from.current = null;
+              setPull(0);
+            },
+          }}
+        />
+      </div>
+      <div className="browse">
+        <button type="button" className="icon-btn" aria-label="Previous card" disabled={at === 0} onClick={() => go(-1)}>
+          <Icon name="back" size={20} />
+        </button>
+        <p role="status">
+          {at + 1} of {order.length}
+        </p>
+        <button type="button" className="icon-btn" aria-label="Next card" disabled={at === order.length - 1} onClick={() => go(1)}>
+          <Icon name="right" size={20} />
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** The card's labels on one line. Any that do not fit wait behind a count; the source link always shows. */
 function CardTags({ tags, children }: { tags: string[]; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
