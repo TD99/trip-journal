@@ -36,6 +36,7 @@ const FIELD: Record<string, string> = {
   text: 'Text',
   windowStart: 'First day',
   windowEnd: 'Last day',
+  extraDays: 'Days before and after',
   name: 'Name',
   description: 'Description',
   countries: 'Countries',

@@ -48,7 +48,7 @@ service cloud.firestore {
 
     match /trips/{t} {
       function validTrip(d) {
-        return d.keys().hasOnly(['name', 'description', 'countries', 'timezone', 'cover', 'windowStart', 'windowEnd',
+        return d.keys().hasOnly(['name', 'description', 'countries', 'timezone', 'cover', 'windowStart', 'windowEnd', 'extraDays',
                                  'confirmedStart', 'confirmedEnd', 'route', 'decisionsOpen', 'deleted', 'folders', 'showFiles', 'createdBy'])
           && d.get('decisionsOpen', false) is bool
           && d.get('deleted', false) in [true, false, null]
@@ -59,6 +59,7 @@ service cloud.firestore {
           && d.route is list && d.route.size() <= 40
           && link(d.cover.image) && link(d.cover.creditUrl)
           && dayOrNull(d.windowStart) && dayOrNull(d.windowEnd) && d.windowStart <= d.windowEnd
+          && d.get('extraDays', 5) is int && d.get('extraDays', 5) >= 0 && d.get('extraDays', 5) <= 30
           && dayOrNull(d.confirmedStart) && dayOrNull(d.confirmedEnd);
       }
       allow get: if isMember(t);

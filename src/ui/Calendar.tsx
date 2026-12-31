@@ -4,7 +4,7 @@ import { useTrip } from '../data/trip.tsx';
 import { saveAvailability } from '../data/actions.ts';
 import { reportError } from '../data/sync.ts';
 import { dayCounts, statusOn } from '../domain/availability.ts';
-import { addDays, diffDays, fmt, range, today, weekday } from '../domain/dates.ts';
+import { addDays, diffDays, fmt, range, today, travelWindow, weekday } from '../domain/dates.ts';
 import { stopColor, type Day, type DayStatus, type Note, type RouteBlock } from '../domain/types.ts';
 import { Avatar, Icon } from './bits.tsx';
 import { Person } from './Person.tsx';
@@ -26,12 +26,9 @@ const STATUS: Record<string, { label: string; mark: string }> = {
 type Brush = DayStatus | 'erase';
 const BRUSHES: Brush[] = ['yes', 'maybe', 'no', 'erase'];
 /** At least this many days either side of the trip, for early arrivals and late departures. */
-const PAD = 5;
-
 function useCalendarDays() {
   const { trip } = useTrip();
-  const from = addDays(trip.windowStart, -PAD),
-    to = addDays(trip.windowEnd, PAD);
+  const { first: from, last: to } = travelWindow(trip);
   // Out to whole weeks, so the calendar starts on a Monday and ends on a Sunday.
   return range(addDays(from, -weekday(from)), addDays(to, 6 - weekday(to)));
 }
@@ -252,16 +249,21 @@ function Mine() {
 function Flights() {
   const { trip, me, availability } = useTrip();
   const a = availability[me.id];
+  // The trip and the days around it that the calendar shows, for early arrivals and late departures.
+  const { first, last } = travelWindow(trip);
   const set = (kind: 'arrive' | 'leave', input: HTMLInputElement) => {
     const day = input.value;
     // While a year is being typed the field reports dates like 0002; wait for the whole thing.
     if (day && day < '2000') return;
     const lands = kind === 'arrive' ? day : (a.arriveFrom ?? ''),
       leaves = kind === 'leave' ? day : (a.leaveFrom ?? '');
-    if (lands && leaves && leaves < lands) {
+    const refuse = (why: string) => {
       input.value = (kind === 'arrive' ? a.arriveFrom : a.leaveFrom) ?? '';
-      return reportError('That would have you flying home before you land.');
-    }
+      reportError(why);
+    };
+    // A picker keeps to the limits; typing does not.
+    if (day && (day < first || day > last)) return refuse(`Pick a day between ${fmt(first)} and ${fmt(last)}.`);
+    if (lands && leaves && leaves < lands) return refuse('That would have you flying home before you land.');
     saveAvailability(trip.id, me.id, kind === 'arrive' ? { arriveFrom: day || null, arriveTo: day || null } : { leaveFrom: day || null, leaveTo: day || null }, a);
   };
   return (
@@ -272,13 +274,20 @@ function Flights() {
           <span className="row tight">
             <Icon name="land" size={18} />I land
           </span>
-          <input type="date" key={a.arriveFrom ?? ''} defaultValue={a.arriveFrom ?? ''} onChange={(e) => set('arrive', e.target)} />
+          <input type="date" min={first} max={last} key={a.arriveFrom ?? ''} defaultValue={a.arriveFrom ?? ''} onChange={(e) => set('arrive', e.target)} />
         </label>
         <label className="field">
           <span className="row tight">
             <Icon name="leave" size={18} />I fly home
           </span>
-          <input type="date" key={a.leaveFrom ?? ''} defaultValue={a.leaveFrom ?? ''} onChange={(e) => set('leave', e.target)} />
+          <input
+            type="date"
+            min={a.arriveFrom && a.arriveFrom > first ? a.arriveFrom : first}
+            max={last}
+            key={a.leaveFrom ?? ''}
+            defaultValue={a.leaveFrom ?? ''}
+            onChange={(e) => set('leave', e.target)}
+          />
         </label>
       </div>
       <label className="field">

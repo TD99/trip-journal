@@ -32,3 +32,12 @@ export function fmtRange(a: Day, b: Day) {
 export function today(timezone: string, now = Date.now()): Day {
   return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
+
+/** How many days around a trip its calendar shows and flights may fall on. The database rules hold the same limit. */
+export const EXTRA_DAYS = { usual: 5, max: 30 };
+
+/** The first and last day anybody may arrive or leave. */
+export function travelWindow(trip: { windowStart: string; windowEnd: string; extraDays?: number }) {
+  const extra = trip.extraDays ?? EXTRA_DAYS.usual;
+  return { first: addDays(trip.windowStart, -extra), last: addDays(trip.windowEnd, extra) };
+}
