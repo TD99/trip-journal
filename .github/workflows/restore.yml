@@ -26,9 +26,6 @@ on:
         description: The project id again, to say it is meant
         type: string
         required: true
-      ref:
-        type: string
-        default: main
     secrets:
       passphrase:
         required: true
@@ -49,10 +46,16 @@ jobs:
           CONFIRM: ${{ inputs.confirm }}
         run: |
           [ "$CONFIRM" = "$PROJECT" ] || { echo "::error::Type the project id to confirm."; exit 1; }
-      - uses: actions/checkout@v7
+      # An empty ref would quietly check out the caller instead.
+      - env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          [ -n "$SHA" ] || { echo "::error::GitHub did not say which commit this workflow is."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: TD99/trip-journal
-          ref: ${{ inputs.ref }}
+          # The very commit this workflow was called at, so that pinning the call pins the scripts too.
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           persist-credentials: false
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:

@@ -61,7 +61,7 @@ jobs:
       contents: read
       id-token: write
       issues: write
-    uses: TD99/trip-journal/.github/workflows/backup.yml@main
+    uses: TD99/trip-journal/.github/workflows/backup.yml@<commit sha> # main
     with:
       project: ${{ vars.PROJECT_ID }}
       identity-provider: ${{ vars.IDENTITY_PROVIDER }}
@@ -71,6 +71,8 @@ jobs:
 ```
 
 A restore workflow calls `restore.yml` the same way from `workflow_dispatch`, with `run-id`, `trip` and `confirm` as its inputs and `RESTORE_ACCOUNT` as the account.
+
+Pin the call to a commit, so that only code you have looked at runs next to your data; the scripts come from that same commit. Let Dependabot (`package-ecosystem: github-actions`) propose newer ones.
 
 Backups are kept for five days (`retention-days`). A failed or missing one opens an issue in the private repository.
 
