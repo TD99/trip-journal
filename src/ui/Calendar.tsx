@@ -83,7 +83,7 @@ function City({ stop }: { stop: ReturnType<ReturnType<typeof useStops>> }) {
   if (!stop) return <span className="city" aria-hidden="true" />;
   const name = stop.name.split(/[\s&,]+/)[0];
   return (
-    <span className={name.length > 7 ? 'city long' : 'city'} aria-hidden="true" style={{ '--stop': stop.color, '--on-stop': readable(stop.color) } as React.CSSProperties}>
+    <span className={name.length > 7 ? 'city long' : 'city'} aria-hidden="true" title={stop.name} style={{ '--stop': stop.color, '--on-stop': readable(stop.color) } as React.CSSProperties}>
       {name}
     </span>
   );
