@@ -1,0 +1,395 @@
+/* Discover */
+.deck-head {
+  display: grid;
+  gap: 0.35rem;
+}
+.deck-head p {
+  margin: 0;
+  max-width: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+.deck-head strong {
+  display: inline-block;
+  font: 800 1.35rem/1 var(--display);
+  color: var(--ink);
+  animation: count-up 0.35s var(--ease);
+}
+.deck-head p > span {
+  margin-left: auto;
+  font-weight: 700;
+}
+.deck-head .track {
+  height: 8px;
+  border-radius: calc(9px * var(--round));
+  background: var(--track);
+}
+.deck-head .track i {
+  position: relative;
+  display: block;
+  min-width: 8px;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--pine), var(--pine-bright));
+  transition: width 0.6s cubic-bezier(0.34, 1.4, 0.5, 1);
+  animation: fill-in 0.7s var(--ease);
+}
+/* A blossom rides the front of the bar. */
+.deck-head .track i::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--r-round);
+  background: #ef95b0;
+  border: 3px solid var(--card);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--shadow) 25.1%, transparent);
+}
+@keyframes count-up {
+  from {
+    translate: 0 60%;
+    opacity: 0;
+  }
+}
+@keyframes fill-in {
+  from {
+    width: 0;
+  }
+}
+/* A card in the hand or on its way goes over everything on the page, the view switch included. */
+.deck:has(> :is(.held, .leaving, .returning)) {
+  z-index: 7;
+}
+.deck {
+  position: relative;
+  height: clamp(300px, calc(100dvh - 482px - env(safe-area-inset-top) - var(--safe-bottom)), 600px);
+}
+@media (min-width: 900px) {
+  .deck {
+    height: clamp(420px, calc(100dvh - 300px), 640px);
+  }
+}
+.swipe {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-sheet);
+  background: var(--card);
+  box-shadow: var(--lift-deck);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.swipe.under {
+  scale: 0.95;
+  translate: 0 12px;
+  filter: brightness(0.93);
+  /* The card that was on top slides underneath when another returns over it. */
+  transition:
+    scale 0.28s ease-out,
+    translate 0.28s ease-out,
+    filter 0.28s ease-out,
+    transform 0.28s ease-out;
+}
+.swipe.moving {
+  transition:
+    transform 0.28s ease-out,
+    opacity 0.28s ease-out;
+}
+.swipe.returning {
+  animation: come-back 0.32s cubic-bezier(0.2, 0.8, 0.3, 1.05);
+}
+@keyframes come-back {
+  from {
+    transform: var(--from);
+    opacity: 0;
+  }
+}
+.swipe .art {
+  flex: 1;
+  min-height: 110px;
+}
+.swipe .info {
+  padding: 0.75rem 1rem 0.5rem;
+  display: grid;
+  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.swipe.expanded .info {
+  overflow-y: auto;
+  max-height: 75%;
+  touch-action: pan-y;
+}
+.art-tags {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  top: 0.75rem;
+  display: flex;
+  gap: 0.3rem;
+}
+.art-tags .tag {
+  flex: none;
+  white-space: nowrap;
+}
+.art-tags > .sizes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 0.3rem;
+  visibility: hidden;
+  pointer-events: none;
+  width: 0;
+  overflow: hidden;
+}
+.more-tags .pop-button {
+  min-height: 0;
+}
+.art-tags > .source {
+  margin-left: auto;
+}
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.swipe .stamp {
+  position: absolute;
+  top: 2rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.card-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+.card-foot .sources,
+.card-foot > p {
+  margin-right: auto;
+}
+.art {
+  position: relative;
+  background: center / cover;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.art .credit {
+  position: relative;
+  margin-left: auto;
+  font-size: 0.65rem;
+  color: #fff;
+  background: color-mix(in srgb, var(--shade) 60%, transparent);
+  padding: 0 0.4rem;
+  border-radius: calc(6px * var(--round)) 0 0 0;
+  max-width: 85%;
+  overflow-wrap: anywhere;
+}
+.art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.art.hero {
+  height: 240px;
+  flex: none;
+  border-radius: var(--r-sheet);
+}
+
+/* Facts and sources */
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.sources a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 0 0.8rem;
+  border-radius: var(--r-control);
+  border: var(--stroke) solid var(--line);
+  background: var(--card);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.sources span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Answer buttons: two big verdicts, the star above them for the swipe up, the rest quiet underneath. */
+.answer {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  width: min(100%, 21rem);
+  margin: 1.1rem auto 0;
+  padding: 0 0.5rem 0.55rem;
+  border-radius: var(--r-sheet);
+  background: var(--card);
+  box-shadow: var(--lift-answer);
+}
+.answer button {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.55rem 0 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.answer .disc {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--r-round);
+  transition:
+    transform 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+}
+.answer .no .disc {
+  background: var(--red);
+  color: var(--on-tone);
+}
+.answer .yes .disc {
+  background: var(--pine);
+  color: var(--on-tone);
+}
+.answer .must .disc {
+  width: 66px;
+  height: 66px;
+  margin-top: -1.65rem;
+  border: 4px solid var(--card);
+  box-sizing: content-box;
+  background: var(--must);
+  color: var(--on-must);
+}
+.answer .must svg {
+  fill: currentColor;
+}
+.answer button:hover .disc {
+  transform: translateY(-3px);
+}
+.answer button:active .disc {
+  transform: scale(0.9);
+}
+.answer button[aria-pressed='true'] {
+  color: var(--ink);
+}
+.answer:has([aria-pressed='true']) button[aria-pressed='false'] .disc {
+  opacity: 0.4;
+}
+.answer button[aria-pressed='true'] .disc {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.answer .must[aria-pressed='true'] .disc {
+  background: var(--plum);
+  color: var(--on-tone);
+}
+.try .answer {
+  position: relative;
+  z-index: 4;
+}
+.minor {
+  margin-top: 0;
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.minor button {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* Idea tiles and result cards */
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 0.75rem;
+}
+@media (min-width: 600px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.tiles a {
+  display: grid;
+  gap: 0.25rem;
+  text-decoration: none;
+}
+.tiles .art {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-card);
+  margin-bottom: 0.15rem;
+}
+.tiles strong {
+  font: 700 1.05rem/1.2 var(--display);
+}
+.badge {
+  position: relative;
+  margin: 0 0 0.4rem 0.4rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--r-pill);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--on-ink);
+  background: var(--ink);
+}
+.badge.yes {
+  background: var(--pine);
+  color: var(--on-tone);
+}
+.badge.must {
+  background: var(--must-edge);
+  color: var(--on-gold);
+}
+.badge.skip {
+  background: var(--plum);
+  color: var(--on-tone);
+}

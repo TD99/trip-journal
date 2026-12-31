@@ -1,0 +1,379 @@
+/* Shell: one content column everywhere. Phones get a top bar and bottom tabs, wide screens a sidebar. */
+.app {
+  min-height: 100dvh;
+  padding-bottom: calc(76px + var(--safe-bottom));
+  overflow: clip;
+}
+.page {
+  max-width: 672px;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 2rem;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 48px;
+}
+.page h1 {
+  font-size: calc(2.25rem * var(--display-size));
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--r-round);
+  border: var(--stroke) solid var(--line);
+  background: var(--card);
+  text-decoration: none;
+}
+.segment.compact > button {
+  flex: 1 0 auto;
+  min-width: 4rem;
+  min-height: 36px;
+  padding: 0.2rem 0.8rem;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.25rem;
+  max-width: 672px;
+  margin: 0 auto;
+}
+.tabs {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+  display: flex;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 6px 6px calc(6px + var(--safe-bottom));
+}
+.tab {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 56px;
+  align-content: center;
+  border-radius: calc(14px * var(--round));
+  text-decoration: none;
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.tab.active {
+  color: var(--ink);
+  background: var(--paper);
+}
+.side-only {
+  display: none;
+}
+.more-tab {
+  flex: 1;
+  display: grid;
+}
+.more-tab .pop-button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  border-radius: calc(14px * var(--round));
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.more-tab.on .pop-button {
+  color: var(--ink);
+  background: var(--paper);
+}
+.pop-panel .pop-item.go > svg {
+  margin-left: 0;
+  color: inherit;
+}
+@media (max-width: 899px) {
+  .tabs > .tab.spilled {
+    display: none;
+  }
+  .tabs:has(> .spilled.active)::before {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .app {
+    padding: 0 0 0 232px;
+  }
+  .top {
+    display: none;
+  }
+  .page {
+    padding-top: 1.5rem;
+  }
+  .tabs {
+    inset: 0 auto 0 0;
+    width: 232px;
+    flex-direction: column;
+    border: 0;
+    border-right: 1px solid var(--line);
+    padding: 1rem 0.75rem;
+    gap: 4px;
+  }
+  .tab {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0 0.9rem;
+    min-height: 48px;
+    font-size: 0.95rem;
+  }
+  .side-only {
+    display: block;
+  }
+  .more-tab {
+    display: none;
+  }
+  .tabs > .side-only:first-child {
+    padding: 0 0.4rem 0.75rem;
+  }
+  .side-foot {
+    margin-top: auto;
+    display: grid;
+    gap: 0.25rem;
+  }
+}
+.toast {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(92px + var(--safe-bottom));
+}
+
+/* Popover menus */
+.pop {
+  position: relative;
+  min-width: 0;
+}
+.pop-button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.pop-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(280px, 80vw);
+  display: grid;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 20%, transparent);
+  animation: rise 0.16s ease-out;
+}
+.pop.right .pop-panel {
+  left: auto;
+  right: 0;
+}
+.pop.up .pop-panel {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.pop-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: calc(10px * var(--round));
+  background: none;
+  text-align: left;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.pop-item:hover,
+.pop-item[aria-current] {
+  background: var(--paper);
+}
+.pop-item > svg {
+  margin-left: auto;
+}
+.pop-note {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--r-round);
+  flex: none;
+}
+.switcher .pop-button {
+  font: 800 1.15rem var(--display);
+}
+.switcher .pop-button span {
+  min-width: 0;
+  line-height: 1.15;
+  text-align: left;
+  overflow-wrap: anywhere;
+  /* Two lines in the bar; the menu it opens and the cover have the whole name. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+}
+.user .pop-button {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.user-name {
+  min-width: 0;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--r-round);
+  overflow: hidden;
+  font-weight: 800;
+  color: var(--on-gold);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Signature: station stamps and seats */
+.stamp {
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.15rem;
+  width: 7rem;
+  aspect-ratio: 1;
+  border-radius: var(--r-round);
+  border: 4px solid var(--card);
+  background: var(--tone);
+  color: var(--on-tone);
+  font: 800 1.05rem/1.1 var(--display);
+  text-align: center;
+  box-shadow: 0 12px 28px -6px color-mix(in srgb, var(--shadow-deep) 50.2%, transparent);
+}
+.stamp.yes {
+  --tone: var(--pine);
+}
+.stamp.no {
+  --tone: var(--red);
+}
+.stamp.skip {
+  --tone: var(--plum);
+}
+.stamp.must {
+  background: var(--must);
+  color: var(--on-must);
+}
+.stamp.must svg {
+  fill: currentColor;
+}
+@keyframes rise {
+  from {
+    translate: 0 8px;
+    opacity: 0;
+  }
+}
+.seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.seat {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  font-size: 0.75rem;
+  font-weight: 800;
+  border: 2px dashed var(--grab);
+  color: var(--soft);
+  background: var(--card);
+}
+.seat.yes {
+  background: var(--pine);
+  border: 2px solid var(--pine);
+  color: var(--on-tone);
+}
+.seat.must {
+  background: var(--must);
+  border: 2px solid var(--must-edge);
+  color: var(--on-must);
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--must-edge);
+  margin: 0 3px;
+}
+.seat.no {
+  background: var(--red);
+  border: 2px solid var(--red);
+  color: var(--on-tone);
+}
+.seat.maybe {
+  background: var(--gold);
+  border: 2px solid var(--gold);
+  color: var(--on-gold);
+}
+.seat.skip {
+  background: var(--plum-wash);
+  border: 2px solid var(--plum);
+  color: var(--ink);
+}
+/* A seat stays round: its button and picture fill the circle, whatever the picture's own shape. */
+.seat {
+  flex: none;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.seat > .pop {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.seat img {
+  min-height: 0;
+}
+.seat .avatar {
+  width: 100% !important;
+  height: 100% !important;
+}
+/* A dashed, faded picture is someone who has not answered. */
+.seat:not(.yes, .must, .no, .maybe, .skip) .avatar {
+  opacity: 0.45;
+}

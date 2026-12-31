@@ -40,10 +40,13 @@ describe('which theme a device gets', () => {
 });
 
 describe('the stylesheet and the tokens', () => {
-  const css = read('../styles.css');
+  // The stylesheet with its parts put in, or the checks would cover only the list of them.
+  const css = read('../styles.css').replace(/@import '\.\/(.+?)';/g, (_, part: string) => read(`../${part}`));
 
   it('uses every token, or a theme can set something that does nothing', () => {
-    const everywhere = used([css, read('picker.css'), JSON.stringify(THEMES), ...['../ui/Calendar.tsx', 'define.ts'].map(read)].join('\n'));
+    const everywhere = used(
+      [css, read('picker.css'), JSON.stringify(THEMES), ...['../ui/Calendar.tsx', '../ui/CalendarParts.tsx', '../ui/CalendarMine.tsx', '../ui/CalendarEveryone.tsx', 'define.ts'].map(read)].join('\n'),
+    );
     // Whole colours a theme reads elsewhere, or that only its skin may want.
     expect(TOKENS.filter((t) => !everywhere.has(t))).toEqual([]);
   });

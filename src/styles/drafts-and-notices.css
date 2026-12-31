@@ -1,0 +1,580 @@
+/* A form brought back from its draft: one quiet strip, the way out at its end. */
+.picked-up {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.75rem;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--paper);
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.picked-up.stale {
+  border-color: var(--gold);
+  background: var(--notice);
+  color: var(--ink);
+}
+.picked-up > svg {
+  flex: none;
+}
+.picked-up > span {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.4rem;
+}
+.picked-up small {
+  display: block;
+}
+.picked-up > .link {
+  flex: none;
+}
+/* Typing that was never saved: a quieter chip than the connection's, beside it (ui/drafts.tsx). */
+.drafts {
+  flex: none;
+  animation: net-in 0.3s var(--ease);
+}
+.drafts > .pop-button {
+  min-height: 34px;
+  gap: 0.4rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.drafts > .pop-button b {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 0.75rem;
+}
+.drafts .pop-panel {
+  width: 320px;
+  color: var(--ink);
+  text-shadow: none;
+}
+.draft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.draft-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+/* The row carries on with the draft; the cross at its end dismisses it. */
+.draft-open,
+.draft-drop {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.draft-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 56px;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--r-control);
+  text-align: left;
+}
+.draft-open:hover {
+  background: var(--paper);
+}
+.draft-open > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-round);
+  background: var(--paper);
+}
+.draft-open:hover > i {
+  background: var(--card);
+}
+.draft-open > span {
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.draft-open small {
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.draft-drop {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--r-round);
+  color: var(--soft);
+}
+.draft-drop:hover {
+  background: var(--bad-wash);
+  color: var(--bad-ink);
+}
+
+/* Narrow bars keep the icon and the count. */
+@media (max-width: 599px) {
+  .drafts > .pop-button {
+    padding: 0 0.5rem;
+  }
+  .drafts > .pop-button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .drafts .pop-panel {
+    width: auto;
+  }
+  .net > .pop-button {
+    padding: 0 0.5rem;
+    min-width: 34px;
+    justify-content: center;
+  }
+  .net > .pop-button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .net .pop-panel {
+    width: auto;
+  }
+}
+
+/* Notices: a dark slip that says one thing, above the tabs. */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: min(92vw, 440px);
+  padding: 0.55rem 0.55rem 0.55rem 0.6rem;
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift-toast);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.toast > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-round);
+  background: var(--pine);
+  color: var(--on-tone);
+}
+.toast.bad > i {
+  background: var(--red);
+}
+.toast > span {
+  flex: 1;
+  min-width: 0;
+}
+.toast > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-round);
+  background: none;
+  color: var(--soft);
+}
+.toast.ghost {
+  display: flex;
+  position: fixed;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(92px + var(--safe-bottom));
+  z-index: 40;
+  animation: toast-out 0.2s ease-in forwards;
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    translate: -50% 16px;
+  }
+}
+/* Both are centred by `translate`, which the usual way of leaving would undo and fling them aside. */
+.toast.ghost,
+.update.ghost {
+  animation: toast-out 0.2s ease-in forwards !important;
+}
+
+/* Questions: a mark, what is asked, and the two ways out. */
+.ask {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.ask-mark {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--r-round);
+  background: var(--paper);
+  animation: ask-mark 0.45s 0.1s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+}
+@keyframes ask-mark {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+.ask.danger .ask-mark {
+  background: var(--bad-wash);
+  color: var(--bad-ink);
+}
+.ask h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ask p {
+  margin: 0 0 0.4rem;
+  color: var(--soft);
+  max-width: 34ch;
+}
+.ask .btn {
+  width: 100%;
+}
+.ask .ask-yes {
+  border: 0;
+  background: var(--face);
+  color: var(--on-face);
+}
+.ask.danger .ask-yes {
+  background: var(--red);
+  color: var(--on-tone);
+}
+.modal-box:has(.ask) .modal-close {
+  display: none;
+}
+.modal-box:has(.ask) .modal-body {
+  padding-top: 1.75rem;
+}
+@media (min-width: 600px) {
+  .modal-box:has(.ask) {
+    max-width: 380px;
+  }
+}
+
+/* What is still to be sent. */
+.net-head {
+  padding: 0.5rem 0.75rem 0.6rem;
+}
+.net-head p {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  color: var(--soft);
+}
+.net-list li {
+  align-items: flex-start;
+  padding-block: 0.55rem;
+}
+.net-list li + li {
+  border-top: 1px solid var(--line);
+}
+.net-list li > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-round);
+  background: var(--paper);
+}
+.net-list span > b {
+  font-weight: 700;
+}
+.net-list em {
+  font-style: normal;
+  font-weight: 400;
+}
+.net-retry {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem 0.25rem 0.25rem;
+  border-top: 1px solid var(--line);
+}
+.net-retry p {
+  margin: 0;
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
+  color: var(--bad-ink);
+}
+.net-retry .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* In the bar the connection comes first of everything on the right, ahead of the page's own tools. */
+@media (max-width: 899px) {
+  .top > .bar-slot,
+  .top > .head-end {
+    display: contents;
+  }
+  .top h1 {
+    order: 0;
+  }
+  .top > .switcher {
+    margin-right: auto;
+  }
+  .top .net,
+  .top .drafts {
+    order: 1;
+  }
+  .top .head-tools {
+    order: 2;
+  }
+  .top .user {
+    order: 3;
+  }
+  .top h1,
+  .top .head-tools {
+    animation: screen-in var(--move) ease-out;
+  }
+}
+
+/* A menu or window leaving while another window stays open has to leave above it, in the top layer. */
+.ghost-layer {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* An empty set of tools takes no room, and no gap, in the bar. */
+.head-tools:empty {
+  display: none;
+}
+
+/* The page's tabs with its filter at their side. */
+.tab-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.tab-row > .segment {
+  flex: 1;
+  min-width: 0;
+}
+.tab-row > .filter-button {
+  width: 52px;
+  height: auto;
+  border-radius: calc(16px * var(--round));
+}
+
+.deck-head .track i.none::after {
+  display: none;
+}
+@media (max-width: 899px) {
+  .discover.fill,
+  .discover.fill > .swap {
+    gap: 0.75rem;
+  }
+  .discover.fill .answer {
+    margin-top: 0;
+  }
+}
+
+/* Beside the filter, tabs get the width their words need rather than equal shares. */
+@media (max-width: 460px) {
+  .tab-row > .segment {
+    gap: 2px;
+  }
+  .tab-row > .segment > button {
+    flex: 1 1 auto;
+    padding-inline: 0.45rem;
+  }
+  .tab-row > .segment .more {
+    min-width: 36px;
+    padding-inline: 0.25rem;
+  }
+}
+
+/* The close button stays above a window's pinned heading. */
+.modal-close {
+  z-index: 5;
+}
+
+/* The card's shadow falls behind the vote buttons, never across them. */
+.discover .answer {
+  position: relative;
+  z-index: 17;
+}
+
+/* Must-do rises out of its bar, so the bar keeps its distance from the card. */
+.discover .answer {
+  margin-top: 1.4rem;
+}
+@media (max-width: 899px) {
+  .discover.fill .answer {
+    margin-top: 1.25rem;
+  }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .discover.fill .answer {
+    margin-top: 0.75rem;
+  }
+}
+
+/* In the sidebar the connection is a row of its own, built like the account row under it. */
+@media (min-width: 900px) {
+  .side-foot {
+    gap: 0.5rem;
+  }
+  .side-foot .pop-button {
+    width: 100%;
+    min-height: 44px;
+    gap: 0.6rem;
+    padding: 0 0.4rem;
+    border-radius: calc(14px * var(--round));
+  }
+  .side-foot .net > .pop-button {
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.9rem;
+  }
+  .side-foot .drafts > .pop-button > svg {
+    margin: 0 8px;
+  }
+  .side-foot .drafts > .pop-button b {
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+  }
+  .side-foot .drafts > .pop-button {
+    border: 0;
+    background: var(--paper);
+    font-size: 0.9rem;
+  }
+  .side-foot .net.done > .pop-button {
+    background: var(--good-wash);
+    color: var(--good-ink);
+  }
+  .side-foot .net > .pop-button > svg {
+    margin: 0 8px;
+  }
+  .side-foot .net > .pop-button b {
+    margin-left: auto;
+    min-width: 24px;
+    height: 24px;
+  }
+  .side-foot .net-spin {
+    margin: 0 8px;
+    width: 16px;
+    height: 16px;
+    border-color: color-mix(in srgb, var(--shadow) 16.9%, transparent);
+    border-top-color: var(--ink);
+  }
+}
+
+/* Gray until they have signed in. */
+.folks li.waiting {
+  --answer: var(--grab);
+}
+.folks li.waiting .face {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.stuck {
+  gap: 0.6rem;
+  padding-top: 0.5rem;
+}
+.stuck h2 {
+  margin: 0.6rem 0 0.9rem;
+}
+.stuck .btn {
+  min-height: 52px;
+}
+.stuck small {
+  margin-top: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--soft);
+  opacity: 0.8;
+  text-wrap: balance;
+}
+
+/* What's new: a mark beside each change. */
+.news {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.1rem;
+}
+.news li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+.news li > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: calc(16px * var(--round));
+  background: var(--paper);
+  color: var(--accent-ink);
+}
+.news h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.news p {
+  margin: 0.15rem 0 0;
+  color: var(--soft);
+}
+
+/* Somewhere you will not be: still there to read, set back. */
+.elsewhere {
+  opacity: 0.55;
+}
+.answer button:disabled {
+  opacity: 0.4;
+}

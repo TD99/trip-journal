@@ -1,0 +1,412 @@
+/* Who is there when, one line each. */
+.segment.by {
+  justify-self: start;
+}
+.gantt ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gantt-row {
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+.gantt-row.axis {
+  min-height: 24px;
+}
+.gantt-row .pop {
+  justify-self: start;
+}
+.gantt .track {
+  position: relative;
+  height: 100%;
+  min-height: inherit;
+}
+.gantt .guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--line);
+}
+.gantt li .track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 30px;
+  translate: 0 -50%;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--shadow) 4.3%, transparent);
+}
+.gantt b {
+  position: absolute;
+  top: calc(50% - 13px);
+  display: grid;
+  place-items: center;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: var(--r-pill);
+  container-type: inline-size;
+  transform-origin: left;
+  animation: gantt-in 0.5s var(--ease) both;
+}
+.gantt b.yes {
+  z-index: 1;
+  background: linear-gradient(180deg, var(--pine-bright), var(--pine));
+  box-shadow: 0 3px 8px -3px color-mix(in srgb, var(--pine) 60%, transparent);
+  color: var(--on-tone);
+}
+.gantt b.maybe {
+  height: 26px;
+  border: var(--stroke) dashed var(--gold-deep);
+  background: repeating-linear-gradient(135deg, var(--stripe-a) 0 6px, var(--stripe-b) 6px 12px);
+  color: var(--warn-ink);
+}
+.gantt b > span {
+  font: 800 0.75rem var(--display);
+  white-space: nowrap;
+}
+.gantt b.yes > span {
+  display: none;
+}
+@container (min-width: 46px) {
+  .gantt b.yes > span {
+    display: block;
+  }
+}
+@keyframes gantt-in {
+  from {
+    scale: 0 1;
+    opacity: 0;
+  }
+}
+.gantt small {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  white-space: nowrap;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.gantt-stops {
+  position: relative;
+  height: 6px;
+  margin-bottom: 6px;
+}
+.gantt-stops i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-pill);
+  border-right: 2px solid var(--card);
+  box-sizing: border-box;
+}
+
+/* Menus open over whatever follows the switcher they hang from. */
+.segment {
+  position: relative;
+  z-index: 6;
+}
+
+.tag.source > svg {
+  flex: none;
+}
+.tag.source > span {
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+.tag.source {
+  max-width: 12rem;
+  white-space: nowrap;
+  min-width: 0;
+  overflow-x: clip;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* To-dos move from one state to the next rather than swapping. */
+.unfold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  margin-top: -0.6rem;
+  transition:
+    grid-template-rows var(--move) var(--ease),
+    opacity var(--move),
+    margin var(--move) var(--ease),
+    visibility var(--move);
+}
+.unfold.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  margin-top: 0;
+}
+/* The margin leaves room for outlines and shadows drawn just outside a button. */
+.unfold > div {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+.todo .step > div > .unfold {
+  margin-top: 0;
+}
+.todo .unfold > div > .btn {
+  margin: 3px;
+}
+.todo .step-head .link {
+  transition:
+    opacity var(--move),
+    visibility var(--move);
+}
+.todo .step-head .link.off {
+  opacity: 0;
+  visibility: hidden;
+}
+.todo .node {
+  transition:
+    background-color var(--move),
+    border-color var(--move),
+    color var(--move),
+    box-shadow var(--move),
+    opacity var(--move);
+}
+.todo .node svg {
+  animation: tick-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.4);
+}
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+.todo h3 {
+  transition: color var(--move);
+}
+.todo ol > li:not(:last-child)::before {
+  transition:
+    opacity 0.2s,
+    background-color 0.4s;
+}
+
+/* Formatted text editor. */
+.rich {
+  display: grid;
+  border: var(--stroke) solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--field);
+  overflow: hidden;
+}
+.rich:focus-within {
+  border-color: var(--ink);
+}
+.rich-bar {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+}
+.rich-bar button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: calc(8px * var(--round));
+  background: none;
+  font-weight: 800;
+}
+.rich-bar button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.rich-text {
+  min-height: 46dvh;
+  padding: 0.8rem 0.9rem;
+  outline: none;
+  align-content: start;
+}
+
+/* The timeline answers to the pointer: one day across everyone, and a tap opens it. */
+.gantt .track {
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gantt-body {
+  position: relative;
+}
+.gantt-body > ul,
+.gantt-body > .axis {
+  position: relative;
+  z-index: 1;
+}
+.gantt-body > .gantt-lines {
+  position: absolute;
+  inset: 14px 0 0;
+  z-index: 0;
+  align-items: stretch;
+  min-height: 0;
+  pointer-events: none;
+}
+.gantt .gantt-lines .track {
+  min-height: 0;
+}
+/* The element itself paints nothing; its colours are what the day window starts from. */
+.gantt .cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  margin-left: -5px;
+  padding: 0 5px;
+  background: var(--paper) content-box;
+  color: var(--ink);
+  transition: left var(--quick) var(--ease);
+}
+.gantt .cursor::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  border-radius: calc(1px * var(--round));
+  background: var(--ink);
+  opacity: 0.55;
+}
+.gantt .cursor.off {
+  visibility: hidden;
+}
+.gantt .noted {
+  position: absolute;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: var(--r-round);
+  background: var(--ink);
+}
+.gantt-axis {
+  position: relative;
+  padding-top: 14px;
+}
+.gantt-axis .track {
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--soft);
+}
+.gantt-axis .track > span {
+  position: absolute;
+  top: 2px;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 0 4px;
+  background: var(--card);
+}
+.gantt-read {
+  position: absolute;
+  top: -22px;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 32px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  transition:
+    left var(--quick) var(--ease),
+    translate var(--quick) var(--ease);
+}
+.gantt-read > svg {
+  rotate: -90deg;
+}
+.gantt-read::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--point);
+  translate: -50% -1px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--ink);
+}
+/* Phones: the name sits above its line, which gets the full width to slide along. */
+@media (max-width: 599px) {
+  .gantt-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+  .gantt-row > span:empty {
+    display: none;
+  }
+  .gantt li.gantt-row {
+    padding-block: 0.4rem;
+  }
+  .gantt li .track {
+    height: 40px;
+    min-height: 40px;
+  }
+}
+
+/* ===== Installed-app behaviour ===== */
+.app.on-home .cover p {
+  text-wrap: balance;
+}
+/* The search stays reachable while the list runs under it. */
+/* Whatever else sticks does so under the bar. */
+@media (max-width: 899px) {
+  .brushes {
+    top: calc(64px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 899px) {
+  .discover input[type='search'] {
+    position: sticky;
+    top: calc(64px + env(safe-area-inset-top));
+    z-index: 7;
+    box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--shadow) 25.1%, transparent);
+  }
+}
+.clip {
+  max-height: 11rem;
+  overflow: hidden;
+  --fade: 55%;
+  mask-image: linear-gradient(#000 var(--fade), #0000);
+  transition:
+    max-height var(--move) var(--ease),
+    --fade var(--move) var(--ease);
+}
+.clip.open {
+  max-height: var(--full);
+  --fade: 100%;
+  mask-image: none;
+}
+.clip > div {
+  display: flow-root;
+}
+@property --fade {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+.log .unfold {
+  margin-top: 0;
+}

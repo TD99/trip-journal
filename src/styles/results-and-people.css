@@ -1,0 +1,499 @@
+/* Cherry blossom: one canvas behind the content. */
+.petals {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  contain: strict;
+}
+.petals > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  background-size: contain;
+}
+.tree {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+}
+.blossom-setting {
+  justify-content: space-between;
+}
+.blossom-setting span {
+  color: var(--soft);
+}
+/* The tree as scrollbar. */
+html.tree-scroll {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+html.tree-scroll::-webkit-scrollbar {
+  display: none;
+}
+.trunk-rail {
+  position: fixed;
+  z-index: 15;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.trunk-rail:active {
+  cursor: grabbing;
+}
+/* Short phones: the card, its answers and the actions under them all have to sit above the tab bar. */
+@media (max-height: 760px) and (max-width: 899px) {
+  .stack.tight:has(.deck) {
+    gap: 0.35rem;
+  }
+  .page:has(.deck) {
+    padding-bottom: 0.5rem;
+  }
+  .deck {
+    height: clamp(210px, calc(100dvh - 412px - env(safe-area-inset-top) - var(--safe-bottom)), 600px);
+  }
+  .swipe .art {
+    min-height: 56px;
+  }
+  .swipe .info {
+    padding-block: 0.5rem 0.35rem;
+    gap: 0.3rem;
+  }
+  .swipe .clamp {
+    -webkit-line-clamp: 1;
+  }
+  .answer {
+    margin-top: 0.8rem;
+    padding-bottom: 0.3rem;
+  }
+  .answer button {
+    padding-top: 0.3rem;
+    gap: 0.15rem;
+  }
+  .answer .disc {
+    width: 44px;
+    height: 44px;
+  }
+  .answer .must .disc {
+    width: 52px;
+    height: 52px;
+    margin-top: -1.1rem;
+  }
+  .minor button {
+    min-height: 40px;
+  }
+}
+/* Narrow phones: keep Discover's title, view switch and add button on one line inside the margins. */
+@media (max-width: 389px) {
+  .page-head:has(.segment) h1 {
+    font-size: 1.75rem;
+  }
+}
+/* Results: the three favourites as photos, everything after them as a ranked list. */
+.podium,
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.podium {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.podium li:first-child {
+  grid-column: 1 / -1;
+}
+.podium a {
+  display: block;
+  text-decoration: none;
+  height: 100%;
+}
+.podium .art {
+  height: 100%;
+  min-height: 190px;
+  align-items: flex-end;
+  border-radius: var(--r-sheet);
+}
+.podium li:first-child .art {
+  min-height: 250px;
+}
+.podium .over {
+  position: relative;
+  width: 100%;
+  display: grid;
+  gap: 0.3rem;
+  padding: 2.5rem 0.8rem 0.8rem;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--shade) 90.2%, transparent) 62%);
+}
+.podium .over strong {
+  font: 800 1.05rem/1.15 var(--display);
+  text-wrap: balance;
+}
+.podium li:first-child .over strong {
+  font-size: 1.6rem;
+}
+.podium .place {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  background: var(--gold);
+  color: var(--on-gold);
+  font: 800 1.1rem var(--display);
+}
+.podium .seats,
+.results .seats {
+  gap: 3px;
+}
+.podium .seat,
+.results .seat {
+  width: 22px;
+  height: 22px;
+  font-size: 0.625rem;
+  border-width: 1.5px;
+}
+.podium .seat.must,
+.results .seat.must {
+  box-shadow:
+    0 0 0 1.5px var(--card),
+    0 0 0 3px var(--must-edge);
+  margin: 0 2px;
+}
+.results a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.75rem 0.55rem 0.5rem;
+  border-radius: var(--r-card);
+  background: var(--card);
+  text-decoration: none;
+}
+.results .nr {
+  width: 1.6rem;
+  flex: none;
+  text-align: center;
+  font: 800 1rem var(--display);
+  color: var(--soft);
+}
+.results .art {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: calc(14px * var(--round));
+}
+.results .body {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1;
+}
+.results strong {
+  font: 700 1rem/1.2 var(--display);
+}
+.results .score {
+  flex: none;
+  font: 800 1.15rem var(--display);
+}
+.peek .link {
+  min-height: 0;
+  padding: 0;
+}
+/* Feels like an app, not a page: no tap flash, no selecting the controls, no rubber-banding, presses that give. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+button,
+a,
+summary,
+label,
+h1,
+h2,
+h3,
+.tabs,
+.segment,
+.chips,
+.top {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button,
+a,
+input,
+select,
+summary {
+  touch-action: manipulation;
+}
+img {
+  -webkit-user-drag: none;
+}
+.modal-grab {
+  display: none;
+}
+@media (pointer: coarse) {
+  html {
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .modal-grab {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 28px;
+    touch-action: none;
+  }
+  .modal-grab i {
+    width: 40px;
+    height: 5px;
+    border-radius: calc(3px * var(--round));
+    background: var(--grab);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--field) 53%, transparent);
+  }
+}
+/* Whatever is new on screen fades in: a screen, a switched view, a list. */
+.page > *,
+.swap,
+.podium,
+.results,
+.tiles,
+.log,
+.empty,
+.notice,
+.log-diff,
+.said {
+  animation: screen-in var(--move) ease-out;
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Placeholders while loading. */
+.sk {
+  display: block;
+  max-width: 100%;
+  border-radius: calc(8px * var(--round));
+  background: var(--skeleton) linear-gradient(100deg, transparent 30%, var(--shimmer) 50%, transparent 70%) 0 0 / 250% 100% no-repeat;
+  animation: shimmer 1.3s linear infinite;
+}
+.sk.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-sheet);
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.sk-row.bare {
+  padding: 0;
+}
+.sk-row > span {
+  flex: 1;
+  display: grid;
+  gap: 0.45rem;
+}
+.sk-answers {
+  display: flex;
+  justify-content: space-around;
+  align-items: end;
+  width: min(100%, 21rem);
+  margin: 1.1rem auto 0;
+}
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+
+.person {
+  padding-block: 0.9rem;
+}
+.person .email {
+  flex-wrap: nowrap;
+}
+.person .email input {
+  flex: 1;
+  min-width: 0;
+}
+.person > .link {
+  justify-self: start;
+  align-self: start;
+}
+/* The phone header has room for the picture only; the name is in its menu. */
+@media (max-width: 899px) {
+  .top .user-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Every avatar opens the same small card about its person. */
+.person-pop .pop-button {
+  min-height: 0;
+  border-radius: var(--r-round);
+}
+.person-pop .avatar {
+  text-decoration: none;
+}
+.seat .pop-button {
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--r-round);
+  font: inherit;
+  color: inherit;
+}
+
+/* Markdown in notes. */
+.md {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 68ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.md > * {
+  margin: 0;
+}
+.md :is(h1, h2, h3, h4) {
+  font-size: 1.05rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.md :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+.md blockquote {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line);
+  color: var(--soft);
+}
+.md :is(pre, table) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.md code {
+  padding: 0 0.25rem;
+  border-radius: calc(5px * var(--round));
+  background: var(--code);
+  font-size: 0.9em;
+}
+.md table {
+  display: block;
+  border-collapse: collapse;
+}
+.md :is(th, td) {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+/* Group decision: four named states, one of them always true. */
+.decision {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.decision legend {
+  padding: 0;
+  font: 700 1.125rem var(--display);
+  margin-bottom: 0.25rem;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 56px;
+  padding: 0.5rem 0.7rem;
+  border: var(--stroke) solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--field);
+  text-align: left;
+}
+.option > span:last-child {
+  display: grid;
+  line-height: 1.25;
+  min-width: 0;
+}
+.option small {
+  font-size: 0.75rem;
+  color: var(--soft);
+}
+.option-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-round);
+  background: var(--paper);
+}
+.option[aria-pressed='true'] {
+  --tone: var(--ink);
+  --on: var(--on-ink);
+  border-color: var(--tone);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
+}
+.option[aria-pressed='true'] .option-icon {
+  background: var(--tone);
+  color: var(--on);
+}
+.option.shortlist[aria-pressed='true'] {
+  --tone: var(--gold-deep);
+  --on: var(--on-tone);
+}
+.option.accepted[aria-pressed='true'] {
+  --tone: var(--pine);
+  --on: var(--on-tone);
+}
+.option.rejected[aria-pressed='true'] {
+  --tone: var(--red);
+  --on: var(--on-tone);
+}

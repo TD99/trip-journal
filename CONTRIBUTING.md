@@ -27,6 +27,10 @@ Titles and commits are [Conventional Commits](https://www.conventionalcommits.or
 
 [Prettier](https://prettier.io) formats the code and `tofu fmt` the infrastructure; pull requests are checked for both. `npm run format` does it for you.
 
+## Styles
+
+The stylesheet is split by area in [`src/styles/`](src/styles). [`src/styles.css`](src/styles.css) lists the parts, and their order is the cascade: a later part overrides an earlier one.
+
 ## Releasing
 
 Nothing is tagged or edited by hand. Merge the open **release** pull request: that sets the version in `package.json`, publishes the release notes on GitHub, creates the tag and the GitHub release, and deploys.

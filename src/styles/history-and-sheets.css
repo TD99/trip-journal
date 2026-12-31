@@ -1,0 +1,603 @@
+/* History: a day-by-day ledger. Each line opens to old against new. */
+.log-day {
+  font-size: 0.95rem;
+  color: var(--soft);
+}
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0.9rem;
+  background: var(--card);
+  border-radius: var(--r-card);
+}
+.log > li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: start;
+  padding: 0.7rem 0;
+  border-top: 1px dashed var(--line);
+}
+.log > li:first-child {
+  border-top: 0;
+}
+.log > li > .pop .pop-button {
+  align-items: flex-start;
+}
+.log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.log-text {
+  display: block;
+  min-width: 0;
+}
+.log-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--soft);
+}
+.log-more {
+  flex: none;
+  color: var(--soft);
+  transition: rotate 0.2s;
+}
+.log li.open .log-more {
+  rotate: 180deg;
+}
+.log-diff {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: start;
+  margin-top: 0.6rem;
+}
+.log-diff dl {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  width: 100%;
+}
+.log-diff dl > div {
+  margin: 0;
+}
+.log-diff dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--soft);
+}
+
+/* Filters: one button, what is on beside it, the choices in a sheet. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.filter-bar .count {
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.75rem;
+}
+.chip.on {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.tile-group,
+.pick {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.tile-group legend,
+.pick legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+  font-size: 0.925rem;
+}
+.tile-group .option[aria-pressed='true'] {
+  background: var(--paper);
+}
+
+/* Adding an idea, a step at a time. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0 3.25rem 0 0;
+  list-style: none;
+}
+.steps button {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.4rem 0 0;
+  border: 0;
+  border-top: 5px solid var(--line);
+  background: none;
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.steps li.done button {
+  border-top-color: var(--pine);
+}
+.steps button[aria-current] {
+  border-top-color: var(--red);
+  color: var(--ink);
+}
+.wizard-nav {
+  display: flex;
+  gap: 0.5rem;
+}
+.wizard-nav .solid {
+  flex: 1;
+}
+.detail-group {
+  border: var(--stroke) solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--field);
+  padding: 0 0.9rem;
+  min-width: 0;
+}
+.detail-group > summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 700;
+}
+.detail-group > .form {
+  padding-bottom: 0.9rem;
+}
+.preview {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+.preview .art {
+  height: 130px;
+  border-radius: var(--r-card);
+}
+
+.note-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding-right: 3rem;
+}
+.note-head .art {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: calc(14px * var(--round));
+}
+.note-head h2 {
+  font-size: 1.15rem;
+}
+.note-head > div {
+  min-width: 0;
+}
+.decision .options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Leaving: the copy a menu or dialog leaves behind as it goes. */
+.ghost * {
+  animation: none !important;
+}
+.ghost {
+  pointer-events: none;
+  animation: leave 0.18s ease-in forwards !important;
+}
+dialog.ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--scrim);
+  animation-name: fade-out !important;
+}
+dialog.ghost .modal-box {
+  animation: leave-sheet 0.18s ease-in forwards !important;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes leave-sheet {
+  to {
+    translate: 0 40px;
+  }
+}
+
+/* A calendar day, opened out of its own square. */
+.morph {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: var(--scrim);
+  color: inherit;
+}
+.morph[open] {
+  display: grid;
+  place-items: center;
+}
+.morph::backdrop {
+  background: transparent;
+}
+.morph-box {
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--r-sheet);
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: var(--lift-window);
+}
+.morph-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  background: var(--tile);
+  color: var(--on-tile);
+}
+.morph-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.morph-head h2 {
+  font-size: 1.3rem;
+}
+.morph-head p {
+  font-size: 0.875rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.morph-head .icon-btn {
+  color: var(--ink);
+}
+.morph-date {
+  font: 800 3rem/1 var(--display);
+}
+.morph-body {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem;
+  overflow-y: auto;
+  min-height: 0;
+}
+.there-group h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 3px solid var(--tone, var(--line));
+}
+.there-group.yes {
+  --tone: var(--pine);
+}
+.there-group.maybe {
+  --tone: var(--gold);
+}
+.there-group.no {
+  --tone: var(--red);
+}
+.there-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.there-group li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.7rem 0.2rem 0.2rem;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Filter tiles are all one size. */
+.tile-group .options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Rows grow with their words: a theme's font, or larger text, needs more than one line's room. */
+  grid-auto-rows: minmax(50px, auto);
+  gap: 0.4rem;
+}
+.tile-group .option strong {
+  overflow-wrap: anywhere;
+}
+.tile-group .option {
+  min-height: 0;
+  gap: 0.45rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--r-control);
+  font-size: 0.875rem;
+}
+.tile-group .option-icon {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 520px) {
+  .tile-group .options {
+    /* Two side by side, or one where larger text needs the width. */
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  }
+}
+
+/* The views that do not fit. */
+.segment > .pop {
+  flex: none;
+}
+.segment > .pop > .pop-button {
+  height: 100%;
+}
+.segment .more {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 100%;
+  padding: 0 0.6rem;
+  border-radius: calc(10px * var(--round));
+  font-weight: 700;
+  font-size: 0.925rem;
+}
+.segment .more.on {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.ready summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+}
+.ready summary::-webkit-details-marker {
+  display: none;
+}
+.ready summary > span {
+  display: grid;
+}
+.ready summary small {
+  color: var(--soft);
+}
+.ready summary .bar {
+  grid-column: 1 / -1;
+}
+.ready[open] summary > svg {
+  rotate: 180deg;
+}
+.ready ul {
+  margin: 1rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+}
+.ready li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+}
+.ready li > span:nth-child(2) {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: calc(4px * var(--round));
+  background: var(--paper);
+  overflow: hidden;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: calc(4px * var(--round));
+  background: var(--pine);
+}
+
+.importer textarea {
+  min-height: 72px;
+}
+.file {
+  cursor: pointer;
+}
+.file:focus-within {
+  outline: 3px solid var(--focus);
+}
+
+/* What changed: old, arrow, new. */
+.delta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+}
+.delta dt {
+  min-width: 5rem;
+}
+.delta dd {
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.delta .pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.delta .passage {
+  flex-basis: 100%;
+  white-space: pre-wrap;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--r-control);
+  background: var(--paper);
+}
+.delta del,
+.delta ins {
+  padding: 0.1rem 0.5rem;
+  border-radius: calc(6px * var(--round));
+  text-decoration: none;
+}
+.delta del {
+  background: var(--bad-wash);
+  color: color-mix(in srgb, var(--bad-ink) 60%, var(--ink));
+  text-decoration: line-through;
+}
+.delta ins {
+  background: var(--good-wash);
+  font-weight: 700;
+}
+
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.filter-button {
+  position: relative;
+}
+.filter-button .count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* A name and face that are one button. */
+.there-group li {
+  padding: 0;
+  background: none;
+}
+.person-pop.pill .pop-button {
+  gap: 0.4rem;
+  padding: 0.2rem 0.7rem 0.2rem 0.2rem;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  font-weight: 600;
+}
+
+/* A slim scrollbar that keeps clear of the dialog's round corners and close button. */
+.modal-body::-webkit-scrollbar,
+.morph-body::-webkit-scrollbar {
+  width: 10px;
+}
+.modal-body::-webkit-scrollbar-track {
+  margin-block: 64px 8px;
+}
+.morph-body::-webkit-scrollbar-track {
+  margin-block: 8px;
+}
+.modal-body::-webkit-scrollbar-thumb,
+.morph-body::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--scrollbar) padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .modal-body,
+  .morph-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+}
+
+/* Phones: title, filter, view switch and add all fit one row. */
+@media (max-width: 460px) {
+  .page-head:has(.segment) h1 {
+    font-size: 1.5rem;
+  }
+  .head-tools {
+    gap: 0.35rem;
+  }
+  .head-tools .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .head-tools .segment.compact > button {
+    min-width: 3.25rem;
+    padding-inline: 0.5rem;
+  }
+}
+@media (max-width: 460px) {
+  .segment > button {
+    white-space: nowrap;
+    padding-inline: 0.15rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* The place a day card came out of. */
+.day[data-lifted] {
+  background: transparent;
+  color: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: 2.5px dashed var(--ink);
+  outline-offset: -2.5px;
+}
+.day[data-lifted] > *,
+.day[data-lifted]::after {
+  visibility: hidden;
+}
+
+/* Text in a dialog can be selected, headings and labels too. */
+dialog :is(h1, h2, h3, label, legend, .chips) {
+  -webkit-user-select: text;
+  user-select: text;
+}

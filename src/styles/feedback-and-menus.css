@@ -1,0 +1,420 @@
+/* The stamp sits where the card is not leaving from, so it stays in view. */
+.swipe .stamp,
+.postcard .stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: auto;
+  aspect-ratio: auto;
+  top: 1.25rem;
+  left: 1.25rem;
+  translate: none;
+  rotate: -10deg;
+  padding: 0.55rem 1.1rem 0.55rem 0.8rem;
+  border-radius: var(--r-pill);
+  font-size: 1.35rem;
+  transform-origin: center;
+}
+.swipe .stamp svg,
+.postcard .stamp svg {
+  width: 30px;
+  height: 30px;
+}
+.swipe .stamp.no,
+.postcard .stamp.no {
+  left: auto;
+  right: 1.25rem;
+  rotate: 10deg;
+}
+.swipe .stamp.must,
+.postcard .stamp.must,
+.swipe .stamp.skip {
+  top: 45%;
+  left: 50%;
+  translate: -50% 0;
+  rotate: -4deg;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.switch > span {
+  display: grid;
+}
+.switch > i {
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  position: relative;
+}
+.switch > i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-round);
+  background: var(--on-tone);
+  transition: translate 0.2s;
+}
+.switch[aria-checked='true'] > i {
+  background: var(--pine);
+}
+.switch[aria-checked='true'] > i::after {
+  translate: 20px 0;
+}
+
+.dev-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  padding: 0.5rem 0.6rem;
+  border: var(--stroke) dashed color-mix(in srgb, var(--on-night) 40%, transparent);
+  border-radius: calc(14px * var(--round));
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.dev-login button,
+.dev-login input {
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--on-night) 12.2%, transparent);
+  color: inherit;
+  font-size: 0.8125rem;
+}
+.dev-login input {
+  flex: 1;
+  min-width: 8rem;
+  width: auto;
+}
+.dev-login input::placeholder {
+  color: color-mix(in srgb, var(--on-night) 70.2%, transparent);
+}
+
+/* The tree stands on the hill rather than sinking behind it. */
+.hills {
+  z-index: -2;
+}
+.swipe .stamp:is(.yes, .no) {
+  top: 3.25rem;
+}
+
+.person-card {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: 13.5rem;
+  max-width: 100%;
+  padding: 0.8rem 0.4rem 0.3rem;
+  text-align: center;
+  font: 400 0.875rem/1.35 var(--body);
+  color: var(--ink);
+  white-space: normal;
+  text-decoration: none;
+}
+.person-name {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.person-name strong {
+  font: 800 1.1rem/1.2 var(--display);
+}
+.person-card dl {
+  display: flex;
+  justify-self: stretch;
+  margin: 0;
+  border-top: 1px dashed var(--line);
+}
+.person-card dl > div {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.6rem 0.25rem 0.2rem;
+}
+.person-card dl > div + div {
+  border-left: 1px dashed var(--line);
+}
+.person-card dt {
+  font-size: 0.75rem;
+  color: var(--soft);
+  font-weight: 600;
+}
+.person-card dd {
+  margin: 0;
+}
+
+/* Two even columns: icon beside a label over its value, everything on the same lines. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: 0.6rem;
+  align-items: start;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--r-control);
+  background: var(--paper);
+}
+.facts > div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.facts svg {
+  grid-row: span 2;
+  align-self: center;
+}
+.facts dt {
+  font-size: 0.7rem;
+  color: var(--soft);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.facts dd {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.swap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: inherit;
+}
+
+/* Everything that can be pressed answers the same way. */
+:is(button:not(:disabled), .btn, .icon-btn, .tab, .pop-item, .sources a, .results a, .podium a, .tiles a, .trip-cover, summary, .file) {
+  transition:
+    background-color var(--quick),
+    border-color var(--quick),
+    color var(--quick),
+    box-shadow var(--quick),
+    filter var(--quick),
+    scale var(--quick),
+    translate var(--quick);
+}
+/* Small controls give under a press; wide cards and rows only darken, so their text does not jump. */
+:is(button:not(:disabled), a.btn, a.icon-btn, .tab, .sources a):active {
+  scale: 0.96;
+}
+.btn.block:active:not(:disabled),
+button.pop-item:active,
+button.option:active:not(:disabled) {
+  scale: 1;
+}
+:is(.results a, .podium a, .tiles a, .trip-cover, summary, .pop-item, .btn.block):active {
+  filter: brightness(0.94);
+}
+button.day:active,
+button.switch:active,
+button.log-head:active {
+  scale: 1;
+}
+@media (hover: hover) {
+  :is(.btn, .icon-btn, .chip, .option, .brush, .day, .sources a, .results a, .file):hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+  .btn.solid:hover:not(:disabled) {
+    filter: brightness(1.25);
+  }
+  :is(.tab, .segment > button):hover:not(.active, [aria-pressed='true']) {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--card) 55%, transparent);
+  }
+  :is(.tiles a, .podium a, .trip-cover):hover {
+    translate: 0 -2px;
+  }
+}
+
+/* The highlight slides to the chosen view or tab. */
+/* The highlight behind the chosen tab, moved to where ui/thumb.ts finds it, so it slides in every browser. */
+.segment,
+.tabs {
+  isolation: isolate;
+}
+.segment {
+  position: relative;
+}
+.segment:where([data-thumb]) > button[aria-pressed='true'],
+.tab.active:where([data-thumb] > *) {
+  background: transparent;
+  box-shadow: none;
+}
+.segment[data-thumb]::before,
+.tabs[data-thumb]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 0;
+  top: 0;
+  width: var(--thumb-w);
+  height: var(--thumb-h);
+  translate: var(--thumb-x) var(--thumb-y);
+  transition:
+    translate var(--move) var(--ease),
+    width var(--move) var(--ease),
+    height var(--move) var(--ease);
+}
+.segment::before {
+  border-radius: calc(10px * var(--round));
+  background: var(--card);
+  box-shadow: var(--lift-thumb);
+}
+.tabs::before {
+  border-radius: var(--r-control);
+  background: var(--paper);
+}
+
+/* Sections that open and close do it smoothly. */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height var(--move) var(--ease),
+      content-visibility var(--move) allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+  }
+}
+details > summary > svg {
+  transition: rotate var(--move) var(--ease);
+}
+
+.meter i,
+.bar > i {
+  transition: width 0.4s var(--ease);
+}
+.toast {
+  animation: toast-in var(--move) var(--ease);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: -50% 12px;
+  }
+}
+
+/* Kept last: nothing above may move for people who asked it not to. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  details::details-content {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A phone card has room for cost and time; the rest is under Details. */
+@media (max-width: 599px) {
+  .swipe .facts > div:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+/* Menus: a soft floating card that grows out of its button, rows nested inside its corners. */
+.pop-panel {
+  padding: 6px;
+  gap: 2px;
+  border: 0;
+  border-radius: calc(18px * var(--round));
+  min-width: 228px;
+  box-shadow: var(--lift-menu);
+  transform-origin: top left;
+  animation: pop-in var(--move) var(--ease);
+}
+.pop.right .pop-panel {
+  transform-origin: top right;
+}
+.pop.up .pop-panel {
+  transform-origin: bottom left;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+.pop-item {
+  gap: 0.75rem;
+  min-height: 46px;
+  padding: 0 0.75rem;
+  border-radius: var(--r-control);
+  white-space: nowrap;
+}
+.pop-item[aria-current] {
+  background: var(--paper);
+  font-weight: 700;
+}
+.pop-item > svg:last-child {
+  color: var(--good-ink);
+}
+.pop-note {
+  padding: 0.5rem 0.75rem 0.6rem;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.ghost.pop-panel {
+  animation: pop-out 0.14s ease-in forwards !important;
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+/* The highlight also slides to the overflow button when its view is the chosen one. */
+.segment[data-thumb] .more.on {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* A step that waits for the first answer. */
+.todo li.waits h3 {
+  color: var(--soft);
+}
+.todo li.waits .node {
+  opacity: 0.6;
+}
+
+/* The swipe card opens on a tap; its source sits on the picture. */
+.swipe {
+  cursor: pointer;
+}
+.swipe .info {
+  padding-bottom: 0.85rem;
+}
+.card-title {
+  text-decoration: none;
+}
