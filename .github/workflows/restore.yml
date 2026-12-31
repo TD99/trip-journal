@@ -14,10 +14,10 @@ on:
         description: An account that may write the database
         type: string
         required: true
-      run-id:
-        description: The backup run to restore from
+      backup:
+        description: The release to restore from, such as backup-2027-01-01-021700, or empty for the newest
         type: string
-        required: true
+        default: ''
       trip:
         description: One trip id, or empty for everything
         type: string
@@ -37,7 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      actions: read
       contents: read
       id-token: write
     steps:
@@ -63,8 +62,8 @@ jobs:
       - run: npm ci
       - env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.run-id }}
-        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name database-backup
+          BACKUP: ${{ inputs.backup }}
+        run: gh release download ${BACKUP:+"$BACKUP"} --repo "$GITHUB_REPOSITORY" --pattern backup.tjb
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ inputs.identity-provider }}
