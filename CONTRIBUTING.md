@@ -29,9 +29,20 @@ Titles and commits are [Conventional Commits](https://www.conventionalcommits.or
 
 ## Releasing
 
-Nothing is tagged or edited by hand. Merge the open **release** pull request: that sets the version in `package.json`, publishes the release notes on GitHub, creates the tag and the GitHub release, and deploys.
+Nothing is tagged, numbered or edited by hand. Merge the open **release** pull request: that sets the version in `package.json`, publishes the release notes on GitHub, creates the tag and the GitHub release, and deploys. A comment on it then says whether the version is live.
 
-To roll back, run the **Deploy** workflow with an earlier tag. Hosting and rules both return to that version; data in the database does not change.
+### Rolling back
+
+1. Open **Actions → Deploy → Run workflow**.
+2. Enter the tag to go back to, such as `v1.2.0`, and run it.
+
+Hosting and rules both return to that version; data in the database does not change. The next release moves forward again, so fix or revert the cause before merging it.
+
+### An urgent fix
+
+1. Open a pull request titled `fix: …` with the fix, and merge it once its checks pass.
+2. Wait for the release pull request to update, then merge it.
+3. Wait for the comment saying it is live. If the release holds other changes that must not ship yet, roll back first and revert them.
 
 ## Infrastructure
 
@@ -45,9 +56,11 @@ Dependabot cannot read `mise.toml`, so the **Tool updates** workflow checks the 
 
 ## What’s new
 
-After an update the app shows highlights from [`src/releases.ts`](src/releases.ts): an icon, a title and a short text each, written for travellers. Every major and minor release needs an entry; a fix release may have one.
+After an update the app shows highlights: an icon, a title and a short text each, written for travellers. All past ones are under **What’s new** in the account menu.
 
-Add the entry along with the `feat:` commit, under the version the release pull request will have. Without it that pull request fails its tests and nothing is deployed.
+Write the note in the pull request that makes the change, under **What will travellers notice?** in its description. A `feat:` needs one; a `fix:` may have one. The **Release note** check says what is missing and previews it in its summary, and warns where a change people see would not be released.
+
+The **Release notes** workflow copies the notes of everything merged into `src/releases.json` on the release pull request, under its version. To correct one, edit the description of the original pull request, also after it is merged.
 
 ## Private data
 

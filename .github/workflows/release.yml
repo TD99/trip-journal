@@ -43,6 +43,15 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  notes:
+    needs: release
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: ./.github/workflows/release-notes.yml
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
   deploy:
     needs: release
     if: needs.release.outputs.created == 'true'
@@ -52,3 +61,28 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
+
+  # Says on the merged release pull request whether that version is live.
+  report:
+    needs: [release, deploy]
+    if: always() && needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag }}
+          RESULT: ${{ needs.deploy.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].number')
+          if [ "$RESULT" = success ]; then
+            text="$TAG is released and live. [Run]($RUN)"
+          else
+            text="$TAG is tagged, but **it did not go live** (deploy: $RESULT). See [the run]($RUN), then re-run the failed job or follow \"Rolling back\" in CONTRIBUTING.md."
+          fi
+          gh pr comment "$number" --body "$text"

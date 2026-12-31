@@ -34,7 +34,7 @@ import { useTripMorph } from './tripMorph.ts';
 import { dismissSplash } from './splash.ts';
 import { UpdateNotice } from './UpdateNotice.tsx';
 import { Install } from './Install.tsx';
-import { WhatsNew } from './WhatsNew.tsx';
+import { PastReleases, WhatsNew, WhatsNewSetting } from './WhatsNew.tsx';
 import { ThemePicker, ThemeSetting } from '../theming/ThemePicker.tsx';
 
 export function App() {
@@ -89,6 +89,7 @@ export function App() {
       <Asker />
       <ThemePicker />
       <WhatsNew />
+      <PastReleases />
       <UpdateNotice />
       <KeepOffline email={email} />
     </BrowserRouter>
@@ -206,6 +207,7 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
       {children}
       <ThemeSetting />
       <BlossomSetting />
+      <WhatsNewSetting />
       <button className="pop-item" onClick={clearStorage}>
         Clear offline data
       </button>

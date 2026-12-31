@@ -3,6 +3,19 @@
 
 ## What changes for the user
 
+## What will travellers notice?
+
+<!-- Shown in the app under "What’s new". Needed for feat:, optional for fix:; otherwise leave it blank.
+     Write it for the people on the trip. For example:
+       Icon: pin
+       Title: Only where you’ll be
+       Text: Ideas in places you won’t visit are no longer put in front of you.
+     Icons are those in src/ui/bits.tsx; "star" if left blank. For a second note, repeat the three lines. -->
+
+Icon:
+Title:
+Text:
+
 ## How it was checked
 
 - [ ] `npm run check`

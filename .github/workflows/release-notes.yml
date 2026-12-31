@@ -1,0 +1,47 @@
+name: Release notes
+
+# Writes the "What's new" notes of the merged pull requests into the open release pull request.
+# After each release run, which rewrites that branch, and when a merged description is corrected.
+on:
+  workflow_call:
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        required: false
+  # Runs the workflow and the script from main: the description is only ever read as text.
+  pull_request_target:
+    types: [edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-notes
+
+jobs:
+  collect:
+    name: Collect release notes
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      # A commit pushed with the workflow's own token would start no checks on the release pull request.
+      - id: app
+        if: vars.RELEASE_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token || github.token }}
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: node
+      - run: node scripts/release-notes.ts collect
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
