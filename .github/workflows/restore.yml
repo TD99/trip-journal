@@ -1,0 +1,76 @@
+name: Restore
+
+# Never runs here, like backup.yml: the private repository that holds the backups calls it by hand.
+on:
+  workflow_call:
+    inputs:
+      project:
+        type: string
+        required: true
+      identity-provider:
+        type: string
+        required: true
+      service-account:
+        description: An account that may write the database
+        type: string
+        required: true
+      run-id:
+        description: The backup run to restore from
+        type: string
+        required: true
+      trip:
+        description: One trip id, or empty for everything
+        type: string
+        default: ''
+      confirm:
+        description: The project id again, to say it is meant
+        type: string
+        required: true
+    secrets:
+      passphrase:
+        required: true
+
+permissions: {}
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - env:
+          PROJECT: ${{ inputs.project }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$CONFIRM" = "$PROJECT" ] || { echo "::error::Type the project id to confirm."; exit 1; }
+      # An empty ref would quietly check out the caller instead.
+      - env:
+          SHA: ${{ job.workflow_sha }}
+        run: |
+          [ -n "$SHA" ] || { echo "::error::GitHub did not say which commit this workflow is."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The very commit this workflow was called at, so that pinning the call pins the scripts too.
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: node
+      - run: npm ci
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run-id }}
+        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name database-backup
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ inputs.identity-provider }}
+          service_account: ${{ inputs.service-account }}
+      - env:
+          BACKUP_PASSPHRASE: ${{ secrets.passphrase }}
+          PROJECT: ${{ inputs.project }}
+          TRIP: ${{ inputs.trip }}
+        run: node scripts/backup.ts restore backup.tjb --project "$PROJECT" --yes ${TRIP:+--trip "$TRIP"}
