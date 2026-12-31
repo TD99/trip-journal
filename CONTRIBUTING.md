@@ -37,6 +37,32 @@ To roll back, run the **Deploy** workflow with an earlier tag. Hosting and rules
 
 Change [`infra/`](infra) through a pull request: the plan is posted on it, and merging applies it.
 
+## Backups
+
+The **Backup** workflow saves the whole database every night to one encrypted file and keeps it for five days, under the run's **Artifacts** as `database-backup`. It holds everything in Firestore, not files in Google Drive or the Google accounts. Changes made during the few seconds of the export can be half included.
+
+A failed or missing backup opens an issue. GitHub switches schedules off after 60 days without activity in the repository; it mails first, and a press of **Enable workflow** turns it back on.
+
+### Once, to set up
+
+After the infrastructure change is applied, store a long random passphrase (at least 20 characters) in your password manager and in the `backup` environment. **Without it the backups cannot be opened.**
+
+```
+gh secret set BACKUP_PASSPHRASE --env backup
+```
+
+Then run **Actions → Backup → Run workflow** once.
+
+### Restoring
+
+1. Download the artifact from a **Backup** run and unzip it to get `backup.tjb`.
+2. Set `BACKUP_PASSPHRASE` in your terminal, and check the file: `node scripts/backup.ts check backup.tjb`
+3. Try it locally first, with the emulators running: `node scripts/backup.ts restore backup.tjb`
+4. Sign in to Google (`gcloud auth application-default login`) and write it back, all of it or one trip:
+   `node scripts/backup.ts restore backup.tjb --project <id> --trip <trip id> --yes`
+
+Restoring overwrites the documents in the file. Those added since stay.
+
 ## Dependencies
 
 Dependabot proposes updates every Monday, grouped. Updates to what the app ships are `fix(deps):` and are released; updates to tooling are `build(deps-dev):` or `ci(deps):` and are not.

@@ -88,3 +88,32 @@ resource "github_repository_environment" "plan_approval" {
     users = [data.github_user.owner.id]
   }
 }
+
+# Where the nightly backup runs (backup.yml): from main alone, and without waiting for anyone.
+resource "github_repository_environment" "backup" {
+  repository  = github_repository.this.name
+  environment = "backup"
+  deployment_branch_policy {
+    protected_branches     = false
+    custom_branch_policies = true
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "backup_main" {
+  repository     = github_repository.this.name
+  environment    = github_repository_environment.backup.environment
+  branch_pattern = "main"
+}
+
+# The passphrase that encrypts the backups, BACKUP_PASSPHRASE, is set here by hand.
+resource "github_actions_environment_variable" "backup" {
+  for_each = {
+    GCP_WORKLOAD_IDENTITY_PROVIDER = google_iam_workload_identity_pool_provider.actions.name
+    GCP_SERVICE_ACCOUNT            = google_service_account.backup.email
+    BACKUP_PROJECT_ID              = var.project_id
+  }
+  repository    = github_repository.this.name
+  environment   = github_repository_environment.backup.environment
+  variable_name = each.key
+  value         = each.value
+}

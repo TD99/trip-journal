@@ -1,0 +1,88 @@
+name: Backup
+
+# One encrypted copy of the whole database a day, deleted by GitHub after five days. Free: it stays
+# within Firestore's daily reads, and GitHub does not charge a public repository for keeping files.
+# GitHub switches schedules off after 60 days without activity, and mails a warning first.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: backup
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check the setup
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ -n "$PASSPHRASE" ] || { echo "::error::The secret BACKUP_PASSPHRASE is not set in the backup environment (CONTRIBUTING.md, Backups)."; exit 1; }
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install_args: node
+      - run: npm ci
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Export, and read it back
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          PROJECT: ${{ vars.BACKUP_PROJECT_ID }}
+        run: |
+          node scripts/backup.ts export backup.tjb --project "$PROJECT"
+          node scripts/backup.ts check backup.tjb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: database-backup
+          path: backup.tjb
+          retention-days: 5
+          if-no-files-found: error
+
+  # Says so in an issue when a backup failed, or when the one before it never came.
+  watch:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          RESULT: ${{ needs.backup.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Scheduled runs only: the last good one before this should be about a day old.
+          last=$(gh run list --workflow backup.yml --status success --limit 2 --json createdAt,databaseId \
+            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID)][0].createdAt // empty")
+          problem=''
+          if [ "$RESULT" != success ]; then
+            problem="Today's database backup failed. [See the run]($RUN)."
+          elif [ -n "$last" ] && [ $(( $(date +%s) - $(date -d "$last" +%s) )) -gt $((36 * 3600)) ]; then
+            problem="A database backup was missing: the one before today's is from $last. [Today's]($RUN) worked."
+          fi
+          [ -n "$problem" ] || exit 0
+          title='[Infra]: A database backup needs attention'
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$problem"
+          else
+            gh issue create --title "$title" --label infrastructure --assignee "$OWNER" --body "$problem"
+          fi

@@ -73,3 +73,22 @@ resource "google_service_account_iam_member" "infra_from_github" {
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repo_env/${var.github_owner}/${var.github_repository}/${github_repository_environment.infrastructure.environment}"
 }
+
+# May read the database and nothing else: all the nightly backup needs.
+resource "google_service_account" "backup" {
+  account_id   = "github-backup"
+  display_name = "GitHub database backup"
+  depends_on   = [google_project_service.this]
+}
+
+resource "google_project_iam_member" "backup" {
+  project = var.project_id
+  role    = "roles/datastore.viewer"
+  member  = google_service_account.backup.member
+}
+
+resource "google_service_account_iam_member" "backup_from_github" {
+  service_account_id = google_service_account.backup.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repo_env/${var.github_owner}/${var.github_repository}/${github_repository_environment.backup.environment}"
+}
