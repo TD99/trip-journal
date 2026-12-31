@@ -19,7 +19,7 @@ import { useSheet } from './useSheet.ts';
 
 const STATUS: Record<string, { label: string; mark: string }> = {
   yes: { label: 'Free', mark: '✓' },
-  maybe: { label: 'Flexible', mark: '?' },
+  maybe: { label: 'Tentative', mark: '?' },
   no: { label: 'Can’t', mark: '✕' },
   unknown: { label: 'Not answered', mark: '' },
 };
@@ -408,7 +408,7 @@ function Group() {
                     aria-haspopup="dialog"
                     data-day={d}
                     onClick={(e) => openDay(d, e.currentTarget)}
-                    aria-label={`${fmt(d)}${stop ? ` in ${stop.name}` : ''}: ${c.yes} free, ${c.maybe} flexible, ${c.no} can’t, ${c.unknown} unknown`}
+                    aria-label={`${fmt(d)}${stop ? ` in ${stop.name}` : ''}: ${c.yes} free, ${c.maybe} tentative, ${c.no} can’t, ${c.unknown} unknown`}
                   >
                     <span className="num">{+d.slice(8)}</span>
                     <span className="count">{h === 5 ? '★' : c.yes || ''}</span>

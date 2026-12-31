@@ -60,7 +60,7 @@ export function Results() {
       label: 'There for selected',
       ids: stops.length ? there : everyone,
       note: stops.length
-        ? `At least one free or flexible day in ${stops.map((b) => b.name).join(', ')}.`
+        ? `At least one free or tentative day in ${stops.map((b) => b.name).join(', ')}.`
         : picked.length
           ? 'None of those places is a stop on the route, so everyone is counted.'
           : 'Pick places under Where.',

@@ -102,7 +102,7 @@ describe('availability', () => {
     expect(ids.map((id) => memberFit(id, all[id as keyof typeof all], days).fit)).toEqual(['full', 'likely', 'partial', 'unsure', 'away', 'unsure']);
   });
 
-  it('treats an approximate arrival as flexible and earlier days as a conflict', () => {
+  it('treats an approximate arrival as tentative and earlier days as a conflict', () => {
     const a = avail('2027-09-01', '2027-09-05', 'yes', { arriveFrom: '2027-09-02', arriveTo: '2027-09-04' });
     expect(days.map((d) => statusOn(a, d))).toEqual(['no', 'maybe', 'maybe', 'yes', 'yes']);
   });
