@@ -1,7 +1,7 @@
 import { diff } from './history.ts';
 import { describe, expect, it } from 'vitest';
 import { answeredShare, blockPresence, memberFit, statusOn } from './availability.ts';
-import { range, today } from './dates.ts';
+import { range, today, travelWindow } from './dates.ts';
 import { deckOrder, openCards } from './deck.ts';
 import { toCsv } from './export.ts';
 import { emptyContent, findDuplicates, parseImport, toContent, validate, cleanText, priceLabel } from './ideas.ts';
@@ -172,4 +172,13 @@ it('imported text keeps no markup, however it is broken', () => {
   expect(cleanText('<b>Boat</b> night', 100)).toBe('Boat night');
   for (const nasty of ['<script', '<<a>script>alert(1)', '<scr<b></b>ipt', '<!-- <<script', '</<x']) expect(cleanText(nasty, 100)).not.toMatch(/<[a-z!/?]/i);
   expect(cleanText('under < 5 euros, rated <3', 100)).toBe('under < 5 euros, rated <3');
+});
+
+describe('days around a trip', () => {
+  const trip = { windowStart: '2027-08-22', windowEnd: '2027-09-19' };
+  it('are five unless the trip says otherwise', () => {
+    expect(travelWindow(trip)).toEqual({ first: '2027-08-17', last: '2027-09-24' });
+    expect(travelWindow({ ...trip, extraDays: 14 })).toEqual({ first: '2027-08-08', last: '2027-10-03' });
+    expect(travelWindow({ ...trip, extraDays: 0 })).toEqual({ first: '2027-08-22', last: '2027-09-19' });
+  });
 });

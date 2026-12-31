@@ -4,7 +4,7 @@ import { useTrip } from '../data/trip.tsx';
 import { saveAvailability } from '../data/actions.ts';
 import { reportError } from '../data/sync.ts';
 import { dayCounts, statusOn } from '../domain/availability.ts';
-import { addDays, diffDays, fmt, range, today, weekday } from '../domain/dates.ts';
+import { addDays, diffDays, fmt, range, today, travelWindow, weekday } from '../domain/dates.ts';
 import { stopColor, type Day, type DayStatus, type Note, type RouteBlock } from '../domain/types.ts';
 import { Avatar, Icon } from './bits.tsx';
 import { Person } from './Person.tsx';
@@ -26,12 +26,9 @@ const STATUS: Record<string, { label: string; mark: string }> = {
 type Brush = DayStatus | 'erase';
 const BRUSHES: Brush[] = ['yes', 'maybe', 'no', 'erase'];
 /** At least this many days either side of the trip, for early arrivals and late departures. */
-const PAD = 5;
-
 function useCalendarDays() {
   const { trip } = useTrip();
-  const from = addDays(trip.windowStart, -PAD),
-    to = addDays(trip.windowEnd, PAD);
+  const { first: from, last: to } = travelWindow(trip);
   // Out to whole weeks, so the calendar starts on a Monday and ends on a Sunday.
   return range(addDays(from, -weekday(from)), addDays(to, 6 - weekday(to)));
 }
@@ -253,8 +250,7 @@ function Flights() {
   const { trip, me, availability } = useTrip();
   const a = availability[me.id];
   // The trip and the days around it that the calendar shows, for early arrivals and late departures.
-  const first = addDays(trip.windowStart, -PAD),
-    last = addDays(trip.windowEnd, PAD);
+  const { first, last } = travelWindow(trip);
   const set = (kind: 'arrive' | 'leave', input: HTMLInputElement) => {
     const day = input.value;
     // While a year is being typed the field reports dates like 0002; wait for the whole thing.

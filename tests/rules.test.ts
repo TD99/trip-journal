@@ -193,6 +193,13 @@ describe('roles', () => {
     await assertSucceeds(set(ANA, true));
     await assertFails(set(ANA, 'yes'));
   });
+  it('lets only organizers set the days around a trip, within limits', async () => {
+    const set = (who: string, extraDays: unknown) => withLog(as(who), who, 'trip', (b) => b.update(doc(as(who), 'trips/alps'), { extraDays }));
+    for (const who of [BEN, VERA]) await assertFails(set(who, 10));
+    await assertSucceeds(set(ANA, 0));
+    await assertSucceeds(set(ANA, 30));
+    for (const wrong of [-1, 31, 2.5, '7']) await assertFails(set(ANA, wrong));
+  });
   it('lets editors arrange folders, and viewers not', async () => {
     const set = (who: string, kind: string, folders: unknown) => withLog(as(who), who, kind, (b) => b.update(doc(as(who), 'trips/alps'), { folders }));
     const list = [{ id: 'a', name: 'Bookings', link: 'https://drive.google.com/drive/folders/abc' }];

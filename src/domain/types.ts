@@ -38,6 +38,8 @@ export interface Trip {
   cover: { image: string; credit: string; creditUrl: string; accent: string };
   windowStart: Day;
   windowEnd: Day;
+  /** Days before and after the trip for early arrivals and late departures. Missing on older trips, which use the usual. */
+  extraDays?: number;
   confirmedStart: Day | null;
   confirmedEnd: Day | null;
   /** Tentative destination blocks. start = arrival day, end = departure day. */

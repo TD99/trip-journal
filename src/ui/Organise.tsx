@@ -13,6 +13,7 @@ import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx'
 import { useSheet } from './useSheet.ts';
 import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
+import { EXTRA_DAYS } from '../domain/dates.ts';
 import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
 
 export function Organise() {
@@ -402,6 +403,7 @@ function TripSettings() {
     description: trip.description,
     timezone: trip.timezone,
     countries: trip.countries.join(', '),
+    extraDays: String(trip.extraDays ?? EXTRA_DAYS.usual),
     image: trip.cover.image,
     credit: trip.cover.credit,
     creditUrl: trip.cover.creditUrl,
@@ -444,6 +446,7 @@ function TripSettings() {
             name: f.name.trim(),
             description: f.description.trim(),
             timezone: f.timezone,
+            extraDays: Number(f.extraDays),
             countries: f.countries
               .split(',')
               .map((c) => c.trim())
@@ -468,6 +471,11 @@ function TripSettings() {
         </label>
         <Timezone value={shown.timezone} />
         {dates}
+        <label className="field">
+          Days before and after the trip
+          <input type="number" inputMode="numeric" name="extraDays" required min={0} max={EXTRA_DAYS.max} step={1} defaultValue={shown.extraDays} />
+          <span className="small soft">For early arrivals and late departures. Shown in the calendar and allowed for flights.</span>
+        </label>
         <label className="field">
           Cover photo link
           <input type="url" name="image" defaultValue={shown.image} />

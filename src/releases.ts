@@ -10,6 +10,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.3.0',
+    items: [
+      {
+        icon: 'calendar',
+        title: 'More room to arrive and leave',
+        text: 'Organizers can set how many days before and after the trip the calendar shows, under Organize. Flights can be picked within them.',
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     items: [{ icon: 'sun', title: 'Choose a theme', text: 'Automatic, Light, Dark, Retro or Pixel art. Open the menu under your picture and tap Theme. Each device keeps its own.' }],
   },
