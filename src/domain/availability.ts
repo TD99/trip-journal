@@ -4,7 +4,7 @@ import { range } from './dates.ts';
 /**
  * What a member's entries say about being at the destination on one day.
  * Arrival and departure limits are hard conflicts outside them; inside an
- * approximate arrival/departure window a "yes" is only flexible. No entry is
+ * approximate arrival/departure window a "yes" is only tentative. No entry is
  * "unknown" and is never treated as unavailable.
  */
 export function statusOn(a: Availability | undefined, d: Day): EffectiveStatus {

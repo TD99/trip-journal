@@ -36,7 +36,7 @@ Swipe or tap yes, no or must-do. Everyone works through the same deck, and edito
 
 **Shared availability**
 
-Mark days as free, flexible or unavailable, add arrival and departure dates, and see where the group overlaps.
+Mark days as free, tentative or unavailable, add arrival and departure dates, and see where the group overlaps.
 <br>
 </td>
 <td width="33%" align="center" valign="top">
@@ -195,7 +195,7 @@ Here are some more commands:
 |                                     |                                                                                                                                                                                            |
 | :---------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Not coming hides, never deletes** | That traveller's days, votes and notes leave the group views and return if the answer changes. Until then they cannot add new ones in the app. This is a display rule, not a security one. |
-| **Groups**                          | Only change who is counted. "There for" a route stop means at least one free or flexible day in that block.                                                                                |
+| **Groups**                          | Only change who is counted. "There for" a route stop means at least one free or tentative day in that block.                                                                               |
 | **Dates**                           | Stored as `YYYY-MM-DD` at the destination and never converted. You count as there from the day you land through the day you fly home.                                                      |
 
 ### Themes

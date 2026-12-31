@@ -13,7 +13,7 @@ export async function memberIdFor(email: string) {
 
 const RSVP = { coming: 'Coming', maybe: 'Maybe', no: 'Not coming', none: 'No answer' };
 const VOTE = { yes: 'Yes', must: 'Must-do', no: 'No', skip: 'Skipped' };
-const DAY_STATUS = { yes: 'free', maybe: 'flexible', no: 'can’t' };
+const DAY_STATUS = { yes: 'free', maybe: 'tentative', no: 'can’t' };
 const excerpt = (text: string) => (text.length > 90 ? `${text.slice(0, 89).trimEnd()}…` : text);
 
 /** “24–26 Aug, 2 Sept”: days that follow each other are one stretch. */

@@ -25,7 +25,7 @@ const ICONS: Record<Entry['kind'], IconName> = {
   vote: 'star',
 };
 const ANSWER: Record<string, string> = { coming: 'coming', maybe: 'maybe coming', no: 'not coming', none: 'no answer' };
-const DAY: Record<string, string> = { yes: 'free', maybe: 'flexible', no: 'can’t' };
+const DAY: Record<string, string> = { yes: 'free', maybe: 'tentative', no: 'can’t' };
 const FIELD: Record<string, string> = {
   title: 'Title',
   summary: 'Description',
