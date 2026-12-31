@@ -1781,6 +1781,21 @@ a.stat:active {
   font-size: 0.85rem;
 }
 
+/* Undo names the card, which gives way before the other two do. */
+.minor .undo {
+  min-width: 0;
+}
+.minor .undo > svg {
+  flex: none;
+}
+.minor .undo > span {
+  min-width: 0;
+  max-width: 14rem;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Idea tiles and result cards */
 .tiles {
   list-style: none;

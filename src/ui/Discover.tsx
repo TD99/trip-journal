@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Fab } from './Fab.tsx';
 import { useTrip } from '../data/trip.tsx';
 import { castVote, clearVote } from '../data/actions.ts';
-import { deckOrder, openCards } from '../domain/deck.ts';
+import { deckOrder, openCards, undoable, type Answered } from '../domain/deck.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
 import { safeUrl } from '../domain/ideas.ts';
@@ -113,6 +113,26 @@ const AWAY: Record<Choice, string> = {
   skip: 'translate(0, 45%) scale(0.75)',
 };
 
+/** State that outlives the page, kept for as long as the tab is open. */
+function useKept<T>(key: string, empty: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      return (JSON.parse(sessionStorage.getItem(key) ?? 'null') as T | null) ?? empty;
+    } catch {
+      return empty;
+    }
+  });
+  const keep = (next: T) => {
+    setValue(next);
+    try {
+      sessionStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Full or blocked: it lasts as long as the page does.
+    }
+  };
+  return [value, keep] as const;
+}
+
 function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   const { trip, me, cards, ballots, notes } = useTrip();
   const ballot = ballots[me.id];
@@ -125,7 +145,8 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   /** The card on top at the last look, to notice when it is answered somewhere else. */
   const [seen, setSeen] = useState<string>();
   const [returning, setReturning] = useState<{ id: string; choice: Choice } | null>(null);
-  const [history, setHistory] = useState<{ id: string; choice: Choice; previous?: Choice }[]>([]);
+  // What can be undone lasts as long as the tab, through other pages and reloads.
+  const [history, setHistory] = useKept<Answered[]>(`undo:${seed}`, []);
   /** Set while going through skipped cards again; holds the ones already looked at. */
   const [revisit, setRevisit] = useState<Set<string> | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -142,6 +163,8 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
   useEffect(() => setReturning(null), [filter]);
 
   const open = openCards(cards, seed, ballot);
+  const past = undoable(history, cards, ballot);
+  const lastTitle = past.length ? cards[past.at(-1)!.id].title : '';
   const skipped = deckOrder(cards, seed).filter((id) => ballot?.[id]?.c === 'skip' && ballot[id].v >= cards[id].version);
   const matches = (id: string) => passes(cards[id], filter);
   const filtered = filter.categories.length + filter.regions.length > 0;
@@ -166,7 +189,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     setReturning(null);
     setNoting(false);
     setDrag({ x: 0, y: 0, on: false });
-    setHistory((h) => [...h, { id: item.id, choice, previous: ballot?.[item.id]?.c }]);
+    setHistory([...past, { id: item.id, choice, previous: ballot?.[item.id]?.c, v: item.version }]);
     if (revisit) setRevisit(new Set(revisit).add(item.id));
     castVote(trip.id, item, me.id, choice);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -182,9 +205,9 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     return () => clearTimeout(t);
   }, [leaving]);
   const undo = () => {
-    const last = history.at(-1);
-    if (!last || leaving || !cards[last.id]) return;
-    setHistory((h) => h.slice(0, -1));
+    const last = past.at(-1);
+    if (!last || leaving) return;
+    setHistory(past.slice(0, -1));
     setReturning(last);
     setNoting(false);
     if (revisit) {
@@ -346,9 +369,9 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
 
       {item && <AnswerBar onPick={vote} />}
       <div className="minor">
-        <button disabled={!history.length} onClick={undo}>
+        <button className="undo" disabled={!past.length} onClick={undo} title={lastTitle ? `Undo: ${lastTitle}` : undefined}>
           <Icon name="undo" size={20} />
-          Undo
+          <span>{lastTitle ? `Undo: ${lastTitle}` : 'Undo'}</span>
         </button>
         {item && (
           <button aria-expanded={noting} onClick={() => setNoting(!noting)}>
@@ -387,7 +410,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
       )}
       <p className="sr" role="status">
         {item ? item.title : ''}
-        {history.length ? `. Last answer: ${CHOICE_LABEL[history.at(-1)!.choice]}` : ''}
+        {past.length ? `. Last answer: ${CHOICE_LABEL[past.at(-1)!.choice]}` : ''}
       </p>
     </>
   );

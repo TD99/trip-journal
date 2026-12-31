@@ -1,4 +1,4 @@
-import type { Ballot, IdeaContent } from './types.ts';
+import type { Ballot, Choice, IdeaContent } from './types.ts';
 
 export type Cards = Record<string, Pick<IdeaContent, 'region' | 'category'> & { version: number }>;
 
@@ -37,4 +37,25 @@ export function openCards(cards: Cards, seed: string, ballot: Ballot | undefined
   const order = deckOrder(cards, seed);
   const stale = order.filter((id) => ballot?.[id] && ballot[id].v < cards[id].version);
   return [...stale, ...order.filter((id) => !ballot?.[id])];
+}
+
+/** One answer given on this device, which undo can take back. */
+export interface Answered {
+  id: string;
+  choice: Choice;
+  previous?: Choice;
+  /** The version of the idea that was answered. */
+  v: number;
+}
+
+/**
+ * The history up to and including the newest answer that may still be taken back, so that it is last.
+ * One changed elsewhere, or whose idea is gone, is passed over rather than overwritten.
+ */
+export function undoable(history: Answered[], cards: Cards, ballot: Ballot | undefined): Answered[] {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const { id, choice, v } = history[i];
+    if (cards[id] && ballot?.[id]?.c === choice && ballot[id].v === v) return history.slice(0, i + 1);
+  }
+  return [];
 }

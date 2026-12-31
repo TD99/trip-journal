@@ -2,7 +2,7 @@ import { diff } from './history.ts';
 import { describe, expect, it } from 'vitest';
 import { answeredShare, blockPresence, memberFit, statusOn } from './availability.ts';
 import { range, today, travelWindow } from './dates.ts';
-import { deckOrder, openCards } from './deck.ts';
+import { deckOrder, openCards, undoable } from './deck.ts';
 import { toCsv } from './export.ts';
 import { emptyContent, findDuplicates, parseImport, toContent, validate, cleanText, priceLabel } from './ideas.ts';
 import { ideaResults, inBucket, progress } from './results.ts';
@@ -180,5 +180,24 @@ describe('days around a trip', () => {
     expect(travelWindow(trip)).toEqual({ first: '2027-08-17', last: '2027-09-24' });
     expect(travelWindow({ ...trip, extraDays: 14 })).toEqual({ first: '2027-08-08', last: '2027-10-03' });
     expect(travelWindow({ ...trip, extraDays: 0 })).toEqual({ first: '2027-08-22', last: '2027-09-19' });
+  });
+});
+
+describe('undo', () => {
+  const cards = { a: item('A'), b: item('B') };
+  const history = [
+    { id: 'a', choice: 'yes' as const, v: 1 },
+    { id: 'b', choice: 'no' as const, v: 1 },
+  ];
+  const mine = { a: { c: 'yes' as const, v: 1, t: 0 }, b: { c: 'no' as const, v: 1, t: 0 } };
+  it('takes back the newest answer', () => {
+    expect(undoable(history, cards, mine)).toEqual(history);
+  });
+  it('passes over an answer changed elsewhere', () => {
+    expect(undoable(history, cards, { ...mine, b: { c: 'must', v: 1, t: 1 } })).toEqual(history.slice(0, 1));
+  });
+  it('passes over a removed idea', () => {
+    expect(undoable(history, { a: cards.a }, mine)).toEqual(history.slice(0, 1));
+    expect(undoable(history, {}, mine)).toEqual([]);
   });
 });
