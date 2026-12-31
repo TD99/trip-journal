@@ -10,6 +10,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.4.0',
+    items: [
+      { icon: 'people', title: 'Helpers', text: 'Someone can now run a trip without travelling: they are not asked whether they are coming and not counted. Give the role under Organize, People.' },
+      {
+        icon: 'gear',
+        title: 'Admin center',
+        text: 'Admins now manage who may use the app, under Admin center on Your trips. They no longer see trips they are not on: add yourself under Trips there.',
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     items: [
       { icon: 'pin', title: 'Only where you’ll be', text: 'Ideas in places you won’t visit are no longer put in front of you, and your votes there are not counted. Your calendar decides.' },

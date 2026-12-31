@@ -72,41 +72,43 @@ function People() {
     <section className="panel stack">
       <h2>People</h2>
       <ul className="folks">
-        {roster.map((m: Member) => {
-          const days = answeredShare(availability[m.id], trip.windowStart, trip.windowEnd);
-          const swipes = progress(ideasFor(cards, availability[m.id], trip.route), ballots, m.id);
-          return (
-            <li key={m.id} className={m.joined ? m.rsvp : `${m.rsvp} waiting`}>
-              <header>
-                <div className="face">
-                  <Person id={m.id} size={48} />
-                  {!m.joined && <span className="sr">Hasn’t signed in yet</span>}
-                  <i aria-hidden="true">
-                    <Icon name={ANSWER_MARK[m.rsvp]} size={13} />
-                  </i>
-                </div>
-                <strong>
-                  {m.name}
-                  {m.id === me.id && <small> (you)</small>}
-                </strong>
-                <span className="sr">{m.rsvp === 'none' ? 'Not said yet' : RSVP_LABEL[m.rsvp]}</span>
-              </header>
-              <footer>
-                {/* Their days and swipes are hidden while they are not coming. */}
-                {m.rsvp === 'no' ? (
-                  <p>Sitting this one out</p>
-                ) : !m.joined && !days.answered && !swipes.answered ? (
-                  <p>Hasn’t signed in yet</p>
-                ) : (
-                  <>
-                    <Stat kind="days" done={days.answered} total={days.total} word="days" to={m.id === me.id ? `/t/${trip.id}/calendar?view=mine` : undefined} />
-                    <Stat kind="swipes" done={swipes.answered} total={swipes.total} word="swiped" to={m.id === me.id ? `/t/${trip.id}/discover?view=swipe` : undefined} />
-                  </>
-                )}
-              </footer>
-            </li>
-          );
-        })}
+        {roster
+          .filter((m) => m.role !== 'helper')
+          .map((m: Member) => {
+            const days = answeredShare(availability[m.id], trip.windowStart, trip.windowEnd);
+            const swipes = progress(ideasFor(cards, availability[m.id], trip.route), ballots, m.id);
+            return (
+              <li key={m.id} className={m.joined ? m.rsvp : `${m.rsvp} waiting`}>
+                <header>
+                  <div className="face">
+                    <Person id={m.id} size={48} />
+                    {!m.joined && <span className="sr">Hasn’t signed in yet</span>}
+                    <i aria-hidden="true">
+                      <Icon name={ANSWER_MARK[m.rsvp]} size={13} />
+                    </i>
+                  </div>
+                  <strong>
+                    {m.name}
+                    {m.id === me.id && <small> (you)</small>}
+                  </strong>
+                  <span className="sr">{m.rsvp === 'none' ? 'Not said yet' : RSVP_LABEL[m.rsvp]}</span>
+                </header>
+                <footer>
+                  {/* Their days and swipes are hidden while they are not coming. */}
+                  {m.rsvp === 'no' ? (
+                    <p>Sitting this one out</p>
+                  ) : !m.joined && !days.answered && !swipes.answered ? (
+                    <p>Hasn’t signed in yet</p>
+                  ) : (
+                    <>
+                      <Stat kind="days" done={days.answered} total={days.total} word="days" to={m.id === me.id ? `/t/${trip.id}/calendar?view=mine` : undefined} />
+                      <Stat kind="swipes" done={swipes.answered} total={swipes.total} word="swiped" to={m.id === me.id ? `/t/${trip.id}/discover?view=swipe` : undefined} />
+                    </>
+                  )}
+                </footer>
+              </li>
+            );
+          })}
       </ul>
     </section>
   );

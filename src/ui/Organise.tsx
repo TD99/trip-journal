@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAccessList, useTrip } from '../data/trip.tsx';
+import { useAccount } from '../data/account.tsx';
+import { useMarks } from '../data/marks.tsx';
+import { changeOwnRole, leaveTrip } from '../data/admin.ts';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon, Modal } from './bits.tsx';
 import { Fab } from './Fab.tsx';
@@ -15,7 +18,7 @@ import { Person as Face } from './Person.tsx';
 import { findDuplicates, parseImport, toContent, validate } from '../domain/ideas.ts';
 import { EXTRA_DAYS } from '../domain/dates.ts';
 import { linkProblem, tidyLink } from '../domain/links.ts';
-import { ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
+import { manages, ROLES, type IdeaContent, type Member, type Role, type Rsvp } from '../domain/types.ts';
 
 export function Organise() {
   const { isOrganizer } = useTrip();
@@ -172,33 +175,60 @@ function AddPerson({ onClose }: { onClose: () => void }) {
 
 /** One person: how they take part, and the account they sign in with. */
 function Person({ m, email }: { m: Member; email: string }) {
-  const { trip, me } = useTrip();
+  const { trip, me, roster } = useTrip();
+  const account = useAccount();
+  const mark = useMarks()(m.id, email);
+  const navigate = useNavigate();
   const self = m.id === me.id;
+  // Nobody changes their own role, except admins, who are announced when they do.
+  const mayChange = !self || !!account?.admin;
+  const onlyOne = self && roster.filter((x) => manages(x.role)).length === 1;
+  const changeRole = (role: Role) => {
+    if (!self) return void setRole(trip.id, m, email, role);
+    if (onlyOne && !manages(role)) return reportError('Make someone else organizer or helper first: a trip needs one.');
+    void changeOwnRole(trip.id, trip.name, email, m, role);
+  };
+  const leave = async () => {
+    if (onlyOne) return reportError('Make someone else organizer or helper first: a trip needs one.');
+    if (!(await ask({ title: 'Leave this trip?', text: 'The organizers are told. You can add yourself again from the admin center.', yes: 'Leave', danger: true }))) return;
+    navigate('/');
+    void leaveTrip(trip.id, trip.name, email, m);
+  };
   return (
     <li className="stack tight person">
       <div className="row between">
         <span className="row tight">
           <Face id={m.id} size={28} />
           <strong>{m.name}</strong>
+          {mark && <span className="tag">{mark}</span>}
         </span>
         {!email ? <span className="tag">No email</span> : !m.joined && <span className="tag warn">Not signed in yet</span>}
       </div>
       <div className="grid2">
         <label className="field">
           Role
-          <select value={m.role} disabled={self} onChange={(e) => setRole(trip.id, m, email, e.target.value as Role)}>
+          <select value={m.role} disabled={!mayChange} onChange={(e) => changeRole(e.target.value as Role)}>
             <Roles />
           </select>
         </label>
-        <label className="field">
-          Coming?
-          <select value={m.rsvp} onChange={(e) => setRsvp(trip.id, m, e.target.value as Rsvp)}>
-            <Answers />
-          </select>
-        </label>
+        {m.role !== 'helper' && (
+          <label className="field">
+            Coming?
+            <select value={m.rsvp} onChange={(e) => setRsvp(trip.id, m, e.target.value as Rsvp)}>
+              <Answers />
+            </select>
+          </label>
+        )}
       </div>
       {self ? (
-        <p className="small soft">{email} (you)</p>
+        <>
+          <p className="small soft">{email} (you)</p>
+          {account?.admin && (
+            <button type="button" className="link small danger" onClick={leave}>
+              Leave the trip
+            </button>
+          )}
+        </>
       ) : (
         <>
           <form

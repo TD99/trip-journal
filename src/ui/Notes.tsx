@@ -7,7 +7,7 @@ import type { Note } from '../domain/types.ts';
 import { Icon } from './bits.tsx';
 import { Person } from './Person.tsx';
 import { Markdown } from './Markdown.tsx';
-import { useAway } from './Away.tsx';
+import { useSittingOut } from './Away.tsx';
 
 export const targetLabel = (t: string) => {
   const [kind, x, y] = t.split(':');
@@ -16,7 +16,7 @@ export const targetLabel = (t: string) => {
 
 /** Your own note on one thing, edited in place and saved as you write. Escape or leaving the box closes it. */
 export function NoteEditor({ target, onDone, autoFocus, placeholder = 'Add a note for the group' }: { target: string; onDone?: () => void; autoFocus?: boolean; placeholder?: string }) {
-  const away = useAway();
+  const away = useSittingOut();
   const { trip, me, notes } = useTrip();
   const stored = notes.find((n) => n.memberId === me.id && n.target === target)?.text ?? '';
   const { text, setText, flush } = useAutosave(stored, (next, before) => saveNote(trip.id, me.id, target, next, before));
@@ -51,7 +51,7 @@ export function NoteEditor({ target, onDone, autoFocus, placeholder = 'Add a not
 /** Notes with their authors. Yours can be opened and edited where they are. */
 export function NoteList({ notes, showTarget = true }: { notes: Note[]; showTarget?: boolean }) {
   const { me, names } = useTrip();
-  const away = useAway();
+  const away = useSittingOut();
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <ul className="notes">
@@ -85,7 +85,7 @@ export function NoteList({ notes, showTarget = true }: { notes: Note[]; showTarg
 /** Calendar notes as dated rows. Yours can be edited in place. */
 export function NoteTimeline({ notes }: { notes: Note[] }) {
   const { me, names } = useTrip();
-  const away = useAway();
+  const away = useSittingOut();
   const [editing, setEditing] = useState<string | null>(null);
   const start = (n: Note) => n.target.split(':')[1] ?? '';
   if (!notes.length) return null;

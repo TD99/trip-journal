@@ -2,7 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, type Location } from 'react-router-dom';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, clearStorage, followPending, misconfigured, rememberSignIn, signOut, wasSignedIn } from '../data/firebase.ts';
-import { TripProvider, useIsAdmin, useMyTrips, useTrip } from '../data/trip.tsx';
+import { TripProvider, useMyTrips, useTrip } from '../data/trip.tsx';
+import { AccountProvider, markSeen, useAccount } from '../data/account.tsx';
+import { useDirectory } from '../data/directory.ts';
+import { MarksProvider } from '../data/marks.tsx';
+import { manages } from '../domain/types.ts';
+import { Admin } from './Admin.tsx';
+import { Blocked, NotInvited } from './Gate.tsx';
+import { NoticeBell } from './Notices.tsx';
 import { memberIdFor, saveProfile, setActor, updateTrip } from '../data/actions.ts';
 import { clearNotice, useSync, type Notice, notify, reportError } from '../data/sync.ts';
 import { fmtRange, today } from '../domain/dates.ts';
@@ -80,17 +87,27 @@ export function App() {
   const email = user.email.toLowerCase();
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Trips email={email} user={user} />} />
-        <Route path="/t/:tripId/*" element={<TripRoute email={email} user={user} />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <AccountProvider key={email} email={email}>
+        <MarksProvider>
+          <Gate email={email} user={user}>
+            <Routes>
+              <Route path="/" element={<Trips email={email} user={user} />} />
+              <Route
+                path="/admin/*"
+                element={<Admin userMenu={(className) => <UserMenu className={className} name={user.displayName ?? email.split('@')[0]} photo={user.photoURL ?? undefined} email={email} />} />}
+              />
+              <Route path="/t/:tripId/*" element={<TripRoute email={email} user={user} />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <WhatsNew />
+            <KeepOffline email={email} />
+          </Gate>
+        </MarksProvider>
+      </AccountProvider>
       <Toast />
       <Asker />
       <ThemePicker />
-      <WhatsNew />
       <UpdateNotice />
-      <KeepOffline email={email} />
     </BrowserRouter>
   );
 }
@@ -113,6 +130,25 @@ function NoConnection() {
       </button>
     </main>
   );
+}
+
+/** Only who may use the app gets further: invited by an admin, or on the guest list of a trip. */
+function Gate({ email, user, children }: { email: string; user: User; children: ReactNode }) {
+  const account = useAccount();
+  const trips = useMyTrips(email);
+  const { online } = useSync();
+  const name = user.displayName ?? email.split('@')[0];
+  // Without a connection nobody is turned away: what is saved here may simply not say yet.
+  const stranger = !!account && !account.invited && trips?.length === 0 && online;
+  const inside = !!account && !account.banned && (account.invited || !!trips?.length);
+  useEffect(() => {
+    if (inside) markSeen(email, name);
+  }, [inside, email, name]);
+  if (!account) return <Loading />;
+  if (account.banned) return <Blocked email={email} />;
+  if (!account.invited && !trips) return <Loading />;
+  if (stranger) return <NotInvited email={email} name={name} />;
+  return children;
 }
 
 function KeepOffline({ email }: { email: string }) {
@@ -219,12 +255,13 @@ function UserMenu({ name, photo, email, className = '', children }: { name: stri
 
 function Trips({ email, user }: { email: string; user: User }) {
   const trips = useMyTrips(email);
-  const canCreate = !!useIsAdmin(email);
+  const account = useAccount();
+  const canCreate = !!account?.canCreate;
   const { sheet, show, hide } = useSheet();
   const name = user.displayName ?? email.split('@')[0];
   const [chosen, setChosen] = useState(lastTab);
   const scrolled = useScrolled(8);
-  const hasDeleted = !!trips?.some((t) => t.trip.deleted && t.role === 'organizer');
+  const hasDeleted = !!trips?.some((t) => t.trip.deleted && manages(t.role));
   const ids: TripTab[] = hasDeleted ? ['upcoming', 'past', 'deleted'] : ['upcoming', 'past'];
   const swipe = useSwipeTabs(ids, ids.includes(chosen) ? chosen : 'upcoming', (id) => {
     lastTab = id;
@@ -238,7 +275,7 @@ function Trips({ email, user }: { email: string; user: User }) {
   const ended = (t: Trip) => (t.confirmedEnd ?? t.windowEnd) < today(t.timezone, Date.now());
   const live = trips.filter((t) => !t.trip.deleted);
   // Only those who may bring a trip back see that it was deleted.
-  const deleted = trips.filter((t) => t.trip.deleted && t.role === 'organizer');
+  const deleted = trips.filter((t) => t.trip.deleted && manages(t.role));
   const tabs: [TripTab, string][] = [['upcoming', 'Upcoming'], ['past', 'Past'], ...(deleted.length ? [['deleted', 'Deleted'] as [TripTab, string]] : [])];
   const tab = tabs.some(([id]) => id === chosen) ? chosen : 'upcoming';
   const shown = tab === 'deleted' ? deleted : tab === 'past' ? live.filter((t) => ended(t.trip)).reverse() : live.filter((t) => !ended(t.trip));
@@ -247,7 +284,14 @@ function Trips({ email, user }: { email: string; user: User }) {
       <div className={`page-head stick ${scrolled ? 'scrolled' : ''}`}>
         <h1>Your trips</h1>
         <div className="head-end">
+          {account?.admin && (
+            <Link className="btn quiet small admin-link" to="/admin">
+              <Icon name="shield" size={18} />
+              <span>Admin center</span>
+            </Link>
+          )}
           <NetStatus />
+          <NoticeBell email={email} />
           <DraftNotice />
           <UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} />
         </div>
@@ -270,7 +314,7 @@ function Trips({ email, user }: { email: string; user: User }) {
                 className="btn restore"
                 aria-label={`Restore ${trip.name}`}
                 onClick={async () => {
-                  setActor(memberId ?? (await memberIdFor(email)));
+                  setActor(memberId);
                   updateTrip(trip, { deleted: false }, 'restore');
                 }}
               >
@@ -292,7 +336,9 @@ function Trips({ email, user }: { email: string; user: User }) {
             ) : (
               <>
                 <h2>No trips yet</h2>
-                <p>{email} is not on any trip’s guest list. Ask the organizer to invite this exact address, or sign in with another account.</p>
+                <p>
+                  {email} is not on any trip’s guest list. {canCreate ? 'Start one below, or ask an organizer to invite you.' : 'Ask an organizer to invite this exact address.'}
+                </p>
               </>
             )}
           </div>
@@ -303,7 +349,7 @@ function Trips({ email, user }: { email: string; user: User }) {
               <Icon name="plus" />
               Start a new trip
             </button>
-            {!canCreate && <p className="small soft center">Only website admins can start a trip.</p>}
+            {!canCreate && <p className="small soft center">Only admins and collaborators can start a trip.</p>}
           </>
         )}
       </div>
@@ -395,11 +441,12 @@ function TripSwitcher({ email }: { email: string }) {
 }
 
 function Shell({ email, user }: { email: string; user: User }) {
-  const { trip, me, takesPart, canEdit, availability, notes, ballots } = useTrip();
+  const { trip, me, canEdit, availability, notes, ballots } = useTrip();
+  useDirectory();
   const name = user.displayName ?? me.name;
   const photo = user.photoURL ?? undefined;
   useEffect(() => {
-    if (takesPart && (!me.joined || (photo && me.photo !== photo))) saveProfile(trip.id, me, name, photo ?? '');
+    if (!me.joined || (photo && me.photo !== photo)) saveProfile(trip.id, me, name, photo ?? '');
   }, [trip.id, me.joined, me.photo, photo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     document.title = trip.name;
@@ -480,6 +527,7 @@ function Shell({ email, user }: { email: string; user: User }) {
         {screen === base ? <TripSwitcher email={email} /> : <div className="bar-slot" key={screen} ref={setSlot} />}
         <div className="head-end">
           <NetStatus />
+          <NoticeBell email={email} />
           <DraftNotice />
           {userMenu('right')}
         </div>
@@ -540,6 +588,7 @@ function Shell({ email, user }: { email: string; user: User }) {
         )}
         <div className="side-only side-foot">
           <NetStatus className="up" />
+          <NoticeBell email={email} className="up" />
           <DraftNotice className="up" />
           {userMenu('up')}
         </div>

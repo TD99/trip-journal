@@ -176,6 +176,9 @@ export function Landing() {
                   <button type="button" disabled={busy} onClick={() => testSignIn('ana@example.com')}>
                     Editor
                   </button>
+                  <button type="button" disabled={busy} onClick={() => testSignIn('admin@example.com')}>
+                    Admin
+                  </button>
                   <input name="email" type="email" required placeholder="other email" aria-label="Other test email" autoComplete="off" />
                 </form>
               )}

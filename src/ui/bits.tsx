@@ -31,6 +31,8 @@ const PATHS = {
   gear: 'M4 7h10M18 7h2M14 4.5v5M4 17h2M10 17h10M10 14.5v5',
   down: 'm6 9 6 6 6-6',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  right: 'm9 6 6 6-6 6',
+  shield: 'M12 3l8 3v6c0 4.500-3.500 7.500-8 9-4.500-1.500-8-4.500-8-9V6z',
   folder: 'M3 6h6l2 2.5h10V19H3z',
   back: 'M20 12H5M11 6l-6 6 6 6',
   out: 'M9 15 19 5M11 5h8v8M17 14v6H4V7h6',

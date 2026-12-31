@@ -194,6 +194,7 @@
     background: var(--bad-wash);
   }
   .list > li,
+  .rows > li,
   .log > li,
   .timeline > li,
   .stop {

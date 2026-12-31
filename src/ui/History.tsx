@@ -125,7 +125,9 @@ export function useSentence() {
         return `marked ${e.label} as ${next.label.toLowerCase()}`;
       }
       case 'person':
-        return e.action === 'add' ? `added ${e.label}` : e.action === 'remove' ? `removed ${e.label}` : `changed ${e.label}’s access`;
+        // An admin's own coming and going reads as such.
+        if (e.target === e.by) return e.action === 'add' ? 'joined as admin' : e.action === 'remove' ? 'left the trip' : 'changed their own role';
+        return e.action === 'add' ? (e.after?.admin ? 'joined as admin' : `added ${e.label}`) : e.action === 'remove' ? `removed ${e.label}` : `changed ${e.label}’s access`;
       case 'rsvp':
         return e.target === e.by ? `answered: ${ANSWER[String(e.after?.rsvp)]}` : `set ${e.label} to ${ANSWER[String(e.after?.rsvp)]}`;
       case 'calendar': {
@@ -190,8 +192,8 @@ function useRestore() {
   };
 }
 
-const time = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-function dayName(at: number, now: number) {
+export const time = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+export function dayName(at: number, now: number) {
   const d = new Date(at),
     today = new Date(now);
   const days = Math.round((new Date(today.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000);
@@ -254,7 +256,7 @@ export function Timeline({ entries }: { entries: Entry[] }) {
                 const line = (
                   <>
                     <span className="log-text">
-                      <strong>{names[e.by] ?? 'Website admin'}</strong> {sentence(e)}
+                      <strong>{names[e.by] ?? 'Admin'}</strong> {sentence(e)}
                       <span className="log-meta">
                         <Icon name={ICONS[e.kind]} size={14} />
                         {time(e.at)}

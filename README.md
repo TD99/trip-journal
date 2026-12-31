@@ -212,15 +212,24 @@ Automatic (light or dark, like the device; the default), Light, Dark, Retro and 
 ## Data and security
 
 > [!IMPORTANT]
-> Everything is denied unless `firestore.rules` allows it: a verified Google identity that is on the trip's allowlist, or a website admin.
+> Everything is denied unless `firestore.rules` allows it: a verified Google identity that is on the trip's allowlist. Being an admin opens no trip.
 
-| Per trip                                        | Organizer | Editor | Viewer |
-| :---------------------------------------------- | :-------: | :----: | :----: |
-| Take part: days, votes and notes                |    ✅     |   ✅   |   ✅   |
-| Edit route, ideas, decisions and planning notes |    ✅     |   ✅   |   —    |
-| Manage people, roles and trip details           |    ✅     |   —    |   —    |
+| Per trip                                        | Organizer | Helper | Editor | Viewer |
+| :---------------------------------------------- | :-------: | :----: | :----: | :----: |
+| Days, votes, "are you coming?", being counted   |    ✅     |   —    |   ✅   |   ✅   |
+| Notes                                           |    ✅     |   ✅   |   ✅   |   ✅   |
+| Edit route, ideas, decisions and planning notes |    ✅     |   ✅   |   ✅   |   —    |
+| Manage people, roles and trip details           |    ✅     |   ✅   |   —    |   —    |
 
-- **Website admins** (`admins/{email}`, written only from the console or a trusted script) have organizer rights on every trip and are the only ones who can start one.
+| In the app   | Can                                                                          |
+| :----------- | :--------------------------------------------------------------------------- |
+| Admin        | Use the admin center: people, roles, access requests, blocking. Start trips. |
+| Collaborator | Start trips and invite people to them.                                       |
+| User         | Take part in the trips they are invited to.                                  |
+| Not invited  | Ask for access. An invitation to the app or to a trip lets someone in.       |
+
+- **Admins add themselves to a trip openly.** They join as helper; the organizers are told, and it is written to the trip's history and the app's log. Until then they see its name, organizers and size, and its guest list.
+- **Permanent admins** are named by the `PERMANENT_ADMINS` secret of the `application` environment (comma-separated Google addresses) and written into the rules at each deploy. Nobody can demote, block or remove them. Set the first one with `gh secret set PERMANENT_ADMINS --env application`; all other admins are made in the admin center.
 - **Your answers are yours.** Nobody can write another person's availability, votes or notes. Organizers can set another person's role, RSVP and sign-in email.
 - **Emails stay private.** They live in an organizer-only allowlist; travellers see names and pictures. A person can be listed without an email and given one later.
 - **History is kept.** Every saved idea keeps a version entry.

@@ -7,10 +7,20 @@ export const useAway = () => {
   return !takesPart || me.rsvp === 'no';
 };
 
+/** Not coming: adds no notes either. Helpers may still write them. */
+export const useSittingOut = () => {
+  const { me, takesPart } = useTrip();
+  return takesPart && me.rsvp === 'no';
+};
+
 export function AwayNotice() {
   const { trip, me, takesPart } = useTrip();
-  // A website admin who is not on the guest list simply has nothing of their own here.
-  if (!takesPart) return null;
+  if (!takesPart)
+    return (
+      <div className="notice">
+        <p>Helpers don’t vote or mark days.</p>
+      </div>
+    );
   return (
     <div className="notice stack tight">
       <p>
