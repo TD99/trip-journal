@@ -349,9 +349,9 @@ export function download(name: string, type: string, body: string) {
 }
 
 /** The three verdicts as one control: no, must-do, yes. */
-export function AnswerBar({ value, onPick }: { value?: Choice; onPick: (c: Choice) => void }) {
+export function AnswerBar({ value, onPick, disabled }: { value?: Choice; onPick: (c: Choice) => void; disabled?: boolean }) {
   const key = (c: Choice, icon: IconName, label: string, size: number) => (
-    <button type="button" className={c} aria-pressed={value === c} onClick={() => onPick(c)}>
+    <button type="button" className={c} aria-pressed={value === c} disabled={disabled} onClick={() => onPick(c)}>
       <span className="disc">
         <Icon name={icon} size={size} />
       </span>

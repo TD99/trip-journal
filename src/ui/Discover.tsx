@@ -5,6 +5,7 @@ import { Fab } from './Fab.tsx';
 import { useTrip } from '../data/trip.tsx';
 import { castVote, clearVote } from '../data/actions.ts';
 import { deckOrder, openCards, takenBack, undoable, type Answered } from '../domain/deck.ts';
+import { ideasFor, isThere } from '../domain/availability.ts';
 import { categoryLabel, CATEGORIES, type Choice, type Idea } from '../domain/types.ts';
 import { normalise } from '../domain/ideas.ts';
 import { safeUrl } from '../domain/ideas.ts';
@@ -41,6 +42,7 @@ export function Discover() {
       <Filters
         filter={filter}
         onChange={setFilter}
+        swiping={view === 'swipe'}
         tabs={
           <div className="segment" role="group" aria-label="Discover view">
             <button
@@ -74,9 +76,10 @@ type Filter = { categories: string[]; regions: string[] };
 const passes = (i: Idea, f: Filter) => (!f.categories.length || f.categories.includes(i.category)) && (!f.regions.length || f.regions.includes(i.region));
 
 /** Any number of areas and kinds. */
-function Filters({ filter, onChange, tools, tabs }: { filter: Filter; onChange: (f: Filter) => void; tools: ReactNode; tabs: ReactNode }) {
-  const { cards } = useTrip();
-  const all = Object.values(cards);
+function Filters({ filter, onChange, tools, tabs, swiping }: { filter: Filter; onChange: (f: Filter) => void; tools: ReactNode; tabs: ReactNode; swiping: boolean }) {
+  const { trip, me, cards, availability } = useTrip();
+  // The cards leave out where you will not be, so their counts do too. The list shows everything.
+  const all = Object.values(swiping ? ideasFor(cards, availability[me.id], trip.route) : cards);
   const regions = [...new Set(all.map((i) => i.region).filter(Boolean))].sort();
   const active = [
     ...filter.regions.map((r) => ({ key: r, label: r, remove: () => onChange({ ...filter, regions: toggled(filter.regions, r) }) })),
@@ -134,7 +137,9 @@ function useKept<T>(key: string, empty: T) {
 }
 
 function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
-  const { trip, me, cards, ballots, notes } = useTrip();
+  const { trip, me, cards: every, ballots, notes, availability } = useTrip();
+  // Only what is where you will be is put in front of you.
+  const cards = ideasFor(every, availability[me.id], trip.route);
   const ballot = ballots[me.id];
   const seed = `${trip.id}:${me.id}`;
   const { sheet, show, hide } = useSheet();
@@ -188,7 +193,7 @@ function Deck({ filter, onReset }: { filter: Filter; onReset: () => void }) {
     else if (returning && !looked?.[returning.id] && ballot?.[returning.id]) setReturning(null);
   }
   const item = id ? cards[id] : undefined;
-  const total = Object.keys(cards).length;
+  const total = Object.keys(every).length;
   const inFilter = Object.keys(cards).filter(matches);
   const answered = inFilter.length - open.filter(matches).length;
 
@@ -536,7 +541,7 @@ function Card({
 }
 
 function List({ filter }: { filter: Filter }) {
-  const { trip, me, cards, ballots } = useTrip();
+  const { trip, me, cards, ballots, availability } = useTrip();
   const [q, setQ] = useState('');
   const list = Object.values(cards)
     .filter((i) => passes(i, filter) && (!q || normalise(`${i.title} ${i.summary} ${i.region} ${i.tags.join(' ')}`).includes(normalise(q))))
@@ -553,15 +558,16 @@ function List({ filter }: { filter: Filter }) {
             {list
               .filter((i) => i.region === region)
               .map((i) => {
-                const mine = ballots[me.id]?.[i.id]?.c;
+                const there = isThere(availability[me.id], trip.route, i.region);
+                const mine = there ? ballots[me.id]?.[i.id]?.c : undefined;
                 return (
-                  <li key={i.id}>
+                  <li key={i.id} className={there ? undefined : 'elsewhere'}>
                     <Link to={`/t/${trip.id}/idea/${i.id}`}>
                       <Art idea={i} credit={false}>
                         {mine && <span className={`badge ${mine}`}>{CHOICE_LABEL[mine]}</span>}
                       </Art>
                       <strong>{i.title}</strong>
-                      <span className="small soft">{categoryLabel(i.category)}</span>
+                      <span className="small soft">{there ? categoryLabel(i.category) : `You’re not in ${i.region}`}</span>
                     </Link>
                   </li>
                 );

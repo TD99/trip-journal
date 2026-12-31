@@ -83,3 +83,19 @@ export function blockPresence(block: RouteBlock, ids: string[], avail: Record<st
     unknown: fits.filter((f) => f.overlap.length === 0 && f.fit !== 'away'),
   };
 }
+
+/** The stops of the route in an area, also where one stop names two, such as "Kyoto & Nara". */
+export const stopsFor = (route: RouteBlock[], area: string) => route.filter((b) => !!area && (b.name === area || b.name.split(/\s*[&,]\s*/).includes(area)));
+
+/**
+ * Whether someone will be where an area's ideas are: any day of any visit that they have not ruled
+ * out. Days not filled in count, and so does an area that is not on the route.
+ */
+export function isThere(a: Availability | undefined, route: RouteBlock[], area: string) {
+  const stops = stopsFor(route, area);
+  return !stops.length || stops.some((b) => range(b.start, b.end).some((d) => statusOn(a, d) !== 'no'));
+}
+
+/** The ideas someone is there for: the only ones they are asked about and counted on. */
+export const ideasFor = <T extends { region: string }>(ideas: Record<string, T>, a: Availability | undefined, route: RouteBlock[]): Record<string, T> =>
+  Object.fromEntries(Object.entries(ideas).filter(([, i]) => isThere(a, route, i.region)));

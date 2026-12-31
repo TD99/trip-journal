@@ -6901,3 +6901,11 @@ input[type='date'] {
   margin: 0.15rem 0 0;
   color: var(--soft);
 }
+
+/* Somewhere you will not be: still there to read, set back. */
+.elsewhere {
+  opacity: 0.55;
+}
+.answer button:disabled {
+  opacity: 0.4;
+}
