@@ -8,8 +8,9 @@ import {
   memoryLocalCache, persistentLocalCache, persistentMultipleTabManager, persistentSingleTabManager, terminate, waitForPendingWrites, disableNetwork, enableNetwork,
 } from 'firebase/firestore';
 import { followLeftOver, forgetWaiting, notify } from './sync.ts';
+import { FORGET_SAVED, wipeDevice } from './wipe.ts';
 import { ask } from './ask.ts';
-import { dropAllDrafts } from '../domain/drafts.ts';
+import { listDrafts } from '../domain/drafts.ts';
 
 const env = import.meta.env;
 /** Without a real project configured, development runs entirely against the local emulators. */
@@ -52,7 +53,6 @@ export function loadWithoutSaved() {
 // it may still hold changes that never reached the server.
 if (withoutSaved && (localStorage.getItem('waiting') ?? '[]') === '[]') indexedDB.deleteDatabase(`firestore/[DEFAULT]/${app.options.projectId}/main`);
 // A sign-out that could not remove the copy leaves it to the next start, before anything opens it.
-const FORGET_SAVED = 'forget-saved-data';
 if (localStorage.getItem(FORGET_SAVED)) {
   indexedDB.deleteDatabase(`firestore/[DEFAULT]/${app.options.projectId}/main`);
   localStorage.removeItem(FORGET_SAVED);
@@ -126,22 +126,21 @@ export async function signOut() {
   if (leaving) return;
   leaving = true;
   notify('Signing out…');
-  // Clearing the cache would discard votes still waiting to be sent, so ask first.
-  const sent = await within(waitForPendingWrites(db), 2500) || (localStorage.getItem('waiting') ?? '[]') === '[]';
-  if (!sent && !await ask({ title: 'Sign out and lose changes?', text: 'Some changes have not reached the server yet. Signing out discards them.', yes: 'Sign out', danger: true })) {
+  // Whatever has not reached the server is lost with the device's copy. Where that cannot be told, it counts as unsent.
+  const sent = await within(waitForPendingWrites(db), 2500);
+  const drafts = listDrafts((auth.currentUser?.email ?? '').toLowerCase(), Date.now()).length;
+  const lost = [!sent && 'changes that have not reached the server', drafts > 0 && (drafts === 1 ? 'an unsaved draft' : `${drafts} unsaved drafts`)].filter(Boolean);
+  if (lost.length && !await ask({ title: 'Sign out and lose changes?', text: `This device has ${lost.join(' and ')}. Signing out deletes ${lost.length > 1 || drafts > 1 ? 'them' : 'it'} for good.`, yes: 'Sign out', danger: true })) {
     leaving = false;
     return;
   }
-  rememberSignIn(false);
   forgetWaiting();
-  dropAllDrafts();
-  // Where signing out does not come through, the stored sign-in is removed by hand.
-  if (!await within(authSignOut(auth), 4000)) {
-    indexedDB.deleteDatabase('firebaseLocalStorageDb');
-    for (const store of [localStorage, sessionStorage]) Object.keys(store).filter((k) => k.startsWith('firebase:')).forEach((k) => store.removeItem(k));
-  }
+  // Where signing out does not come through, the stored sign-in goes with everything else below.
+  await within(authSignOut(auth), 4000);
   // Private notes must not stay readable on a shared device.
-  if (!await within(terminate(db).then(() => clearIndexedDbPersistence(db)), 3000)) localStorage.setItem(FORGET_SAVED, '1');
+  const forgotten = await within(terminate(db).then(() => clearIndexedDbPersistence(db)), 3000);
+  await wipeDevice(within);
+  if (!forgotten) localStorage.setItem(FORGET_SAVED, '1');
   location.replace('/');
 }
 
