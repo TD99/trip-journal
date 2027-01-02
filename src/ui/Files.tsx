@@ -10,6 +10,7 @@ import type { Folder } from '../domain/types.ts';
 import { Icon, Modal } from './bits.tsx';
 import { phone } from './native.ts';
 import { Fab } from './Fab.tsx';
+import { WindowGuard } from './Guard.tsx';
 import { PageHead } from './PageHead.tsx';
 import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
 import { useSheet } from './useSheet.ts';
@@ -82,7 +83,11 @@ export function Files() {
           )}
         </>
       )}
-      {sheet === 'folders' && canEdit && <FolderEditor onClose={hide} />}
+      {sheet === 'folders' && canEdit && (
+        <WindowGuard part="editing the folders" onClose={hide}>
+          <FolderEditor onClose={hide} />
+        </WindowGuard>
+      )}
     </div>
   );
 }

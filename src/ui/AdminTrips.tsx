@@ -11,6 +11,7 @@ import { listTrips, type TripRow } from '../domain/people.ts';
 import { manages, ROLES, type Access, type Member, type Role } from '../domain/types.ts';
 import { Empty, Loading, RolePick } from './AdminParts.tsx';
 import { Icon, Modal } from './bits.tsx';
+import { WindowGuard } from './Guard.tsx';
 import { ago } from './NetStatus.tsx';
 import { PageHead } from './PageHead.tsx';
 import { useSheet } from './useSheet.ts';
@@ -27,7 +28,11 @@ export function AdminTrips() {
   return (
     <div className="stack">
       <PageHead title="Trips" />
-      {sheet === 'trip' && open && access && <TripSheet me={me} trip={open} guests={access.filter((a) => a.tripId === open.id)} onClose={hide} />}
+      {sheet === 'trip' && open && access && (
+        <WindowGuard part="a trip in the admin center" onClose={hide}>
+          <TripSheet me={me} trip={open} guests={access.filter((a) => a.tripId === open.id)} onClose={hide} />
+        </WindowGuard>
+      )}
       {!trips ? (
         <Loading />
       ) : trips.length ? (

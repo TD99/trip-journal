@@ -7,6 +7,7 @@ import { stopColor, type Day } from '../domain/types.ts';
 import { Avatar, Icon } from './bits.tsx';
 import { Person } from './Person.tsx';
 import { Morph } from './Morph.tsx';
+import { WindowGuard } from './Guard.tsx';
 import { NoteEditor, NoteTimeline } from './Notes.tsx';
 import { useSheet } from './useSheet.ts';
 import { STATUS, useCalendarDays, useStops, Months, within, noteDays, Notes } from './CalendarParts.tsx';
@@ -114,7 +115,11 @@ export function Group() {
           </div>
         </div>
       )}
-      {day && from && <DayPanel key={day} day={day} from={from} stop={stopOf(day)?.name} onClose={hide} />}
+      {day && from && (
+        <WindowGuard key={day} part="a day" onClose={hide}>
+          <DayPanel day={day} from={from} stop={stopOf(day)?.name} onClose={hide} />
+        </WindowGuard>
+      )}
       <Notes notes={calendarNotes} title="Notes" />
     </>
   );

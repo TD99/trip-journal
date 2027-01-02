@@ -136,6 +136,59 @@
           display: none;
         }
       }
+      /* The last thing left to show: the app did not start, or its own error screen failed. It needs nothing but this page. */
+      #boot-fail {
+        position: fixed;
+        inset: 0;
+        z-index: 1001;
+        display: grid;
+        place-content: safe center;
+        justify-items: center;
+        gap: 0.75rem;
+        box-sizing: border-box;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+        overflow: auto;
+        background: var(--boot-paper, #fbe9e1);
+        color: var(--boot-ink, #232a5c);
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      #boot-fail[hidden] {
+        display: none;
+      }
+      #boot-fail :is(h1, p) {
+        margin: 0;
+        max-width: 22rem;
+      }
+      #boot-fail h1 {
+        font-size: 1.6rem;
+        line-height: 1.15;
+      }
+      #boot-fail img {
+        border-radius: 18px;
+      }
+      #boot-fail button {
+        width: min(100%, 20rem);
+        min-height: 52px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--boot-ink, #232a5c);
+        color: var(--boot-paper, #fbe9e1);
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #boot-fail button:focus-visible {
+        outline: 3px solid var(--boot-ink, #232a5c);
+        outline-offset: 3px;
+      }
+      #boot-fail small {
+        max-width: 22rem;
+        overflow-wrap: anywhere;
+        opacity: 0.8;
+      }
     </style>
   </head>
   <body>
@@ -158,6 +211,75 @@
       </svg>
     </div>
     <div id="root"></div>
+    <div id="boot-fail" role="alert" hidden>
+      <img src="/icon.svg" alt="" width="80" height="80" />
+      <h1>Trip Journal stopped working</h1>
+      <p>Your trips are safe.</p>
+      <button type="button" id="boot-again">Try again</button>
+      <small id="boot-why"></small>
+    </div>
+    <script>
+      // Before the app's own code, so that it is there when that does not load. Once the app is drawn, it looks after itself (src/ui/Guard.tsx).
+      (function () {
+        var by = function (id) {
+          return document.getElementById(id);
+        };
+        window.bootFailed = function (error) {
+          if (by('splash')) by('splash').remove();
+          by('boot-why').textContent = String((error && error.message) || error || '')
+            .replace(/\S+@\S+/g, '(email)')
+            .slice(0, 160);
+          by('boot-fail').hidden = false;
+        };
+        addEventListener(
+          'error',
+          function (e) {
+            if (by('root').childElementCount) return;
+            var file = e.target instanceof HTMLScriptElement ? e.target.src : e.filename;
+            // Not what a browser extension brings along.
+            if (file && file.indexOf(location.origin + '/') === 0) window.bootFailed(e.error || e.message || 'The app could not be loaded.');
+          },
+          true,
+        );
+        // The first time it reloads. If that was just done and did not help, the copy kept here may be broken, so it is
+        // downloaded afresh. Trips and drafts are stored elsewhere and stay.
+        by('boot-again').onclick = async function () {
+          var again = false;
+          try {
+            again = Date.now() - sessionStorage.getItem('boot-tried') < 300000;
+            sessionStorage.setItem('boot-tried', Date.now());
+          } catch (e) {
+            // Storage is blocked: a plain reload.
+          }
+          if (again) {
+            this.disabled = true;
+            try {
+              // Never without the site there to replace it.
+              if ((await fetch('/version.json', { cache: 'no-store' })).ok) {
+                var workers = await navigator.serviceWorker.getRegistrations();
+                var copies = (await caches.keys()).filter(function (name) {
+                  return name.includes('precache');
+                });
+                await Promise.all(
+                  workers
+                    .map(function (w) {
+                      return w.unregister();
+                    })
+                    .concat(
+                      copies.map(function (name) {
+                        return caches.delete(name);
+                      }),
+                    ),
+                );
+              }
+            } catch (e) {
+              // Offline, or storage is blocked: the copy stays.
+            }
+          }
+          location.reload();
+        };
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

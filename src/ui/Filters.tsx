@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { Icon, Modal, type IconName } from './bits.tsx';
 import { PageHead } from './PageHead.tsx';
+import { WindowGuard } from './Guard.tsx';
 import { useSheet } from './useSheet.ts';
 
 export interface Option {
@@ -83,25 +84,27 @@ export function FilterBar({
         </div>
       )}
       {sheet === 'filter' && (
-        <Modal
-          label="Filter"
-          onClose={hide}
-          footer={
-            <>
-              <button type="button" className="btn solid block" onClick={hide}>
-                Show {results} idea{results === 1 ? '' : 's'}
-              </button>
-              {active.length > 0 && (
-                <button type="button" className="link small" onClick={onClear}>
-                  Clear all
+        <WindowGuard part="the filter" onClose={hide}>
+          <Modal
+            label="Filter"
+            onClose={hide}
+            footer={
+              <>
+                <button type="button" className="btn solid block" onClick={hide}>
+                  Show {results} idea{results === 1 ? '' : 's'}
                 </button>
-              )}
-            </>
-          }
-        >
-          <h2>Filter</h2>
-          {children}
-        </Modal>
+                {active.length > 0 && (
+                  <button type="button" className="link small" onClick={onClear}>
+                    Clear all
+                  </button>
+                )}
+              </>
+            }
+          >
+            <h2>Filter</h2>
+            {children}
+          </Modal>
+        </WindowGuard>
       )}
     </>
   );

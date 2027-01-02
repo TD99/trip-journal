@@ -8,6 +8,7 @@ import { changeOwnRole, leaveTrip } from '../data/admin.ts';
 import { addPerson, archiveIdea, revoke, saveIdeas, setEmail, setRole, setRsvp, updateTrip } from '../data/actions.ts';
 import { Icon, Modal } from './bits.tsx';
 import { Fab } from './Fab.tsx';
+import { PartGuard, WindowGuard } from './Guard.tsx';
 import { PageHead } from './PageHead.tsx';
 import { useSwipeTabs } from './native.ts';
 import { History } from './History.tsx';
@@ -55,7 +56,9 @@ export function Organise() {
         </div>
       )}
       <div className="swap" key={tab}>
-        {tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : tab === 'trip' ? <TripSettings /> : <History />}
+        <PartGuard part={{ people: 'the people', ideas: 'the ideas', history: 'the history' }[tab] ?? 'the trip details'}>
+          {tab === 'people' ? <People /> : tab === 'ideas' ? <Ideas /> : tab === 'trip' ? <TripSettings /> : <History />}
+        </PartGuard>
       </div>
     </div>
   );
@@ -98,7 +101,11 @@ function People() {
   return (
     <>
       <Fab label="Add person" onClick={() => show('person')} />
-      {sheet === 'person' && <AddPerson onClose={hide} />}
+      {sheet === 'person' && (
+        <WindowGuard part="adding a person" onClose={hide}>
+          <AddPerson onClose={hide} />
+        </WindowGuard>
+      )}
       <section className="panel stack">
         <h2>People ({roster.length})</h2>
         <ul className="list">{access && roster.map((m) => <Person key={m.id} m={m} email={access.find((a) => a.memberId === m.id)?.email ?? ''} />)}</ul>

@@ -1,0 +1,64 @@
+/* Where something failed (ui/Guard.tsx). The larger ones are built like a question: see .ask. */
+.fail-part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.fail-part > div {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fail-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-round);
+  background: var(--bad-wash);
+  color: var(--bad-ink);
+}
+.fail-page {
+  padding: 2rem 1.25rem 1.25rem;
+}
+/* Wide buttons are for thumbs; on a wide card they would only look lost. */
+.ask:is(.fail-page, .fail-screen > *) > .btn {
+  max-width: 22rem;
+}
+.page.fail-screen {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.fail-screen > .panel {
+  width: 100%;
+  max-width: 420px;
+  padding: 2rem 1.25rem 1.25rem;
+}
+.fail-screen h1 {
+  font-size: calc(1.75rem * var(--display-size));
+}
+.ask .fail-details {
+  margin-top: 0.25rem;
+  color: var(--soft);
+}
+/* A question hides its close button, as its answers do that. Here it is the only way to put the window away. */
+.modal-box:has(.fail-window) .modal-close {
+  display: inline-grid;
+}
+.ask .fail-mark {
+  background: var(--bad-wash);
+  color: var(--bad-ink);
+}
+.fail-button {
+  color: var(--bad-ink);
+}
+@media (max-width: 899px) {
+  .top .fail-button {
+    order: 2;
+  }
+}

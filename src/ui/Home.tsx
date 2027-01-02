@@ -10,6 +10,7 @@ import { notify, reportError } from '../data/sync.ts';
 import { ask } from '../data/ask.ts';
 import { stopColor, type Member, type RouteBlock, type Rsvp } from '../domain/types.ts';
 import { Clip, Icon, Modal, Unfold, type IconName } from './bits.tsx';
+import { PartGuard, QuietGuard, WindowGuard } from './Guard.tsx';
 import { Person } from './Person.tsx';
 import { Markdown } from './Markdown.tsx';
 import { RichEditor } from './RichEditor.tsx';
@@ -147,7 +148,11 @@ function PlanningNotes() {
           {all ? 'Show less' : 'Show all'}
         </button>
       )}
-      {sheet === 'notes' && canEdit && <PlanningEditor onClose={hide} />}
+      {sheet === 'notes' && canEdit && (
+        <WindowGuard part="editing the notes" onClose={hide}>
+          <PlanningEditor onClose={hide} />
+        </WindowGuard>
+      )}
     </section>
   );
 }
@@ -250,7 +255,11 @@ function Route() {
           );
         })}
       </ol>
-      {sheet === 'route' && canEdit && <RouteEditor onClose={hide} />}
+      {sheet === 'route' && canEdit && (
+        <WindowGuard part="editing the route" onClose={hide}>
+          <RouteEditor onClose={hide} />
+        </WindowGuard>
+      )}
     </section>
   );
 }
@@ -414,7 +423,9 @@ export function Home() {
         </div>
       </section>
 
-      <InstallCard />
+      <QuietGuard>
+        <InstallCard />
+      </QuietGuard>
 
       {takesPart && (
         <section className="todo">
@@ -472,11 +483,17 @@ export function Home() {
         </section>
       )}
 
-      <People />
+      <PartGuard part="the people">
+        <People />
+      </PartGuard>
 
-      <Route />
+      <PartGuard part="the route">
+        <Route />
+      </PartGuard>
 
-      <PlanningNotes />
+      <PartGuard part="the notes">
+        <PlanningNotes />
+      </PartGuard>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { watchKeyboard } from './ui/keyboard.ts';
 import { setUpNative } from './ui/native.ts';
 import { Backdrop } from './theming/Backdrop.tsx';
 import { startTheme } from './theming/engine.ts';
+import { QuietGuard } from './ui/Guard.tsx';
 
 // Reloading is left to the launch screen and the update notice (see ui/update.ts).
 registerSW({ immediate: true, onNeedReload: () => {} });
@@ -22,12 +23,25 @@ listenForTaps();
 watchKeyboard();
 followChosen();
 setUpNative();
-await startTheme();
-createRoot(document.getElementById('root')!).render(
+// Plain colours are better than no app.
+await startTheme().catch((e) => console.error(e));
+// Only what gets past every guard, the last one's own screen included, ends up with the page itself.
+createRoot(document.getElementById('root')!, {
+  onUncaughtError: (error) => {
+    console.error(error);
+    bootFailed(error);
+  },
+}).render(
   <StrictMode>
-    <Backdrop />
+    <QuietGuard>
+      <Backdrop />
+    </QuietGuard>
     <App />
-    <Petals />
-    <ScrollRail />
+    <QuietGuard>
+      <Petals />
+    </QuietGuard>
+    <QuietGuard>
+      <ScrollRail />
+    </QuietGuard>
   </StrictMode>,
 );
