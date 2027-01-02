@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { AnswerBar, Stamp, swipeChoice } from './bits.tsx';
+import { QuietGuard } from './Guard.tsx';
 import { emulated, signInAsTestUser, signInReturn, signInWithGoogle } from '../data/firebase.ts';
 
 /** Public page, so it shows stock postcards only and nothing from any trip. */
@@ -184,7 +185,9 @@ export function Landing() {
               )}
             </div>
           </div>
-          <Postcards />
+          <QuietGuard>
+            <Postcards />
+          </QuietGuard>
         </div>
         <svg className="hills" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
           <path className="far" d="M0 80 C150 20 280 20 420 65 S700 120 860 55 1100 15 1200 50 V120 H0Z" />

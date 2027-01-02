@@ -9,6 +9,7 @@ import { categoryLabel, type Choice, type Idea } from '../domain/types.ts';
 import { safeUrl } from '../domain/ideas.ts';
 import { AnswerBar, Art, CHOICE_LABEL, FactBlocks, host, Icon, Modal, Popover, Stamp, swipeChoice } from './bits.tsx';
 import { NoteEditor, NoteList } from './Notes.tsx';
+import { WindowGuard } from './Guard.tsx';
 import { useSheet } from './useSheet.ts';
 import { type Filter, passes } from './deckFilter.ts';
 
@@ -306,26 +307,28 @@ export function Deck({ filter, onReset }: { filter: Filter; onReset: () => void 
         )}
       </div>
       {noting && item && (
-        <Modal
-          label={`Note on ${item.title}`}
-          focus="textarea"
-          onClose={() => setNoting(false)}
-          footer={
-            <button type="button" className="btn solid block" onClick={() => setNoting(false)}>
-              Done
-            </button>
-          }
-        >
-          <div className="note-head">
-            <Art idea={item} credit={false} />
-            <div>
-              <h2>{item.title}</h2>
-              <p className="small soft">Your note is visible to everyone on the trip.</p>
+        <WindowGuard part="a note in the deck" onClose={() => setNoting(false)}>
+          <Modal
+            label={`Note on ${item.title}`}
+            focus="textarea"
+            onClose={() => setNoting(false)}
+            footer={
+              <button type="button" className="btn solid block" onClick={() => setNoting(false)}>
+                Done
+              </button>
+            }
+          >
+            <div className="note-head">
+              <Art idea={item} credit={false} />
+              <div>
+                <h2>{item.title}</h2>
+                <p className="small soft">Your note is visible to everyone on the trip.</p>
+              </div>
             </div>
-          </div>
-          <NoteList notes={ideaNotes.filter((n) => n.memberId !== me.id)} showTarget={false} />
-          <NoteEditor key={item.id} target={`idea:${item.id}`} autoFocus placeholder="Why, why not, or what to watch out for" />
-        </Modal>
+            <NoteList notes={ideaNotes.filter((n) => n.memberId !== me.id)} showTarget={false} />
+            <NoteEditor key={item.id} target={`idea:${item.id}`} autoFocus placeholder="Why, why not, or what to watch out for" />
+          </Modal>
+        </WindowGuard>
       )}
       <p className="sr" role="status">
         {item ? item.title : ''}

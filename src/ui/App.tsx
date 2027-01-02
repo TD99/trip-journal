@@ -9,7 +9,6 @@ import { MarksProvider } from '../data/marks.tsx';
 import { manages } from '../domain/types.ts';
 import { Admin } from './Admin.tsx';
 import { Blocked, NotInvited } from './Gate.tsx';
-import { NoticeBell } from './Notices.tsx';
 import { memberIdFor, saveProfile, setActor, updateTrip } from '../data/actions.ts';
 import { clearNotice, useSync, type Notice, notify, reportError } from '../data/sync.ts';
 import { fmtRange, today } from '../domain/dates.ts';
@@ -30,12 +29,12 @@ import { Skeleton } from './Skeleton.tsx';
 import { BarSlot } from './PageHead.tsx';
 import { useSwipeTabs, touch, useInstall, useScrolled } from './native.ts';
 import { useKeepOffline } from '../data/offline.ts';
-import { NetStatus } from './NetStatus.tsx';
+import { BarStatus } from './BarStatus.tsx';
+import { ButtonGuard, PageGuard, PartGuard, QuietGuard, ScreenGuard, WindowGuard } from './Guard.tsx';
 import { checkForUpdate } from './update.ts';
 import { Asker } from './Asker.tsx';
 import { useExit } from './exit.ts';
 import { NewTrip } from './NewTrip.tsx';
-import { DraftNotice } from './drafts.tsx';
 import { Banners } from './Banners.tsx';
 import { useSettings } from '../data/settings.ts';
 import { useSheet } from './useSheet.ts';
@@ -46,7 +45,28 @@ import { Install } from './Install.tsx';
 import { WhatsNew } from './WhatsNew.tsx';
 import { ThemePicker, ThemeSetting } from '../theming/ThemePicker.tsx';
 
-export function App() {
+/** A newer version and what comes of it: also shown when all else has failed, as it may put that right. */
+const Updates = () => (
+  <QuietGuard>
+    <UpdateNotice />
+  </QuietGuard>
+);
+
+export const App = () => (
+  <ScreenGuard
+    part="the app"
+    beside={
+      <>
+        <Toast />
+        <Updates />
+      </>
+    }
+  >
+    <Start />
+  </ScreenGuard>
+);
+
+function Start() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   useEffect(
     () =>
@@ -67,7 +87,7 @@ export function App() {
     return (
       <>
         <Install />
-        <UpdateNotice />
+        <Updates />
       </>
     );
   if (misconfigured)
@@ -83,7 +103,7 @@ export function App() {
     return (
       <>
         {!online && wasSignedIn() ? <NoConnection /> : <Landing />}
-        <UpdateNotice />
+        <Updates />
       </>
     );
   const email = user.email.toLowerCase();
@@ -92,25 +112,49 @@ export function App() {
       <AccountProvider key={email} email={email}>
         <MarksProvider>
           <Gate email={email} user={user}>
-            <Routes>
+            <Screens>
               <Route path="/" element={<Trips email={email} user={user} />} />
               <Route
                 path="/admin/*"
-                element={<Admin userMenu={(className) => <UserMenu className={className} name={user.displayName ?? email.split('@')[0]} photo={user.photoURL ?? undefined} email={email} />} />}
+                element={
+                  <Admin
+                    userMenu={(className) => (
+                      <ButtonGuard label="Account menu">
+                        <UserMenu className={className} name={user.displayName ?? email.split('@')[0]} photo={user.photoURL ?? undefined} email={email} />
+                      </ButtonGuard>
+                    )}
+                  />
+                }
               />
               <Route path="/t/:tripId/*" element={<TripRoute email={email} user={user} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            <WhatsNew />
-            <KeepOffline email={email} />
+            </Screens>
+            <QuietGuard>
+              <WhatsNew />
+            </QuietGuard>
+            <QuietGuard>
+              <KeepOffline email={email} />
+            </QuietGuard>
           </Gate>
         </MarksProvider>
       </AccountProvider>
       <Toast />
       <Asker />
-      <ThemePicker />
-      <UpdateNotice />
+      <QuietGuard>
+        <ThemePicker />
+      </QuietGuard>
+      <Updates />
     </BrowserRouter>
+  );
+}
+
+/** The routes, each failing on its own: going back, or on to another one, leaves the trouble behind. */
+function Screens({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <ScreenGuard on={pathname} part="a screen">
+      <Routes>{children}</Routes>
+    </ScreenGuard>
   );
 }
 
@@ -293,10 +337,10 @@ function Trips({ email, user }: { email: string; user: User }) {
               <span>Admin center</span>
             </Link>
           )}
-          <NetStatus />
-          <NoticeBell email={email} />
-          <DraftNotice />
-          <UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} />
+          <BarStatus email={email} />
+          <ButtonGuard label="Account menu">
+            <UserMenu className="right" name={name} photo={user.photoURL ?? undefined} email={email} />
+          </ButtonGuard>
         </div>
       </div>
       <Banners />
@@ -310,7 +354,9 @@ function Trips({ email, user }: { email: string; user: User }) {
       <div className="stack swap" key={tab}>
         {shown.map(({ trip, memberId }) =>
           tab !== 'deleted' ? (
-            <TripCard key={trip.id} trip={trip} />
+            <PartGuard key={trip.id} part={String(trip.name || 'this trip')}>
+              <TripCard trip={trip} />
+            </PartGuard>
           ) : (
             <div key={trip.id} className="cover trip-cover gone" style={coverStyle(trip)}>
               <CoverText trip={trip} />
@@ -357,7 +403,11 @@ function Trips({ email, user }: { email: string; user: User }) {
           </>
         )}
       </div>
-      {sheet === 'new-trip' && canCreate && <NewTrip email={email} name={name} onClose={hide} />}
+      {sheet === 'new-trip' && canCreate && (
+        <WindowGuard part="a new trip" onClose={hide}>
+          <NewTrip email={email} name={name} onClose={hide} />
+        </WindowGuard>
+      )}
     </main>
   );
 }
@@ -482,13 +532,20 @@ function Shell({ email, user }: { email: string; user: User }) {
       ),
     );
   const userMenu = (className: string) => (
-    <UserMenu className={className} name={me.name} photo={photo} email={email}>
-      {!touch() && (
-        <button className="pop-item" onClick={exportMine}>
-          Download my data
-        </button>
-      )}
-    </UserMenu>
+    <ButtonGuard label="Account menu">
+      <UserMenu className={className} name={me.name} photo={photo} email={email}>
+        {!touch() && (
+          <button className="pop-item" onClick={exportMine}>
+            Download my data
+          </button>
+        )}
+      </UserMenu>
+    </ButtonGuard>
+  );
+  const switcher = (
+    <ButtonGuard label="Trip menu">
+      <TripSwitcher email={email} />
+    </ButtonGuard>
   );
   const base = `/t/${trip.id}`;
   // Ideas open as a dialog over whichever page you were on.
@@ -529,39 +586,39 @@ function Shell({ email, user }: { email: string; user: User }) {
   return (
     <div className={`app ${screen === base ? 'on-home' : ''}`}>
       <header className={`top ${scrolled ? 'scrolled' : ''}`}>
-        {screen === base ? <TripSwitcher email={email} /> : <div className="bar-slot" key={screen} ref={setSlot} />}
+        {screen === base ? switcher : <div className="bar-slot" key={screen} ref={setSlot} />}
         <div className="head-end">
-          <NetStatus />
-          <NoticeBell email={email} />
-          <DraftNotice />
+          <BarStatus email={email} />
           {userMenu('right')}
         </div>
       </header>
       <BarSlot.Provider value={slot}>
         <main className={`page ${shown.current.from}`} key={screen} data-title={trip.name}>
           <Banners />
-          <Routes location={dialog ? page.current : location}>
-            <Route index element={<Home />} />
-            <Route path="calendar" element={<Calendar />} />
-            <Route path="discover" element={<Discover />} />
-            <Route path="results" element={<Results />} />
-            <Route path="files" element={trip.showFiles ? <Files /> : <Navigate to={base} replace />} />
-            <Route path="organise" element={canEdit ? <Organise /> : <Navigate to={base} replace />} />
-            <Route path="*" element={<Navigate to={base} replace />} />
-          </Routes>
+          <PageGuard on={page.current.search} title={at ? tabs[at][1] : undefined}>
+            <Routes location={dialog ? page.current : location}>
+              <Route index element={<Home />} />
+              <Route path="calendar" element={<Calendar />} />
+              <Route path="discover" element={<Discover />} />
+              <Route path="results" element={<Results />} />
+              <Route path="files" element={trip.showFiles ? <Files /> : <Navigate to={base} replace />} />
+              <Route path="organise" element={canEdit ? <Organise /> : <Navigate to={base} replace />} />
+              <Route path="*" element={<Navigate to={base} replace />} />
+            </Routes>
+          </PageGuard>
         </main>
       </BarSlot.Provider>
       {dialog && (
-        <Routes>
-          <Route path="idea/new" element={<IdeaEdit onClose={close} />} />
-          <Route path="idea/:ideaId" element={<IdeaPage onClose={close} answers={!!screen?.endsWith('/results')} />} />
-          <Route path="idea/:ideaId/edit" element={<IdeaEdit onClose={close} />} />
-        </Routes>
+        <WindowGuard on={location.pathname} part="an idea" onClose={close}>
+          <Routes>
+            <Route path="idea/new" element={<IdeaEdit onClose={close} />} />
+            <Route path="idea/:ideaId" element={<IdeaPage onClose={close} answers={!!screen?.endsWith('/results')} />} />
+            <Route path="idea/:ideaId/edit" element={<IdeaEdit onClose={close} />} />
+          </Routes>
+        </WindowGuard>
       )}
       <nav className="tabs" aria-label="Trip">
-        <div className="side-only">
-          <TripSwitcher email={email} />
-        </div>
+        <div className="side-only">{switcher}</div>
         {tabs.map(([path, label, icon]) => (
           <NavLink
             key={label}
@@ -593,9 +650,7 @@ function Shell({ email, user }: { email: string; user: User }) {
           </Popover>
         )}
         <div className="side-only side-foot">
-          <NetStatus className="up" />
-          <NoticeBell email={email} className="up" />
-          <DraftNotice className="up" />
+          <BarStatus email={email} className="up" />
           {userMenu('up')}
         </div>
       </nav>

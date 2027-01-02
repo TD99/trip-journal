@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { PageHead } from './PageHead.tsx';
+import { PartGuard } from './Guard.tsx';
 import { useSwipeTabs } from './native.ts';
 import { Mine } from './CalendarMine.tsx';
 import { Group } from './CalendarEveryone.tsx';
@@ -28,7 +29,7 @@ export function Calendar() {
         ))}
       </div>
       <div className="swap" key={view}>
-        {view === 'mine' ? <Mine /> : <Group />}
+        <PartGuard part={view === 'mine' ? 'your days' : 'everyone’s days'}>{view === 'mine' ? <Mine /> : <Group />}</PartGuard>
       </div>
     </div>
   );

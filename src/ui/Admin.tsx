@@ -10,9 +10,9 @@ import { AdminSettings } from './AdminSettings.tsx';
 import { Banners } from './Banners.tsx';
 import { AdminTrips } from './AdminTrips.tsx';
 import { Icon, type IconName } from './bits.tsx';
-import { DraftNotice } from './drafts.tsx';
-import { NetStatus } from './NetStatus.tsx';
-import { NoticeBell, useRequestCount } from './Notices.tsx';
+import { BarStatus } from './BarStatus.tsx';
+import { PageGuard } from './Guard.tsx';
+import { useRequestCount } from './Notices.tsx';
 import { BarSlot } from './PageHead.tsx';
 import { useScrolled } from './native.ts';
 
@@ -51,16 +51,16 @@ export function Admin({ userMenu }: { userMenu: (className: string) => ReactNode
         </Link>
         <div className="bar-slot" key={at} ref={setSlot} />
         <div className="head-end">
-          <NetStatus />
-          <NoticeBell email={account.email} />
-          <DraftNotice />
+          <BarStatus email={account.email} />
           {userMenu('right')}
         </div>
       </header>
       <BarSlot.Provider value={slot}>
         <main className={`page ${shown.current.from}`} key={at} data-title="Admin center">
           <Banners />
-          <Page />
+          <PageGuard title={SECTIONS[at].label}>
+            <Page />
+          </PageGuard>
         </main>
       </BarSlot.Provider>
       <nav className="tabs" aria-label="Admin center">
@@ -85,9 +85,7 @@ export function Admin({ userMenu }: { userMenu: (className: string) => ReactNode
           </NavLink>
         ))}
         <div className="side-only side-foot">
-          <NetStatus className="up" />
-          <NoticeBell email={account.email} className="up" />
-          <DraftNotice className="up" />
+          <BarStatus email={account.email} className="up" />
           {userMenu('up')}
         </div>
       </nav>

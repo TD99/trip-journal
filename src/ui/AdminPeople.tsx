@@ -11,6 +11,7 @@ import { APP_ROLES, readEmails, type AppRole, type Person } from '../domain/peop
 import { manages, ROLES } from '../domain/types.ts';
 import { Empty, Loading, RolePick, roleName } from './AdminParts.tsx';
 import { Avatar, Icon, Modal } from './bits.tsx';
+import { WindowGuard } from './Guard.tsx';
 import { discardQuestion, PickedUp, useDraft, useKeepDraft } from './drafts.tsx';
 import { Fab } from './Fab.tsx';
 import { ago } from './NetStatus.tsx';
@@ -57,9 +58,15 @@ export function AdminPeople() {
       <PageHead title="People">
         <Fab label="Invite people" onClick={() => show('invite')} />
       </PageHead>
-      {sheet === 'invite' && people && <Invite me={me} known={people} onClose={hide} />}
+      {sheet === 'invite' && people && (
+        <WindowGuard part="inviting people" onClose={hide}>
+          <Invite me={me} known={people} onClose={hide} />
+        </WindowGuard>
+      )}
       {(sheet === 'person' || sheet === 'person-trips') && open && mine && (
-        <PersonSheet p={open} me={me} seats={seats(open)} inTrips={sheet === 'person-trips'} onTrips={() => show('person-trips', open.email)} onBack={back} onClose={hide} />
+        <WindowGuard part="a person in the admin center" onClose={hide}>
+          <PersonSheet p={open} me={me} seats={seats(open)} inTrips={sheet === 'person-trips'} onTrips={() => show('person-trips', open.email)} onBack={back} onClose={hide} />
+        </WindowGuard>
       )}
       <input type="search" enterKeyHint="search" aria-label="Search people" placeholder="Search by name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="chips scroll" role="group" aria-label="Which people">

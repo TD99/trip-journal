@@ -10,6 +10,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.5.0',
+    items: [
+      {
+        icon: 'shield',
+        title: 'Trouble stays small',
+        text: 'If something on a page goes wrong, only that part steps aside and the rest keeps working. Try again brings it back.',
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     items: [
       { icon: 'people', title: 'Helpers', text: 'Someone can now run a trip without travelling: they are not asked whether they are coming and not counted. Give the role under Organize, People.' },

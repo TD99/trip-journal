@@ -8,6 +8,7 @@ import { normalise } from '../domain/ideas.ts';
 import { Art, CHOICE_LABEL } from './bits.tsx';
 import { CATEGORY_ICON } from './categories.ts';
 import { FilterBar, Tiles, toggled } from './Filters.tsx';
+import { PartGuard } from './Guard.tsx';
 import { useSwipeTabs } from './native.ts';
 import { AwayNotice, useAway } from './Away.tsx';
 import { useSettings } from '../data/settings.ts';
@@ -65,7 +66,17 @@ export function Discover() {
         tools={canEdit && view === 'list' && <Fab label="Add idea" onClick={() => navigate(`/t/${trip.id}/idea/new`)} />}
       />
       <div className="swap" key={view}>
-        {view === 'list' ? <List filter={filter} /> : paused ? <Browse filter={filter} /> : away ? <AwayNotice /> : <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />}
+        <PartGuard part={view === 'list' ? 'the list' : 'the cards'}>
+          {view === 'list' ? (
+            <List filter={filter} />
+          ) : paused ? (
+            <Browse filter={filter} />
+          ) : away ? (
+            <AwayNotice />
+          ) : (
+            <Deck filter={filter} onReset={() => setFilter({ categories: [], regions: [] })} />
+          )}
+        </PartGuard>
       </div>
     </div>
   );
